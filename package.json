@@ -1,0 +1,6 @@
+{
+  "name": "shadergraph",
+  "devDependencies": {
+    "@types/p5": "^1.7.7"
+  }
+}

@@ -1,0 +1,15 @@
+body {
+  margin: 0; 
+  padding: 0; 
+  overflow: hidden;
+  font-family: sans-serif;
+}
+#canvas-container {
+  border:none;
+  margin:none;
+  padding:none;
+}
+.content {
+  max-width: 600px;
+  text-align: center;
+}

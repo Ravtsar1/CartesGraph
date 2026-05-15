@@ -1,0 +1,16 @@
+* text=auto
+
+*.md text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.frag text eol=lf
+*.vert text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+
+.gitignore text eol=lf
+.gitattributes text eol=lf
+LICENSE text eol=lf
+
+*.otf binary

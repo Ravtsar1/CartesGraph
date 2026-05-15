@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES6",
+    "types": ["p5"]
+  },
+  "include": [
+    "node_modules/@types/p5/global.d.ts",
+    "Simulator/**/*",
+    "Examples/**/*"
+  ],
+  "exclude": [
+    ".vscode"
+  ]
+}
