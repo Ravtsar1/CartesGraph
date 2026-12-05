@@ -6,8 +6,7 @@ const sketch = (env) => {
     // Loading the shader
     env.preload = () => {
         // Load the sample custom shader, or replace the fragment shader path with your own.
-        let majminShader = env.loadShader('/Simulator/Coordinate-Handler/default.vert', '/Examples/mandlebrot.frag');
-        coorHandler.load(majminShader);
+        coorHandler.load();
     }
 
     // Setting up the canvas and coordinate handler
