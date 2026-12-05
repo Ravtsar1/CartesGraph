@@ -1,6 +1,6 @@
 # ShaderGraph
 
-ShaderGraph is an interactive WebGL plotting toolkit built with p5.js. It gives you a draggable and zoomable 2D coordinate grid, then lets you draw equations, highlight regions, render contour lines, open multiple canvases, animate variables, and plug in custom shaders for more advanced visuals such as Mandelbrot-style rendering.
+ShaderGraph is an interactive WebGL plotting toolkit built with p5.js. It gives you a draggable and zoomable 2D coordinate grid, then lets you draw equations, highlight regions, render contour lines, open multiple canvases, animate variables, and plug in custom shaders for your own visual effects.
 
 The project is useful for math visualization, simulation sketches, interactive equation demos, and shader experiments.
 
@@ -30,12 +30,12 @@ ShaderGraph/
 |   |-- Example.html
 |   |-- formulaEx.html
 |   |-- scalarEx.html
-|   `-- multCanvasEx.html
+|   |-- multCanvasEx.html
+|   `-- mandlebrot.frag
 |-- Simulator/
 |   |-- Coordinate-Handler/
 |   |-- formula-drawer/
 |   |-- scalar-field-drawer/
-|   |-- mandlebrotShader/
 |   |-- styles/
 |   `-- assets/
 |-- jsconfig.json
@@ -258,14 +258,14 @@ ellipse.drawOn(coorHandler);
 env.preload = () => {
   const shader = env.loadShader(
     "/Simulator/Coordinate-Handler/default.vert",
-    "/Simulator/mandlebrotShader/mandlebrot.frag",
+    "/Examples/mandlebrot.frag",
   );
 
   coorHandler.load(shader);
 };
 ```
 
-The Mandelbrot example uses this pattern.
+The custom shader example uses this pattern. A sample fragment shader is stored in [Examples/mandlebrot.frag](Examples/mandlebrot.frag) and is shared by `Example.js` and `multCanvasEx.js`. You can edit this sample or replace the fragment shader path in `loadShader()` with your own file. The library's default grid shader remains in `Simulator/Coordinate-Handler/`.
 
 ## Examples
 
