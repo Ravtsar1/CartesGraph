@@ -25,9 +25,14 @@ ShaderGraph/
 |-- .gitignore
 |-- LICENSE
 |-- README.md
+|-- ARCHITECTURE.md
+|-- API-DRAFT.md
+|-- ROADMAP.md
+|-- tests/
 |-- Examples/
 |   |-- README.md
 |   |-- Example.html
+|   |-- customShader.html
 |   |-- formulaEx.html
 |   |-- scalarEx.html
 |   |-- multCanvasEx.html
@@ -68,6 +73,20 @@ http://localhost:8000/Examples/formulaEx.html
 You can also use another static server, such as VS Code Live Server or `npx serve .`.
 
 The examples load p5.js from a CDN, so you need an internet connection unless you replace the CDN script tags with local p5.js files.
+
+## Testing and development plans
+
+From the repository root with Node.js 20 or newer, run:
+
+```bash
+npm test
+```
+
+The tests use Node's built-in test runner without installing dependencies. In PowerShell, `npm.cmd test` also works. The suite exercises coordinate math, shader inputs, program reuse and the five demo pages with simulated p5 calls. The Orbital check uses the pinned Git commit from the [architecture audit](ARCHITECTURE.md#what-runs-today) and reports a skip if that commit is absent.
+
+Read the totals for failures, skips and TODOs separately. The [layout checks](tests/layout.test.js) identify known resize and sampling defects as TODOs. Use the [browser checklist](ARCHITECTURE.md#reproduce-the-browser-baseline) for actual rendering and performance. The [test workflow](.github/workflows/tests.yml) runs the same command on pushes and pull requests to development and main once published.
+
+The [API draft](API-DRAFT.md) and [roadmap](ROADMAP.md) describe upcoming work. The examples below use the current browser scripts.
 
 ## Development Setup
 
@@ -265,7 +284,7 @@ env.preload = () => {
 };
 ```
 
-The custom shader example uses this pattern. A sample fragment shader is stored in [Examples/mandlebrot.frag](Examples/mandlebrot.frag) and is shared by `Example.js` and `multCanvasEx.js`. You can edit this sample or replace the fragment shader path in `loadShader()` with your own file. The library's default grid shader remains in `Simulator/Coordinate-Handler/`.
+The [custom shader](Examples/customShader.js) and [multi-canvas](Examples/multCanvasEx.js) sketches load [Examples/mandlebrot.frag](Examples/mandlebrot.frag). You can edit this sample or replace its path in `loadShader()`. The library's default grid shader remains in `Simulator/Coordinate-Handler/`.
 
 ## Examples
 
@@ -273,7 +292,8 @@ See [Examples/README.md](Examples/README.md) for a guided explanation of the inc
 
 Useful entry points:
 
-- `Examples/Example.html` - basic coordinate handling and custom shader loading.
+- `Examples/Example.html` - default grid and rotating p5.js rectangle.
+- `Examples/customShader.html` - Mandelbrot shader in place of the default grid.
 - `Examples/formulaEx.html` - implicit equations, highlighted regions, and animated variables.
 - `Examples/scalarEx.html` - contour plots from scalar fields.
 - `Examples/multCanvasEx.html` - multiple independent canvases on one page.

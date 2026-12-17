@@ -1,13 +1,10 @@
 // Run with node --test tests/viewport.test.js. No p5 or browser required.
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
 const { test } = require("node:test");
-const vm = require("node:vm");
+const { loadClass } = require("./p5-fixture");
 
 // Load the same single classic script used by existing HTML pages.
-const file = join(__dirname, "../Simulator/Coordinate-Handler/CoordinateHandler.js");
-const Handler = vm.runInNewContext(readFileSync(file, "utf8") + "\nCoordinateHandler", {}, { filename: file });
+const Handler = loadClass("Simulator/Coordinate-Handler/CoordinateHandler.js", "CoordinateHandler");
 
 function camera(width, height, ...options) {
     const view = new Handler({ width, height });
@@ -31,6 +28,23 @@ test("bounds use only the four camera values and return a fresh array", () => {
     assert.ok(Array.isArray(first));
     assert.deepEqual(Array.from(first), [-2, 4, -3, 1]);
     assert.notEqual(first, read());
+});
+
+test("480 viewport combinations retain the original bounds and ordering", () => {
+    // Preserve the arithmetic order in dd7e04c, including very small spans.
+    for (const x of [0, -1, 7.1, 1e8]) {
+        for (const y of [0, 1, -0.005, -1e8]) {
+            for (const span of [1e-8, 0.07, 3.01, 4, 275, 1e6]) {
+                for (const ratio of [1, 1.5, 401 / 601, 16 / 9, 1 / 3]) {
+                    const view = camera(960, 540, x, y, span, ratio);
+                    assert.deepEqual(bounds(view), [
+                        x - (span / 2) * ratio, x + (span / 2) * ratio,
+                        y - span / 2, y + span / 2
+                    ], JSON.stringify({ x, y, span, ratio }));
+                }
+            }
+        }
+    }
 });
 
 test("setup resolves automatic aspect per canvas and respects an explicit ratio", () => {

@@ -1,5 +1,8 @@
 {
   "name": "shadergraph",
+  "scripts": {
+    "test": "node --test"
+  },
   "devDependencies": {
     "@types/p5": "^1.7.7"
   }

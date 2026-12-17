@@ -10,16 +10,28 @@ The [public API draft](API-DRAFT.md) covers mounting, attaching to p5, resizing,
 
 | Check on 18 December | Result |
 | --- | --- |
-| [Viewport tests](tests/viewport.test.js) | All three passed on the current handler and the in-memory candidate. Run `node --test tests/viewport.test.js` from the repository root to test the checked-out handler. |
+| [Viewport tests](tests/viewport.test.js) | The three original tests passed on the current handler and the in-memory candidate. The 480 combinations now also run against the checked-out handler. |
 | [Bounds prototype](ARCHITECTURE.md#first-refactor) | Both the extracted calculation and the delegating method exactly matched the original in 480 combinations of center, span and aspect. |
 | Existing sketches | Compared the original and candidate with p5 test doubles. Drawing calls and uniform values matched across the five demo pages and Orbital at three sizes during initial draw, activation, drag and zoom. |
 | API examples | Exercised the snippets with a temporary graph test double and the existing coordinate and formula classes. Checked two independent sliders, uniform reuse, cleanup on failure and removal, and body positions after the viewport changed. The double used a fixed circle expression. No parser or new runtime API was shipped. |
 
-Browser pixels and GPU performance remain unverified. The [browser baseline](ARCHITECTURE.md#reproduce-the-browser-baseline) is still planned for the buffer session. The schedule is unchanged.
+Ravady reported that the original automated tests and local visual checks passed. The [browser baseline](ARCHITECTURE.md#reproduce-the-browser-baseline) still needs performance measurements and high-density checks.
+
+**Repeatable checks.** Run `npm test` from the repository root. The expanded suite checks [layout and uniforms](tests/layout.test.js) and [sketch behavior](tests/sketches.test.js) with simulated p5 calls. Three known limitations are marked TODO. They cover automatic aspect after resizing and incorrect sampling dimensions in both drawers. Remove the corresponding TODO branches when fixing each issue so a recurrence fails the build.
+
+## Implementation order
+
+| Prerequisite | What it enables | How to verify it |
+| --- | --- | --- |
+| Shared bounds and [target dimensions](ARCHITECTURE.md#resize-and-sampling-contract) | Responsive canvas and p5 overlays | A circle stays round in automatic mode. A marker follows the same point while resizing and zooming. |
+| [Restricted parser](ARCHITECTURE.md#first-equation-parser) and safe layer replacement | Live equation editing | Both circle branches appear. Invalid or stale edits cannot overwrite a valid graph. |
+| Independent layers and named variables | Sliders, animation and the UI builder | A variable updates the intended layers without creating a shader per frame. |
+| Serializable graph state separated from callbacks | Project files, presentation and embedding | A saved graph reopens without executing host code. |
+| One owner for each canvas and draw loop | Library integration and the p5 extension | Disposing an attached graph leaves the host sketch running. Automated and real browser checks cover both ownership modes. |
 
 ## Next session · 19 December
 
-1. Run `node --test tests/viewport.test.js` before making changes. Check the current branch and any pending edits.
+1. Run `npm test` before making changes. Check the current branch and any pending edits.
 2. Integrate the [tested bounds calculation](ARCHITECTURE.md#first-refactor) behind `CoordinateHandler.getMinMaxVal()`. Keep the existing method signature, result order, aspect selection and single-script loading.
 3. Add a direct test of the pure helper without constructing a handler. Repeat the regression tests and compare the existing sketches, including the Orbital trail endpoints and p5 overlays. Record the results and any browser limitation.
 
@@ -35,24 +47,33 @@ Browser pixels and GPU performance remain unverified. The [browser baseline](ARC
 
 ## Daily plan
 
-These dates reflect the ShaderGraph Development calendar on 17 December 2026. Keep the plan flexible. Work on one deliverable per session, record what was actually tested, and carry unfinished work into a buffer or reschedule it with the user. Update affected dates and the handoff together when the plan changes. Release dates are review targets.
+Updated 18 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the ShaderGraph Development calendar and roadmap aligned. Release dates are review targets.
 
 ### Engine foundation
 
 - [x] 2026-12-17 · Repository audit & architecture
 - [x] 2026-12-18 · Define reusable core boundary
-- [ ] 2026-12-19 · Extract core increment
-- [ ] 2026-12-20 · Baseline & catch-up
+- [ ] 2026-12-19 · **Extract core increment** — Move only the visible bounds calculation behind getMinMaxVal(). Preserve the single-script setup and explicit aspect ratios.
+  - Add a direct test of the pure helper. Run npm test before and after. All 480 combinations and existing sketches must remain stable. Keep the three known layout cases visible.
+- [ ] 2026-12-20 · **Baseline & catch-up** — Record the five demos and pan/zoom baseline using ARCHITECTURE.md. Reproduce the portrait resize and both shader sampling issues before changing behavior. Use remaining time for a focused layout fix if feasible.
+  - Record dimensions, density, frame intervals and shader preparation time where measurable. Record any blockers and assign unfinished layout fixes to Dec 23.
 
 ### v0.2 · Interactive editor
 
-- [ ] 2026-12-21 · Editor UI design
-- [ ] 2026-12-22 · Website editor shell
-- [ ] 2026-12-23 · Connect GPU canvas
-- [ ] 2026-12-24 · Live equation editing
-- [ ] 2026-12-25 · Multiple graph layers
-- [ ] 2026-12-26 · Layer style controls
-- [ ] 2026-12-27 · v0.2 checkpoint & buffer
+- [ ] 2026-12-21 · **Editor UI design** — Design an accessible equation list, canvas, navigation and error display. Include a narrow screen and a resizable sidebar.
+  - Agree on the layout and show where an invalid equation is highlighted while the last valid graph stays visible.
+- [ ] 2026-12-22 · **Website editor shell** — Build the responsive sidebar and canvas container. Keep layout independent of p5 and reserve space for validation feedback.
+  - Open the shell locally, resize the sidebar and verify that the container reports usable dimensions after hiding and reopening.
+- [ ] 2026-12-23 · **Connect GPU canvas** — Mount one existing implicit circle. Complete automatic resizing and target-based sampling in both drawers before live editing. Preserve locked aspect ratios.
+  - Clear the three layout TODOs with permanent assertions. Verify overlay alignment, independent canvases and page scrolling. Check densities 1 and 2 where available.
+- [ ] 2026-12-24 · **Live equation editing** — Prioritize the bounded equation parser in ARCHITECTURE.md. Test the signed residual before connecting text input to one layer. Never insert editor text directly into a shader.
+  - Render x^2 + y^2 = 4, edit the constant, then try invalid syntax. Keep the last valid plot and show the error location. Carry incomplete parser or editing work into Dec 25.
+- [ ] 2026-12-25 · **Multiple graph layers** — Finish parser and edit recovery first if needed. Then add, remove and toggle independent equation layers.
+  - Two equations can coexist and toggle independently. Discard out-of-order edits. If editing takes the session, move layers ahead of styling on Dec 26.
+- [ ] 2026-12-26 · **Layer style controls** — Complete independent layers before styling. Add per-layer color and opacity where supported. Defer extra controls if necessary.
+  - Changing one layer leaves the other unchanged. Record any deferred work for Dec 27.
+- [ ] 2026-12-27 · **v0.2 checkpoint & buffer** — Retest editing, validation, resize, layers, overlays, cleanup and existing demos. Fix blockers before adding features.
+  - Run npm test and record a manual visual check. Document deferred items and decide whether the editor is ready for named variables.
 
 ### v0.3 · Variables and animation
 
@@ -106,7 +127,7 @@ These dates reflect the ShaderGraph Development calendar on 17 December 2026. Ke
 
 ## Decisions still open
 
-- Which expression syntax ships first, including implicit multiplication and exponent rules? How should the editor offer to create missing variables before resubmitting an equation?
+- After the first numeric grammar, which functions and powers should come next? How should the editor offer to create missing variables?
 - How should the editor distinguish invalid regions, poles and repeated roots?
 - Which devices, resolutions and frame-time targets should serve as the performance baseline?
 - How should existing sketches opt in to a library build while retaining their current script-tag use?

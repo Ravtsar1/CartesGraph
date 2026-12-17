@@ -2,7 +2,7 @@
 
 This folder contains small sketches that demonstrate the main parts of ShaderGraph. Each example is an HTML file that loads p5.js, the simulator classes it needs, and a matching JavaScript sketch.
 
-A sample custom shader is included as [mandlebrot.frag](mandlebrot.frag). Both `Example.js` and `multCanvasEx.js` load it from `/Examples/mandlebrot.frag` together with the library's vertex shader at `/Simulator/Coordinate-Handler/default.vert`. You can edit this sample or load your own fragment shader to create a different effect.
+The [custom shader](customShader.js) and [multi-canvas](multCanvasEx.js) sketches load [mandlebrot.frag](mandlebrot.frag) together with the library's vertex shader at `/Simulator/Coordinate-Handler/default.vert`. You can edit this sample or load your own fragment shader.
 
 Run the project from the repository root with a local static server:
 
@@ -28,7 +28,8 @@ This installs `@types/p5` locally. The examples themselves still load the p5.js 
 
 | File                | Demonstrates                                                                                                  |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `Example.html`      | Panning, zooming, coordinate conversion, and custom shader loading.                                           |
+| `Example.html`      | Panning, zooming and a rotating rectangle on the default grid.                                                |
+| `customShader.html` | A Mandelbrot shader with coordinate labels.                                                                  |
 | `formulaEx.html`    | Implicit equation drawing, colored equation regions, animated variables, and multiple formulas on one canvas. |
 | `scalarEx.html`     | Contour plotting for scalar fields and animated scalar-field variables.                                       |
 | `multCanvasEx.html` | Four independent p5.js canvases running on the same page.                                                     |
@@ -83,7 +84,11 @@ Open:
 http://localhost:8000/Examples/Example.html
 ```
 
-This is the simplest general example. It creates a full-window WebGL canvas, loads a custom shader through `CoordinateHandler.load()`, uses it in place of the default grid, and overlays coordinate labels and a rotating rectangle at the grid origin.
+The [sketch](Example.js) calls `coorHandler.load()` for the default grid. It places a rotating rectangle at the origin with `convertUnitPos2P5Pos(0, 0)` and sizes it in graph units using `convertUnit2PixY(...)`. Try dragging and zooming to check the rectangle against the grid.
+
+## `customShader.html`
+
+Open [the Mandelbrot demo](http://localhost:8000/Examples/customShader.html). The [sketch](customShader.js) replaces the grid pass and keeps pan, zoom and coordinate labels.
 
 The custom shader is loaded in `preload`:
 
@@ -94,14 +99,6 @@ const majminShader = env.loadShader(
 );
 coorHandler.load(majminShader);
 ```
-
-Important parts to study:
-
-- `coorHandler.load(majminShader)` shows how to load a custom shader.
-- `coorHandler.convertUnitPos2P5Pos(0, 0)` converts a grid position into a p5.js WebGL drawing position.
-- `coorHandler.convertUnit2PixY(...)` scales object dimensions from grid units to pixels.
-
-This example is a good starting point when you want to draw your own p5.js shapes on top of the coordinate system.
 
 ## `formulaEx.html`
 
