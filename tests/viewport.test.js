@@ -21,6 +21,14 @@ function near(actual, expected) {
     assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} should equal ${expected}`);
 }
 
+test("calculateBounds works without a handler, canvas or p5 instance", () => {
+    const { calculateBounds } = Handler;
+    const first = calculateBounds(1, -1, 4, 1.5);
+    assert.deepEqual(Array.from(first), [-2, 4, -3, 1]);
+    assert.deepEqual(Array.from(calculateBounds(-2, 3, 8, 0.5)), [-4, 0, -1, 7]);
+    assert.notEqual(first, calculateBounds(1, -1, 4, 1.5));
+});
+
 test("bounds use only the four camera values and return a fresh array", () => {
     const state = Object.freeze({ centreX: 1, centreY: -1, sideLength: 4, sideLengthRatio: 1.5 });
     const read = () => Handler.prototype.getMinMaxVal.call(state);

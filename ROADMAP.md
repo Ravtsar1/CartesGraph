@@ -2,7 +2,21 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 18 December 2026
+## Current handoff · 19 December 2026
+
+Implemented the [bounds extraction](ARCHITECTURE.md#first-refactor) on `development`. The existing sketches still load the same scripts and call `getMinMaxVal()`. The new test calls the helper without a handler, canvas or p5 instance.
+
+- Before the change, `npm test` reported 13 passes. Afterward it reported 14 passes. Both runs had zero failures, zero skips and the same three layout TODOs.
+- Compared both the helper and the original method against commit `090ce79`. All 480 input combinations matched exactly.
+- Replayed initial draw, activation, drag and zoom at three sizes across eight demo sketches and Orbital. All 108 simulated frames matched the previous drawing calls and shader inputs. This comparison used p5 test doubles. No new browser or GPU measurements were taken.
+
+## Next session · 20 December
+
+1. Record the [browser baseline](ARCHITECTURE.md#reproduce-the-browser-baseline) before changing rendering behavior.
+2. Reproduce the [resize and sampling issues](ARCHITECTURE.md#resize-and-sampling-contract) in the browser and compare with the three TODOs in `npm test`.
+3. If time permits, fix one confirmed issue and replace its TODO with a permanent assertion. Carry remaining layout work into December 23.
+
+## Previous session · 18 December 2026
 
 The [core boundary](ARCHITECTURE.md#core-boundary) is defined. The graph owns the viewport, equations, layer order and variables. The p5.js adapter owns the drawing resources and input. The host owns controls and physics. An embedded graph can manage its own canvas. A p5 sketch can keep its existing canvas and frame loop.
 
@@ -29,14 +43,6 @@ Ravady reported that the original automated tests and local visual checks passed
 | Serializable graph state separated from callbacks | Project files, presentation and embedding | A saved graph reopens without executing host code. |
 | One owner for each canvas and draw loop | Library integration and the p5 extension | Disposing an attached graph leaves the host sketch running. Automated and real browser checks cover both ownership modes. |
 
-## Next session · 19 December
-
-1. Run `npm test` before making changes. Check the current branch and any pending edits.
-2. Integrate the [tested bounds calculation](ARCHITECTURE.md#first-refactor) behind `CoordinateHandler.getMinMaxVal()`. Keep the existing method signature, result order, aspect selection and single-script loading.
-3. Add a direct test of the pure helper without constructing a handler. Repeat the regression tests and compare the existing sketches, including the Orbital trail endpoints and p5 overlays. Record the results and any browser limitation.
-
-**Stop after this single extraction.** Keep larger viewport changes, shader fixes, the equation parser and editor UI for separate work.
-
 ## Previous session · 17 December 2026
 
 - Completed the [architecture audit](ARCHITECTURE.md) of [main at dd7e04c](https://github.com/Ravtsar1/ShaderGraph/commit/dd7e04c097f149a82aca0dac8e0e4118d78b3f34) and compared the Orbital branch.
@@ -47,14 +53,13 @@ Ravady reported that the original automated tests and local visual checks passed
 
 ## Daily plan
 
-Updated 18 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the ShaderGraph Development calendar and roadmap aligned. Release dates are review targets.
+Updated 19 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the ShaderGraph Development calendar and roadmap aligned. Release dates are review targets.
 
 ### Engine foundation
 
 - [x] 2026-12-17 · Repository audit & architecture
 - [x] 2026-12-18 · Define reusable core boundary
-- [ ] 2026-12-19 · **Extract core increment** — Move only the visible bounds calculation behind getMinMaxVal(). Preserve the single-script setup and explicit aspect ratios.
-  - Add a direct test of the pure helper. Run npm test before and after. All 480 combinations and existing sketches must remain stable. Keep the three known layout cases visible.
+- [x] 2026-12-19 · Extract viewport bounds and test the helper directly
 - [ ] 2026-12-20 · **Baseline & catch-up** — Record the five demos and pan/zoom baseline using ARCHITECTURE.md. Reproduce the portrait resize and both shader sampling issues before changing behavior. Use remaining time for a focused layout fix if feasible.
   - Record dimensions, density, frame intervals and shader preparation time where measurable. Record any blockers and assign unfinished layout fixes to Dec 23.
 

@@ -1,6 +1,6 @@
 # ShaderGraph architecture
 
-**18 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
+**19 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
 
 ## Rendering decision
 
@@ -95,28 +95,18 @@ Give each layer an edit revision. Parse and prepare a candidate without modifyin
 
 ### First refactor
 
-**Selected for 19 December** · Extract the arithmetic in `CoordinateHandler.getMinMaxVal()`. The grid, both drawers and the labels already read this method. Preserving it lets us test a single calculation without changing any caller.
+**Implemented 19 December** · [CoordinateHandler](Simulator/Coordinate-Handler/CoordinateHandler.js) delegates `getMinMaxVal()` to the pure static helper `calculateBounds(cx, cy, span, aspect)`. The grid, both drawers and labels keep calling the original method.
 
-All five demo pages and Orbital load the handler as a classic script. For this first step, put a pure static helper inside the existing class. This avoids a new global name or a second required script. Keep it internal to the implementation. It can move unchanged into a shared module once the library has a bundling strategy.
+All five demo pages and Orbital load the handler as a classic script. Keeping the helper inside the class avoids a new global name or a second required script. It is an internal calculation that can move unchanged into a shared module later.
 
 ```js
-// Candidate methods inside CoordinateHandler. Tested in memory on 18 December.
-static calculateBounds(cx, cy, span, aspect) {
-    const halfHeight = span / 2;
-    const halfWidth = halfHeight * aspect;
-    return [cx - halfWidth, cx + halfWidth, cy - halfHeight, cy + halfHeight];
-}
-
-getMinMaxVal() {
-    return CoordinateHandler.calculateBounds(
-        this.centreX, this.centreY, this.sideLength, this.sideLengthRatio
-    );
-}
+const { calculateBounds } = CoordinateHandler;
+calculateBounds(1, -1, 4, 1.5); // [-2, 4, -3, 1]
 ```
 
-Keep aspect resolution in `setup`. Preserve the fresh array in `[minx, maxx, miny, maxy]` order and the current arithmetic order. Center `(1, -1)`, span `4` and aspect `1.5` must give `[-2, 4, -3, 1]`. Keep changes to resizing, shader portability and event handling separate.
+The caller supplies the vertical span and resolved width-to-height ratio. Only `setup` interprets zero as automatic aspect. The helper returns a fresh array in `[minx, maxx, miny, maxy]` order. Resizing, shader behavior and event handling are unchanged.
 
-Run `npm test` before and after integration. The [regression tests](tests/viewport.test.js) check the existing public behavior without p5.js. After integration also call the helper directly without constructing a handler. Repeat the [browser checks](#reproduce-the-browser-baseline) when a preview is available.
+The [viewport tests](tests/viewport.test.js) exercise the helper directly without constructing a handler and check the existing method across 480 combinations. Run `npm test` to include the example sketches.
 
 ## What runs today
 

@@ -149,15 +149,24 @@ class CoordinateHandler {
 
     }
 
-    /** Get the value of each edge of the screen. Return for item value: [minx, maxx, miny, maxy]
-     * @returns {number[]} - [minx, maxx, miny, maxy]
-    */ 
+    /**
+     * @param {number} cx - Horizontal center in graph units.
+     * @param {number} cy - Vertical center in graph units.
+     * @param {number} span - Visible height in graph units.
+     * @param {number} aspect - Resolved ratio of graph width to height.
+     * @returns {number[]} [minx, maxx, miny, maxy]
+     */
+    static calculateBounds(cx, cy, span, aspect) {
+        const halfHeight = span / 2;
+        const halfWidth = halfHeight * aspect;
+        return [cx - halfWidth, cx + halfWidth, cy - halfHeight, cy + halfHeight];
+    }
+
+    /** @returns {number[]} [minx, maxx, miny, maxy] */
     getMinMaxVal() {
-        let minx = this.centreX - (this.sideLength/2) * this.sideLengthRatio;
-        let maxx = this.centreX + (this.sideLength/2) * this.sideLengthRatio;
-        let miny = this.centreY - (this.sideLength/2);
-        let maxy = this.centreY + (this.sideLength/2);
-        return [minx, maxx, miny, maxy];
+        return CoordinateHandler.calculateBounds(
+            this.centreX, this.centreY, this.sideLength, this.sideLengthRatio
+        );
     }
 
     convertPix2UnitX(pixel){
