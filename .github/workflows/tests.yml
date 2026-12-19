@@ -1,4 +1,4 @@
-name: ShaderGraph tests
+name: CartesGraph tests
 
 on:
   push:

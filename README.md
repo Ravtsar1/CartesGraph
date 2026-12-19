@@ -1,6 +1,6 @@
-# ShaderGraph
+# CartesGraph
 
-ShaderGraph is an interactive WebGL plotting toolkit built with p5.js. It gives you a draggable and zoomable 2D coordinate grid, then lets you draw equations, highlight regions, render contour lines, open multiple canvases, animate variables, and plug in custom shaders for your own visual effects.
+CartesGraph is an interactive WebGL plotting toolkit built with p5.js. It gives you a draggable and zoomable 2D coordinate grid, then lets you draw equations, highlight regions, render contour lines, open multiple canvases, animate variables, and plug in custom shaders for your own visual effects.
 
 The project is useful for math visualization, simulation sketches, interactive equation demos, and shader experiments.
 
@@ -20,7 +20,7 @@ The project is useful for math visualization, simulation sketches, interactive e
 ## Project Structure
 
 ```text
-ShaderGraph/
+CartesGraph/
 |-- .gitattributes
 |-- .gitignore
 |-- LICENSE

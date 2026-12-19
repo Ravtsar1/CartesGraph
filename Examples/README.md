@@ -1,6 +1,6 @@
 # Examples
 
-This folder contains small sketches that demonstrate the main parts of ShaderGraph. Each example is an HTML file that loads p5.js, the simulator classes it needs, and a matching JavaScript sketch.
+This folder contains small sketches that demonstrate the main parts of CartesGraph. Each example is an HTML file that loads p5.js, the simulator classes it needs, and a matching JavaScript sketch.
 
 The [custom shader](customShader.js) and [multi-canvas](multCanvasEx.js) sketches load [mandlebrot.frag](mandlebrot.frag) together with the library's vertex shader at `/Simulator/Coordinate-Handler/default.vert`. You can edit this sample or load your own fragment shader.
 

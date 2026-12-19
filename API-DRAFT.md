@@ -1,4 +1,4 @@
-# ShaderGraph JavaScript API draft
+# CartesGraph JavaScript API draft
 
 **18 December 2026 · Design only.** The names below describe the intended JavaScript interface. For code you can run today, use the [existing examples](Examples/README.md) and the [working overlay pattern](ARCHITECTURE.md#drawing-over-a-graph).
 
@@ -15,7 +15,7 @@ A web page supplies a container and a range input. The graph owns the canvas it 
 
 ```js
 async function mountCircle(host, slider) {
-    const graph = await ShaderGraph.mount(host, {
+    const graph = await CartesGraph.mount(host, {
         width: 800, height: 600, span: 8
     });
     const syncRadius = () => graph.setVariable("r", slider.valueAsNumber);
@@ -43,7 +43,7 @@ const unmount = await mountCircle(
 // Call unmount() when the page removes this plot.
 ```
 
-The slider changes a number. ShaderGraph sends the new radius to the existing shader. The same page can create another graph with its own variable named `r` and a different viewport.
+The slider changes a number. CartesGraph sends the new radius to the existing shader. The same page can create another graph with its own variable named `r` and a different viewport.
 
 ## Use an existing p5 sketch
 
@@ -51,7 +51,7 @@ The sketch can keep its own WebGL canvas and simulation loop. This example assum
 
 ```js
 async function attachBodies(p, bodies) {
-    const graph = await ShaderGraph.attachP5(p);
+    const graph = await CartesGraph.attachP5(p);
     graph.onDrawP5((env, view) => {
         env.noStroke();
         env.fill(255);
@@ -74,8 +74,8 @@ The callback receives the full p5 instance. The adapter isolates each callback's
 
 | Call | Result and ownership |
 | --- | --- |
-| `await ShaderGraph.mount(element, { width, height, span })` | Return a ready graph using p5.js by default. Create a canvas and manage input and redraws inside this element. Width and height are positive integer logical pixels. |
-| `await ShaderGraph.attachP5(p, { span })` | Return a graph using the existing p5 WebGL canvas. The sketch owns clearing, resizing and scheduling. Read its current dimensions at each render. Never start another draw loop. |
+| `await CartesGraph.mount(element, { width, height, span })` | Return a ready graph using p5.js by default. Create a canvas and manage input and redraws inside this element. Width and height are positive integer logical pixels. |
+| `await CartesGraph.attachP5(p, { span })` | Return a graph using the existing p5 WebGL canvas. The sketch owns clearing, resizing and scheduling. Read its current dimensions at each render. Never start another draw loop. |
 
 Both start centered at the origin with automatic aspect. The optional vertical span is positive and finite, defaulting to the current `3.01`. The options object is optional for `attachP5`. Reject initialization on missing resources or an invalid target and release any partially created resources.
 

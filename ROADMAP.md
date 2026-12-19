@@ -1,4 +1,4 @@
-# ShaderGraph development roadmap
+# CartesGraph development roadmap
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
@@ -45,7 +45,7 @@ Ravady reported that the original automated tests and local visual checks passed
 
 ## Previous session · 17 December 2026
 
-- Completed the [architecture audit](ARCHITECTURE.md) of [main at dd7e04c](https://github.com/Ravtsar1/ShaderGraph/commit/dd7e04c097f149a82aca0dac8e0e4118d78b3f34) and compared the Orbital branch.
+- Completed the [architecture audit](ARCHITECTURE.md) of [main at dd7e04c](https://github.com/Ravtsar1/CartesGraph/commit/dd7e04c097f149a82aca0dac8e0e4118d78b3f34) and compared the Orbital branch.
 - **Agreed direction.** Keep p5.js as the default renderer. Make the shared graph core independent of p5.js and preserve [arbitrary p5 drawing over the graph](ARCHITECTURE.md#drawing-over-a-graph). The existing sketches use this capability today. The renderer split is planned.
 - The examples generate GLSL from developer-provided code. Uniform updates, multiple layers and independent sketches already exist. Typed equations need a parser and a safe path from expressions to GLSL.
 - With a p5 test double, the rectangle and Orbital trails stayed aligned during drag and zoom at three canvas sizes. The browser preview timed out before page load. Retry the [visual checks](ARCHITECTURE.md#reproduce-the-browser-baseline) during the baseline session, including shader diagnostics and canvas dimensions.
@@ -53,7 +53,7 @@ Ravady reported that the original automated tests and local visual checks passed
 
 ## Daily plan
 
-Updated 19 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the ShaderGraph Development calendar and roadmap aligned. Release dates are review targets.
+Updated 19 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the development calendar and roadmap aligned. Release dates are review targets.
 
 ### Engine foundation
 

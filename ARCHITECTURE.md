@@ -1,10 +1,10 @@
-# ShaderGraph architecture
+# CartesGraph architecture
 
 **19 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
 
 ## Rendering decision
 
-**Keep p5.js as the default renderer and support arbitrary p5.js drawing over the graph.** A sketch author should be able to use the full p5 instance to draw a marker, a trail or an entire simulation without adding a new shape type to ShaderGraph.
+**Keep p5.js as the default renderer and support arbitrary p5.js drawing over the graph.** A sketch author should be able to use the full p5 instance to draw a marker, a trail or an entire simulation without adding a new shape type to CartesGraph.
 
 The same graph data should work in the editor, a presentation and an embedded page. A sketch that calls p5.js directly still needs the p5.js adapter. The boundaries below guide implementation. The [existing classes](#what-runs-today) remain the working API.
 
@@ -110,9 +110,9 @@ The [viewport tests](tests/viewport.test.js) exercise the helper directly withou
 
 ## What runs today
 
-Audited 17 December 2026 at [main · dd7e04c](https://github.com/Ravtsar1/ShaderGraph/tree/dd7e04c097f149a82aca0dac8e0e4118d78b3f34). The [Orbital branch](https://github.com/Ravtsar1/ShaderGraph/tree/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63) has the same three core classes and default grid shaders. Its Heun simulation uses the coordinate handler directly.
+Audited 17 December 2026 at [main · dd7e04c](https://github.com/Ravtsar1/CartesGraph/tree/dd7e04c097f149a82aca0dac8e0e4118d78b3f34). The [Orbital branch](https://github.com/Ravtsar1/CartesGraph/tree/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63) has the same three core classes and default grid shaders. Its Heun simulation uses the coordinate handler directly.
 
-ShaderGraph is a set of browser scripts and five HTML demos. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The editor, parser and public API remain design targets.
+CartesGraph is a set of browser scripts and five HTML demos. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The editor, parser and public API remain design targets.
 
 | Component | What it does | What it depends on |
 | --- | --- | --- |
@@ -191,7 +191,7 @@ try {
 }
 ```
 
-The position follows pan and zoom. For a size that scales with the graph, convert lengths from graph units as in [the rotating rectangle](Examples/Example.js). The [Orbital sketch](https://github.com/Ravtsar1/ShaderGraph/blob/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63/Examples/orbital.js) stores trail points in graph units and converts them each frame, so the whole path moves with the viewport.
+The position follows pan and zoom. For a size that scales with the graph, convert lengths from graph units as in [the rotating rectangle](Examples/Example.js). The [Orbital sketch](https://github.com/Ravtsar1/CartesGraph/blob/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63/Examples/orbital.js) stores trail points in graph units and converts them each frame, so the whole path moves with the viewport.
 
 For a future managed overlay, give trusted host code the actual p5 instance and the current coordinate helpers. Wrap each callback in `push()` and `pop()` as above to isolate styles and transforms. Keep callbacks, custom shader code and p5 resources out of portable project data. Loading a graph must never execute JavaScript from the project file.
 

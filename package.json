@@ -1,5 +1,5 @@
 {
-  "name": "shadergraph",
+  "name": "cartesgraph",
   "scripts": {
     "test": "node --test"
   },
