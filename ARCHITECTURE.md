@@ -1,6 +1,6 @@
 # CartesGraph architecture
 
-**19 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
+**20 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
 
 ## Rendering decision
 
@@ -39,7 +39,7 @@ As a first integration test, use a recording adapter that consumes a circle and 
 
 - Store the center in graph units, the vertical span and either automatic or explicit aspect. In automatic mode use the canvas's logical width divided by its height. An explicit ratio controls horizontal span even when the canvas has a different shape.
 - Use top-left logical pixels for input and positive Y upward in graph space. Only the p5 adapter converts to centered, Y-down WebGL positions. Preserve the existing rounding of `convertUnitPos2P5Pos`, including on odd-sized canvases.
-- Supply the same bounds to the grid, every layer, overlays and labels. For neighbor samples use the actual render target's pixel dimensions. The current window-size issue is [recorded below](#priorities-for-follow-up).
+- Supply the same bounds to the grid, every layer, overlays and labels. For neighbor samples use the actual render target's pixel dimensions. See the [resize and sampling contract](#resize-and-sampling-contract).
 - Let exactly one owner schedule frames. A mounted graph owns its canvas. An existing p5 sketch retains its canvas and calls `render()` in its own `draw`. A redraw must never advance the simulation on its own.
 
 ### Resize and sampling contract
@@ -55,6 +55,10 @@ The adapter measures each drawing surface before producing a frame. The core rec
 For a viewport centered at `(cx, cy)`, let `H` be the vertical span and `W = H × aspect`. At logical size `w × h`, project using `px = w × (0.5 + (x - cx) / W)` and `py = h × (0.5 - (y - cy) / H)`. Keep fractional values until converting to a legacy pixel API. Use the same frame's bounds for grid lines, formulas, contours, labels and overlays.
 
 On resize, update the target, resolve automatic aspect as `w / h` and preserve center and vertical span. Keep an explicit aspect unchanged. Defer rendering a hidden or zero-size surface until dimensions are positive again. The p5 adapter reads the actual sampled target size, including density, before passing dimensions to both drawers. Keep the legacy uniform names while changing the values they carry. A one-texel offset is independent of the desired visual line thickness.
+
+**Implemented on 20 December.** The host still owns canvas resizing. `CoordinateHandler.sideLengthRatio` resolves the automatic setting on read so pointer events can use new dimensions even before the next draw. Assigning a positive ratio locks it. A value of zero restores automatic sizing. A zero-sized surface skips filters and labels until the next positive size.
+
+Both drawers call `CoordinateHandler.setLayerUniforms` before filtering. In p5.js 1.9.3, `_renderer.activeFramebuffer()` selects an offscreen target with its own density. Otherwise the main WebGL drawing buffer supplies pixel dimensions, with logical size times density as a fallback. The adapter keeps the existing `windowWidth` and `windowHeight` shader names. Check the framebuffer hook when upgrading p5.js.
 
 **Acceptance checks**
 
@@ -104,7 +108,7 @@ const { calculateBounds } = CoordinateHandler;
 calculateBounds(1, -1, 4, 1.5); // [-2, 4, -3, 1]
 ```
 
-The caller supplies the vertical span and resolved width-to-height ratio. Only `setup` interprets zero as automatic aspect. The helper returns a fresh array in `[minx, maxx, miny, maxy]` order. Resizing, shader behavior and event handling are unchanged.
+The caller supplies the vertical span and resolved width-to-height ratio. The helper returns a fresh array in `[minx, maxx, miny, maxy]` order. The handler resolves automatic aspect before calling the helper.
 
 The [viewport tests](tests/viewport.test.js) exercise the helper directly without constructing a handler and check the existing method across 480 combinations. Run `npm test` to include the example sketches.
 
@@ -117,7 +121,7 @@ CartesGraph is a set of browser scripts and five HTML demos. Each demo creates o
 | Component | What it does | What it depends on |
 | --- | --- | --- |
 | [CoordinateHandler](Simulator/Coordinate-Handler/CoordinateHandler.js) | Tracks center and vertical span, selects grid spacing, converts coordinates, handles drag and zoom, draws grid and labels | p5 mouse state, canvas dimensions, filters, font, text and document scrolling |
-| [FormulaDrawer](Simulator/formula-drawer/FormulaDrawer.js) | Generates a shader for one implicit relation, colors both sides and draws its zero set | GLSL body, p5 shader/filter methods, current bounds and window size |
+| [FormulaDrawer](Simulator/formula-drawer/FormulaDrawer.js) | Generates a shader for one implicit relation, colors both sides and draws its zero set | GLSL body, p5 shader/filter methods, current bounds and filter input dimensions |
 | [ScalarFieldDrawer](Simulator/scalar-field-drawer/ScalarFieldDrawer.js) | Repeats contour levels with spacing given by grid unit divided by resolution | Similar shader machinery plus grid unit and resolution |
 | [Example sketches](Examples) | Compose layers, set variables, route wheel input and draw custom objects | p5 lifecycle, element IDs, script order and root-relative asset paths |
 
@@ -130,7 +134,7 @@ return y * y + x * x - pow(radius, 2.);
 ```
 
 1. During preload, the sketch loads grid assets and calls `compileShader()` on each drawer. The drawer inserts the body into `float funcForm(float x, float y)`, declares `radius` as a float uniform and calls `env.createShader`. The source is GLSL despite several comments saying WGSL.
-2. Setup creates a p5 WebGL canvas at pixel density 1. The coordinate handler takes the initial width-to-height ratio from that canvas. With vertical span H and ratio A the visible half-spans are AH/2 and H/2.
+2. Setup creates a p5 WebGL canvas at pixel density 1. The coordinate handler reads the current width-to-height ratio from that canvas. With vertical span H and ratio A the visible half-spans are AH/2 and H/2.
 3. Every frame clears the canvas, updates the camera and draws the grid. The sketch sets the circle radius to $2+\sin(\mathrm{frameCount}/50)$ using `update([value])`. The order of values must match `addVar`. This path calls `setUniform` and reuses the shader object.
 4. Each `drawOn` passes the visible bounds and sampling dimensions into the shader, then calls `env.filter`. The shader reads the previous image from `tex0`, converts texture coordinates into mathematical coordinates, evaluates the residual and blends the result. The demo requests four filter passes per frame, one grid and three formulas. Labels are drawn last.
 
@@ -144,7 +148,7 @@ At $x=0$, the circle has roots at both $y=r$ and $y=-r$. The shader can show bot
 
 ## Baseline evidence
 
-The original source and tests were kept separate. The following checks used the pinned main revision.
+See the [20 December measurements](BROWSER-BASELINE.md) for the development branch. The following earlier checks used the pinned main revision.
 
 | Check | Result | Scope |
 | --- | --- | --- |
@@ -154,17 +158,15 @@ The original source and tests were kept separate. The following checks used the 
 | [Circle marker example](#drawing-over-a-graph) | At the same sizes and interaction steps, the marker matched the radius uniform projected to within half a pixel per axis. Its draw call followed all four filters and preceded the labels. | Tested the snippet in an in-memory copy of the formula sketch with a p5 test double. |
 | Camera | 48 pixel-to-grid round trips and six cursor-anchored zoom checks passed across 960×540, 480×270 and 401×601. | JavaScript math |
 | Parameters | 600 updates across both drawer types reused their shader objects. Six wrong-length updates were rejected. | Mock uniform setter, no driver timing |
-| Static shader validation | With glslangValidator 12.3.1 and `-l`, 1 of 10 distinct original vertex/fragment pairs passed. Temporary diagnostic copies passed 8 of 10 after one change and 10 of 10 after two. | Validator portability findings. Browser compiler behavior is still unverified. |
+| Static shader validation | With glslangValidator 12.3.1 and `-l`, 1 of 10 distinct original vertex/fragment pairs passed. Temporary diagnostic copies passed 8 of 10 after one change and 10 of 10 after two. | Static validator diagnostics at the original revision. |
 
-The automated preview timed out before page load on 17 December. On 18 December Ravady reported that the local visual checks looked correct and the three original viewport tests passed. This establishes a manual reference for the existing demos. Browser/GPU details, pixel comparisons, timings, high-density behavior and other browsers remain unmeasured.
+The automated preview timed out before page load on 17 December. On 18 December Ravady reported that the local visual checks looked correct and the three original viewport tests passed. The 20 December update moves the grid aspect calculation into GLSL `main`, removes unused global initializers in both drawers and renames the scalar shader’s `partition` variable to `contourInterval`.
 
 ### Priorities for follow-up
 
-1. **Check shader portability in a real browser.** [Grid](Simulator/Coordinate-Handler/default.frag#L21), [formula](Simulator/formula-drawer/FormulaDrawer.js#L161) and [scalar](Simulator/scalar-field-drawer/ScalarFieldDrawer.js#L82) declare a global `sideLenghtRatio` initialized from uniforms. The validator rejected this. Expanding the expression at its point of use in temporary copies exposed a second issue, the reserved name `partition` in the [scalar shader](Simulator/scalar-field-drawer/ScalarFieldDrawer.js#L110-L114). Renaming that local to `contourInterval` cleared the remaining diagnostics. Remove unused ratios and evaluate the grid ratio in a function if confirmed.
-2. **Use dimensions of the drawing target.** The [formula](Simulator/formula-drawer/FormulaDrawer.js#L302-L303) and [scalar](Simulator/scalar-field-drawer/ScalarFieldDrawer.js#L238-L239) drawers use window dimensions for neighbor offsets. With a 960×540 window, the [four-canvas sketch](Examples/multCanvasEx.js) supplied those values to a 480×270 canvas. At density 1 the sampling offset is half a canvas pixel. Recompute automatic aspect on resize, preserve explicit ratios and check higher pixel densities.
-3. **Separate page behavior from graph behavior.** [Activation](Simulator/Coordinate-Handler/CoordinateHandler.js#L106-L114) writes to the entire document's overflow. Root-relative shader and font paths assume the host serves them from the site root. Scope gestures to the graph and make asset locations configurable for slides and SDK users.
-4. **Keep input typed and predictable.** [The animated series](Examples/formulaEx.js#L71) sends a nested array for a float. Check for finite scalars and supply a flat array. Keep the raw shader interface for trusted developer sketches. The editor should accept a limited math grammar with clear errors, bounded complexity, defined operators and generated uniform names.
-5. **Check demo markup.** The plain grid and [Mandelbrot example](Examples/customShader.js) have distinct entry points. Both HTML files have a stray quote in the opening body tag.
+1. **Separate page behavior from graph behavior.** [Activation](Simulator/Coordinate-Handler/CoordinateHandler.js#L146-L154) writes to the entire document's overflow. Root-relative shader and font paths assume the host serves them from the site root. Scope gestures to the graph and make asset locations configurable for slides and SDK users.
+2. **Keep input typed and predictable.** [The animated series](Examples/formulaEx.js#L71) sends a nested array for a float. Check for finite scalars and supply a flat array. Keep the raw shader interface for trusted developer sketches. The editor should accept a limited math grammar with clear errors, bounded complexity, defined operators and generated uniform names.
+3. **Check demo markup.** The plain grid and [Mandelbrot example](Examples/customShader.js) have distinct entry points. Both HTML files have a stray quote in the opening body tag.
 
 ## Drawing over a graph
 
@@ -200,6 +202,8 @@ For a future managed overlay, give trusted host code the actual p5 instance and 
 Consider a direct WebGL prototype if profiling identifies a p5-specific bottleneck or an integration requirement p5.js cannot meet. Compare the same scenes, hardware, resolution and pixel density. Measure shader cost and full-canvas passes separately. Keep the p5.js path available for sketches that use it.
 
 ## Reproduce the browser baseline
+
+Run the [Chrome benchmark](BROWSER-BASELINE.md) to collect timings for all five demos. For an interactive check, follow these steps.
 
 From the project root run `python -m http.server 8000 --bind 127.0.0.1` with access to cdnjs. Start at [the formula demo](http://127.0.0.1:8000/Examples/formulaEx.html). Record browser, graphics device, canvas size, density, console errors and whether both arcs animate. Then check the grid rectangle, scalar contours, custom fractal and four-canvas page. Verify each canvas can pan and zoom independently. See the [roadmap](ROADMAP.md) for the next session.
 

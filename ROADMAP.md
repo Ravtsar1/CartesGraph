@@ -2,19 +2,25 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 19 December 2026
+## Current handoff · 20 December 2026
+
+The [browser baseline](BROWSER-BASELINE.md) covers five pages and eight canvases. Chrome reproduced all three layout defects on the original renderer. At a vertical span of 4 the resized portrait view now uses 120 logical pixels per unit on each axis. Explicit aspect 1.5 still gives a horizontal span of 6.
+
+- The [layout tests](tests/layout.test.js) now enforce all three former TODOs, plus changes in pixel density, active framebuffer, aspect setting and zero-sized surfaces.
+- Both drawers receive the sampled target dimensions. The grid shader computes its aspect inside `main` so it also compiles on stricter GLSL implementations.
+- The benchmark uses software rendering on GitHub Actions. Repeat it on representative hardware before using the timings to choose an editor frame rate or renderer.
+
+## Next session · 21 December
+
+Design the equation list, graph canvas, navigation and error state. Include a narrow layout and resizable sidebar. Show how a failed edit leaves the last valid graph visible. The host will need to call `resizeCanvas` when the graph container changes size.
+
+## Previous session · 19 December 2026
 
 Implemented the [bounds extraction](ARCHITECTURE.md#first-refactor) on `development`. The existing sketches still load the same scripts and call `getMinMaxVal()`. The new test calls the helper without a handler, canvas or p5 instance.
 
 - Before the change, `npm test` reported 13 passes. Afterward it reported 14 passes. Both runs had zero failures, zero skips and the same three layout TODOs.
 - Compared both the helper and the original method against commit `090ce79`. All 480 input combinations matched exactly.
 - Replayed initial draw, activation, drag and zoom at three sizes across eight demo sketches and Orbital. All 108 simulated frames matched the previous drawing calls and shader inputs. This comparison used p5 test doubles. No new browser or GPU measurements were taken.
-
-## Next session · 20 December
-
-1. Record the [browser baseline](ARCHITECTURE.md#reproduce-the-browser-baseline) before changing rendering behavior.
-2. Reproduce the [resize and sampling issues](ARCHITECTURE.md#resize-and-sampling-contract) in the browser and compare with the three TODOs in `npm test`.
-3. If time permits, fix one confirmed issue and replace its TODO with a permanent assertion. Carry remaining layout work into December 23.
 
 ## Previous session · 18 December 2026
 
@@ -29,9 +35,9 @@ The [public API draft](API-DRAFT.md) covers mounting, attaching to p5, resizing,
 | Existing sketches | Compared the original and candidate with p5 test doubles. Drawing calls and uniform values matched across the five demo pages and Orbital at three sizes during initial draw, activation, drag and zoom. |
 | API examples | Exercised the snippets with a temporary graph test double and the existing coordinate and formula classes. Checked two independent sliders, uniform reuse, cleanup on failure and removal, and body positions after the viewport changed. The double used a fixed circle expression. No parser or new runtime API was shipped. |
 
-Ravady reported that the original automated tests and local visual checks passed. The [browser baseline](ARCHITECTURE.md#reproduce-the-browser-baseline) still needs performance measurements and high-density checks.
+Ravady reported that the original automated tests and local visual checks passed. The subsequent [browser measurements](BROWSER-BASELINE.md) cover performance and both pixel densities.
 
-**Repeatable checks.** Run `npm test` from the repository root. The expanded suite checks [layout and uniforms](tests/layout.test.js) and [sketch behavior](tests/sketches.test.js) with simulated p5 calls. Three known limitations are marked TODO. They cover automatic aspect after resizing and incorrect sampling dimensions in both drawers. Remove the corresponding TODO branches when fixing each issue so a recurrence fails the build.
+**Repeatable checks.** Run `npm test` from the repository root. The expanded suite checks [layout and uniforms](tests/layout.test.js) and [sketch behavior](tests/sketches.test.js) with simulated p5 calls. The optional benchmark runs the actual p5 sketches in Chrome.
 
 ## Implementation order
 
@@ -53,15 +59,14 @@ Ravady reported that the original automated tests and local visual checks passed
 
 ## Daily plan
 
-Updated 19 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the development calendar and roadmap aligned. Release dates are review targets.
+Updated 20 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the development calendar and roadmap aligned. Release dates are review targets.
 
 ### Engine foundation
 
 - [x] 2026-12-17 · Repository audit & architecture
 - [x] 2026-12-18 · Define reusable core boundary
 - [x] 2026-12-19 · Extract viewport bounds and test the helper directly
-- [ ] 2026-12-20 · **Baseline & catch-up** — Record the five demos and pan/zoom baseline using ARCHITECTURE.md. Reproduce the portrait resize and both shader sampling issues before changing behavior. Use remaining time for a focused layout fix if feasible.
-  - Record dimensions, density, frame intervals and shader preparation time where measurable. Record any blockers and assign unfinished layout fixes to Dec 23.
+- [x] 2026-12-20 · Record the [five-demo browser baseline](BROWSER-BASELINE.md) and fix portrait aspect and both shader sampling defects.
 
 ### v0.2 · Interactive editor
 
@@ -69,8 +74,8 @@ Updated 19 December 2026. Keep one primary outcome per session. If a prerequisit
   - Agree on the layout and show where an invalid equation is highlighted while the last valid graph stays visible.
 - [ ] 2026-12-22 · **Website editor shell** — Build the responsive sidebar and canvas container. Keep layout independent of p5 and reserve space for validation feedback.
   - Open the shell locally, resize the sidebar and verify that the container reports usable dimensions after hiding and reopening.
-- [ ] 2026-12-23 · **Connect GPU canvas** — Mount one existing implicit circle. Complete automatic resizing and target-based sampling in both drawers before live editing. Preserve locked aspect ratios.
-  - Clear the three layout TODOs with permanent assertions. Verify overlay alignment, independent canvases and page scrolling. Check densities 1 and 2 where available.
+- [ ] 2026-12-23 · **Connect GPU canvas** — Mount an implicit circle and connect the editor container to p5 resizing. Preserve locked aspect ratios.
+  - Verify the circle and marker stay aligned while dragging the sidebar, hiding and reopening the graph and changing density. Check independent canvases and page scrolling outside the graph.
 - [ ] 2026-12-24 · **Live equation editing** — Prioritize the bounded equation parser in ARCHITECTURE.md. Test the signed residual before connecting text input to one layer. Never insert editor text directly into a shader.
   - Render x^2 + y^2 = 4, edit the constant, then try invalid syntax. Keep the last valid plot and show the error location. Carry incomplete parser or editing work into Dec 25.
 - [ ] 2026-12-25 · **Multiple graph layers** — Finish parser and edit recovery first if needed. Then add, remove and toggle independent equation layers.

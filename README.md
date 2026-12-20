@@ -84,7 +84,9 @@ npm test
 
 The tests use Node's built-in test runner without installing dependencies. In PowerShell, `npm.cmd test` also works. The suite exercises coordinate math, shader inputs, program reuse and the five demo pages with simulated p5 calls. The Orbital check uses the pinned Git commit from the [architecture audit](ARCHITECTURE.md#what-runs-today) and reports a skip if that commit is absent.
 
-Read the totals for failures, skips and TODOs separately. The [layout checks](tests/layout.test.js) identify known resize and sampling defects as TODOs. Use the [browser checklist](ARCHITECTURE.md#reproduce-the-browser-baseline) for actual rendering and performance. The [test workflow](.github/workflows/tests.yml) runs the same command on pushes and pull requests to development and main once published.
+The [layout tests](tests/layout.test.js) cover portrait resize, fixed ratios, independent cameras, zero-sized surfaces, pixel density and offscreen framebuffers. The [test workflow](.github/workflows/tests.yml) runs the suite on pushes and pull requests to `development` and `main`.
+
+The Chrome benchmark is optional and takes about four minutes. Run `node benchmarks/run.js` with Chrome and access to cdnjs. Set `CHROME_BIN` to the Chrome executable if it is not on your path as `google-chrome`. See the [measurements and reproduction steps](BROWSER-BASELINE.md).
 
 The [API draft](API-DRAFT.md) and [roadmap](ROADMAP.md) describe upcoming work. The examples below use the current browser scripts.
 
@@ -307,7 +309,7 @@ Manages the visible coordinate system. It handles panning, zooming, grid drawing
 Common methods:
 
 - `load(gridShader, font)` loads shader and font resources.
-- `setup(canvas, centreX, centreY, sideLength, sideLengthRatio, majorThick, minorThick, gridColor)` initializes the coordinate system.
+- `setup(canvas, centreX, centreY, sideLength, sideLengthRatio, majorThick, minorThick, gridColor)` initializes the coordinate system. With the default ratio of 0, each call to p5’s `resizeCanvas(width, height)` preserves equal scale on both axes. Pass a positive ratio to lock the horizontal span relative to the vertical span.
 - `update()` handles activation, dragging, and shader uniforms.
 - `handleZoom(event)` handles mouse wheel zoom.
 - `drawGrid()` draws the grid shader.
