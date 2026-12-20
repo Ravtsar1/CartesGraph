@@ -1,5 +1,6 @@
 // Run the example pages in isolated headless Chrome processes. No editor or
 // simulation code is bundled into the runner. The benchmark is opt-in.
+const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { createServer } = require("node:http");
 const { mkdtemp, readFile, rm } = require("node:fs/promises");
@@ -79,7 +80,23 @@ async function run() {
     for (const page of ["formulaEx", "Example", "scalarEx", "customShader", "multCanvasEx"]) {
         try {
             const result = await measure(page);
-            if (result.errors.length || result.samples?.length !== 3) failures.push(page);
+            assert.deepEqual(result.errors, []);
+            assert.equal(result.samples.length, 3);
+            const multi = page === "multCanvasEx";
+            const size = multi ? [480, 270] : [960, 540];
+            assert.deepEqual(result.sizes, Array(multi ? 4 : 1).fill([...size, 1]));
+            const expectedLayers = { formulaEx: 3, scalarEx: 2, multCanvasEx: 3 }[page] || 0;
+            assert.equal(result.demoUniforms?.length ?? 0, expectedLayers);
+            if (expectedLayers) assert.deepEqual(result.resize.map(item => item.density), [1, 2]);
+            for (const pair of result.demoUniforms || []) assert.deepEqual(pair, size);
+            for (const sample of result.resize || []) {
+                const d = sample.density;
+                assert.deepEqual(sample.landscape, [480 * d, 270 * d]);
+                assert.deepEqual(sample.portrait, [270 * d, 480 * d]);
+                assert.deepEqual(sample.offscreen, [120 * d, 90 * d]);
+                assert.deepEqual(sample.scale, [120, 120]);
+                assert.equal(sample.fixedSpan, 6);
+            }
         } catch (error) {
             console.error(page, error.message);
             failures.push(page);

@@ -68,7 +68,11 @@
             const Event = type === "wheel" ? WheelEvent : MouseEvent;
             p.canvas.dispatchEvent(new Event(type, { bubbles: true, deltaY: -100,
                 clientX: box.left + 100 + delta, clientY: box.top + 80 + delta }));
-            for (const v of views) v.env.redraw();
+            for (const v of views) {
+                v.env.redraw();
+                // Manual redraw skips p5's end-of-frame pointer bookkeeping.
+                v.env._updateMouseCoords();
+            }
         };
         send("mousemove");
         send("mousedown");
@@ -87,6 +91,28 @@
         const program = layer.shader._glProgram;
         return ["windowWidth", "windowHeight"].map(key =>
             gl.getUniform(program, gl.getUniformLocation(program, key)));
+    }
+
+    // Sample the two visible branches on the horizontal axis at two known
+    // animation phases. Run only after timing, since readPixels synchronizes GL.
+    function checkArcs(view) {
+        const p = view.env;
+        const gl = p.drawingContext;
+        return [1, 20].map(frameNumber => {
+            p.frameCount = frameNumber - 1;
+            p.redraw();
+            const radius = 2 + Math.sin(p.frameCount / 50);
+            return [-radius, radius].map(x => {
+                const [cx, cy] = view.convertUnitPos2PixPos(x, 0);
+                const patch = new Uint8Array(9 * 9 * 4);
+                gl.readPixels(cx - 4, cy - 4, 9, 9, gl.RGBA, gl.UNSIGNED_BYTE, patch);
+                for (let i = 0; i < patch.length; i += 4) {
+                    if (patch[i] > 235 && patch[i + 1] > 200 && patch[i + 2] < 100) return cx;
+                }
+                report.errors.push("Missing circle arc at x=" + cx);
+                return null;
+            });
+        });
     }
 
     function resize(view, layer) {
@@ -143,11 +169,15 @@
         report.pooled = stats(all);
         for (const v of views) v.env.noLoop();
         report.frames = views.map(v => v.env.frameCount);
+        if (location.pathname.endsWith("formulaEx.html")) report.arcs = checkArcs(views[0]);
         report.gestures = views.map(checkGestures);
         if (layers.size) {
             report.demoUniforms = Array.from(layers.keys(), dimensions);
             const [layer, view] = Array.from(layers).at(-1);
+            const others = () => views.filter(v => v !== view).map(v => v.getMinMaxVal());
+            const before = JSON.stringify(others());
             report.resize = resize(view, layer);
+            if (JSON.stringify(others()) !== before) report.errors.push("Resize moved another camera");
         }
         for (const v of views) {
             const code = v.env.drawingContext.getError();

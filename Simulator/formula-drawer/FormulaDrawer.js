@@ -158,8 +158,6 @@ class FormulaDrawer {
         uniform float windowHeight;
         ${additionalUniform}
 
-        float sideLenghtRatio = (maxx - minx)/(maxy - miny);
-
         // ------------- Function for Color Blending ---------------------
         vec4 over(vec4 bottom, vec4 top) {
             // top OVER bottom (source over destination)
@@ -289,18 +287,10 @@ class FormulaDrawer {
      * Sends the current CoordinateHandler bounds to the shader.
      *
      * @param {CoordinateHandler} cHandler Coordinate system used for the current drawing pass.
-     * @returns {void}
+     * @returns {boolean} Whether the filter input has a drawable size.
      */
     alignWith(cHandler) {
-        const [minx, maxx, miny, maxy] = cHandler.getMinMaxVal();
-    
-        this.shader.setUniform("minx", minx);
-        this.shader.setUniform("maxx", maxx);
-        this.shader.setUniform("miny", miny);
-        this.shader.setUniform("maxy", maxy);
-        
-        this.shader.setUniform("windowWidth", this.env.windowWidth);
-        this.shader.setUniform("windowHeight", this.env.windowHeight);
+        return cHandler.setLayerUniforms(this.shader, this.env);
     }
 
     /**
@@ -310,7 +300,6 @@ class FormulaDrawer {
      * @returns {void}
      */
     drawOn(cHandler) {
-        this.alignWith(cHandler);
-        this.env.filter(this.shader);
+        if (this.alignWith(cHandler)) this.env.filter(this.shader);
     }
 }

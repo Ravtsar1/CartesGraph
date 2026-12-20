@@ -10,4 +10,7 @@ function requested() {
     return event.head_commit?.message?.includes("[benchmark]");
 }
 
-if (requested()) test("WebGL demo benchmarks", { timeout: 480000 }, require("../benchmarks/run"));
+test("WebGL demo benchmarks", {
+    timeout: 480000,
+    skip: requested() ? false : "Opt in with CARTESGRAPH_BENCHMARK=1"
+}, require("../benchmarks/run"));

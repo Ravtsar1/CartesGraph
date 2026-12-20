@@ -22,7 +22,7 @@ class CoordinateHandler {
         this.centreX;
         this.centreY;
         this.sideLength;
-        this.sideLengthRatio;
+        this.aspectSetting = 0;
         this.majorThick;
         this.minorThick;
         this.unitLenght = 1.0;
@@ -62,7 +62,7 @@ class CoordinateHandler {
      * @param {number} centreX - The x-coordinate of the grid center in unit space to focus the first time.
      * @param {number} centreY - The y-coordinate of the grid center in unit space to focus the first time.
      * @param {number} sideLength - The length of the grid's side in unit space.
-     * @param {number} sideLengthRatio - The aspect ratio of the grid (width/height).
+     * @param {number} sideLengthRatio - Grid width/height, or 0 to follow the canvas.
      * @param {number} majorThick - The thickness of major grid lines in pixels.
      * @param {number} minorThick - The thickness of minor grid lines in pixels.
      * @param {number[]} gridColor - RGBA color array for the grid lines.
@@ -81,7 +81,7 @@ class CoordinateHandler {
         this.centreX = centreX;
         this.centreY = centreY;
         this.sideLength = sideLength;
-        this.sideLengthRatio = (sideLengthRatio === 0.) ? this.env.width / this.env.height : sideLengthRatio;
+        this.sideLengthRatio = sideLengthRatio;
         this.majorThick = majorThick;
         this.minorThick = minorThick;
         this.gridColor = gridColor;
@@ -89,9 +89,49 @@ class CoordinateHandler {
         this.constrainUnit125();
     }
 
+    // Resolve on read so pointer events between resizeCanvas() and update()
+    // already use the same aspect as the next frame.
+    get sideLengthRatio() {
+        if (this.aspectSetting !== 0) return this.aspectSetting;
+        return this.hasSize() ? this.env.width / this.env.height : 1;
+    }
+
+    set sideLengthRatio(value) {
+        this.aspectSetting = value;
+    }
+
+    hasSize() {
+        return this.env.width > 0 && this.env.height > 0;
+    }
+
+    /** Supply the current bounds and the physical dimensions of p5's filter input. */
+    setLayerUniforms(shader, env) {
+        if (!this.hasSize()) return false;
+
+        // p5 1.9.3 filters the active framebuffer, or the main drawing buffer.
+        // A framebuffer can have its own size and pixel density.
+        const framebuffer = env._renderer?.activeFramebuffer?.();
+        const target = framebuffer ?? env;
+        const gl = framebuffer ? null : env.drawingContext;
+        const density = target.pixelDensity();
+        const width = gl?.drawingBufferWidth ?? target.width * density;
+        const height = gl?.drawingBufferHeight ?? target.height * density;
+        if (!(width > 0 && height > 0)) return false;
+
+        const [minx, maxx, miny, maxy] = this.getMinMaxVal();
+        shader.setUniform("minx", minx);
+        shader.setUniform("maxx", maxx);
+        shader.setUniform("miny", miny);
+        shader.setUniform("maxy", maxy);
+        // Keep the uniform names used by existing sketches.
+        shader.setUniform("windowWidth", width);
+        shader.setUniform("windowHeight", height);
+        return true;
+    }
+
     // Check if the mouse is within the canvas bounds
     isMouseInCanvas() {
-        return this.env.mouseX >= 0 && this.env.mouseX <= this.env.width && this.env.mouseY >= 0 && this.env.mouseY <= this.env.height;
+        return this.hasSize() && this.env.mouseX >= 0 && this.env.mouseX <= this.env.width && this.env.mouseY >= 0 && this.env.mouseY <= this.env.height;
     }
 
     updatePreviousMouse() {
@@ -287,6 +327,7 @@ class CoordinateHandler {
     update(){
         // Allow scrolling if mouse is not in canvas
         this.handleActivation();
+        if (!this.hasSize()) return;
 
         // Handle drag then apply to the coordinate
         this.handleDrag();
@@ -313,11 +354,13 @@ class CoordinateHandler {
     }
 
     drawGrid(){
+        if (!this.hasSize()) return;
         // apply shader to draw major and minor grid
         this.env.filter(this.gridShader);
     }
 
     drawUnitNumbers(){
+        if (!this.hasSize()) return;
         this.env.textFont(this.font);
         this.env.textSize(20);
 

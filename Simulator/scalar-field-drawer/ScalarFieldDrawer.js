@@ -79,8 +79,6 @@ class ScalarFieldDrawer {
         uniform float resolution;
         ${additionalUniform}
 
-        float sideLenghtRatio = (maxx - minx)/(maxy - miny);
-
         // ------------- Functions for Coloring --------------------------
         vec4 over(vec4 bottom, vec4 top) {
             // top OVER bottom (source over destination)
@@ -108,9 +106,9 @@ class ScalarFieldDrawer {
         }
 
         float contourFormula(float x, float y) {
-            float partition = unitLength / resolution;
-            float modZ = mod(funcForm(x, y) - partition / 2., partition) - partition / 2.;
-            return (modZ + partition * float(modZ < (-1e-5 * unitLength)));
+            float contourInterval = unitLength / resolution;
+            float modZ = mod(funcForm(x, y) - contourInterval / 2., contourInterval) - contourInterval / 2.;
+            return (modZ + contourInterval * float(modZ < (-1e-5 * unitLength)));
         }
 
         // ------------------- Functions for Drawing ---------------------
@@ -225,20 +223,13 @@ class ScalarFieldDrawer {
      * Sends the current CoordinateHandler bounds and grid unit length to the shader.
      *
      * @param {CoordinateHandler} cHandler Coordinate system used for the current drawing pass.
-     * @returns {void}
+     * @returns {boolean} Whether the filter input has a drawable size.
      */
     alignWith(cHandler) {
-        const [minx, maxx, miny, maxy] = cHandler.getMinMaxVal();
-    
-        this.shader.setUniform("minx", minx);
-        this.shader.setUniform("maxx", maxx);
-        this.shader.setUniform("miny", miny);
-        this.shader.setUniform("maxy", maxy);
-        
-        this.shader.setUniform("windowWidth", this.env.windowWidth);
-        this.shader.setUniform("windowHeight", this.env.windowHeight);
+        if (!cHandler.setLayerUniforms(this.shader, this.env)) return false;
         this.shader.setUniform("unitLength", cHandler.unitLenght);
-        this.shader.setUniform('resolution', this.resolution);
+        this.shader.setUniform("resolution", this.resolution);
+        return true;
     }
 
     /**
@@ -248,7 +239,6 @@ class ScalarFieldDrawer {
      * @returns {void}
      */
     drawOn(cHandler) {
-        this.alignWith(cHandler);
-        this.env.filter(this.shader);
+        if (this.alignWith(cHandler)) this.env.filter(this.shader);
     }
 }

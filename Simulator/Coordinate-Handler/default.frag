@@ -18,18 +18,16 @@ uniform float majorThick;
 uniform float minorThick;
 uniform vec4 gridColor;
 
-float sideLenghtRatio = (maxx - minx)/(maxy - miny);
-
-vec4 drawMajorGrid(vec2 coord, vec4 colorBefore){
-    bool isXmajor = (mod(coord.x + majorThick * sideLenghtRatio, unitLenght) <= majorThick * sideLenghtRatio);
+vec4 drawMajorGrid(vec2 coord, vec4 colorBefore, float aspect){
+    bool isXmajor = (mod(coord.x + majorThick * aspect, unitLenght) <= majorThick * aspect);
     bool isYmajor = (mod(coord.y + majorThick, unitLenght) <= majorThick);
     float isMajorGrid = float(isXmajor || isYmajor);
 
     return mix(colorBefore, gridColor, isMajorGrid); // gridColor if isMajorGrid == 1.0, colorBefore if isMajorGrid == 0.0
 }
 
-vec4 drawMinorGrid(vec2 coord, vec4 colorBefore){
-    bool isXMinor = (mod(coord.x + minorThick * sideLenghtRatio, unitLenght / 5.0) <= minorThick * sideLenghtRatio);
+vec4 drawMinorGrid(vec2 coord, vec4 colorBefore, float aspect){
+    bool isXMinor = (mod(coord.x + minorThick * aspect, unitLenght / 5.0) <= minorThick * aspect);
     bool isYMinor = (mod(coord.y + minorThick, unitLenght / 5.0) <= minorThick);
     float isMinorGrid = float(isXMinor || isYMinor);
 
@@ -43,8 +41,9 @@ void main() {
   float x = ((maxx - minx) * pos.x) + minx;
   float y = ((maxy - miny) * pos.y) + miny;
 
-  c = drawMinorGrid(vec2(x, y), c);
-  c = drawMajorGrid(vec2(x, y), c);
+  float aspect = (maxx - minx) / (maxy - miny);
+  c = drawMinorGrid(vec2(x, y), c, aspect);
+  c = drawMajorGrid(vec2(x, y), c, aspect);
 
   gl_FragColor = c;
 }
