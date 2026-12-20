@@ -1,7 +1,7 @@
 // Run the example pages in isolated headless Chrome processes. No editor or
 // simulation code is bundled into the runner. The benchmark is opt-in.
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
+const { execFileSync, spawn } = require("node:child_process");
 const { createServer } = require("node:http");
 const { mkdtemp, readFile, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
@@ -12,7 +12,10 @@ const { randomUUID } = require("node:crypto");
 const root = resolve(__dirname, "..");
 const types = { js: "text/javascript", css: "text/css", otf: "font/otf", html: "text/html" };
 
-async function measure(page) {
+const pages = ["formulaEx", "Example", "scalarEx", "customShader", "multCanvasEx"];
+const original = "7634e9bfd78633b53fb18ac914e7b60edd0c5165";
+
+async function measure(page, variant) {
     const profile = await mkdtemp(join(tmpdir(), "cartesgraph-"));
     const resultPath = "/" + randomUUID();
     const server = createServer(async (req, res) => {
@@ -35,9 +38,13 @@ async function measure(page) {
                 res.writeHead(404).end();
                 return;
             }
-            let body = await readFile(join(root, path));
+            // Change only the renderer. Both variants use the same examples and probe.
+            let body = variant === "original" && path.startsWith("/Simulator/")
+                ? execFileSync("git", ["show", original + ":" + path.slice(1)], { cwd: root })
+                : await readFile(join(root, path));
             if (path === "/Examples/" + page + ".html") {
-                const probe = '<script src="/benchmarks/probe.js" data-result="' + resultPath + '"></script>';
+                const mode = variant ? "data-paired" : "";
+                const probe = `<script src="/benchmarks/probe.js" data-result="${resultPath}" ${mode}></script>`;
                 body = body.toString().replace('<script src="/Examples/', probe + '<script src="/Examples/');
             }
             const mime = types[path.split(".").pop()] || "text/plain";
@@ -62,7 +69,7 @@ async function measure(page) {
                 timer = setTimeout(() => reject(Error("No results within 90 s")), 90000);
             })
         ]);
-        console.log("WebGL", page, JSON.stringify(result));
+        console.log("WebGL", variant ? page + "-" + variant : page, JSON.stringify(result));
         return result;
     } finally {
         clearTimeout(timer);
@@ -75,9 +82,23 @@ async function measure(page) {
     }
 }
 
+// A shorter same-host check isolates runner variability. Alternate the order
+// across scenes and run each pair back-to-back in fresh Chrome profiles.
+async function compare() {
+    execFileSync("git", ["cat-file", "-e", original], { cwd: root });
+    for (const [index, page] of pages.entries()) {
+        const order = index % 2 ? ["current", "original"] : ["original", "current"];
+        for (const variant of order) {
+            const result = await measure(page, variant);
+            assert.deepEqual(result.errors, []);
+            assert.equal(result.samples.length, 1);
+        }
+    }
+}
+
 async function run() {
     const failures = [];
-    for (const page of ["formulaEx", "Example", "scalarEx", "customShader", "multCanvasEx"]) {
+    for (const page of pages) {
         try {
             const result = await measure(page);
             assert.deepEqual(result.errors, []);
@@ -105,5 +126,8 @@ async function run() {
     if (failures.length) throw Error("Check WebGL results for " + failures.join(", "));
 }
 
-module.exports = run;
-if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { run, compare };
+if (require.main === module) {
+    const task = process.argv.includes("--compare") ? compare : run;
+    task().catch(error => { console.error(error); process.exitCode = 1; });
+}

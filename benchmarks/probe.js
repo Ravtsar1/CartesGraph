@@ -2,6 +2,7 @@
 // Collect timings before readbacks, input or resize checks disturb the scene.
 (() => {
     const endpoint = document.currentScript.dataset.result;
+    const paired = document.currentScript.hasAttribute("data-paired");
     const views = [];
     const layers = new Map();
     const multi = location.pathname.endsWith("multCanvasEx.html");
@@ -155,7 +156,7 @@
         while (performance.now() - warm < 5000) await frame();
         const all = [];
         let last = await frame();
-        for (let i = 0; i < 3; ++i) {
+        for (let i = 0; i < (paired ? 1 : 3); ++i) {
             const values = [];
             const start = last;
             while (last - start < 10000) {
@@ -169,6 +170,7 @@
         report.pooled = stats(all);
         for (const v of views) v.env.noLoop();
         report.frames = views.map(v => v.env.frameCount);
+        if (paired) return finish();
         if (location.pathname.endsWith("formulaEx.html")) report.arcs = checkArcs(views[0]);
         report.gestures = views.map(checkGestures);
         if (layers.size) {
