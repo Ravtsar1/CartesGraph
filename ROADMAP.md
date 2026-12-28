@@ -2,17 +2,23 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 20 December 2026
+## Current handoff · 28 December 2026
+
+Open [Editor/index.html](Editor/index.html) to edit one implicit equation. The live editor, responsive sidebar, graph controls, error location and last-valid-curve recovery cover the December 21–24 engineering tasks. The first layout is ready for Ravady's visual review. The graph can also be exported as a PNG. See [README](README.md#try-the-equation-editor) for the offline build and test instructions.
+
+[Chrome editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52228858747) exercised WebGL at densities 1 and 2 plus the 2D fallback. The 1× WebGL circle changed from 223 × 223 to 333 × 333 pixels when the right side changed from 4 to 9. A subsequent syntax error preserved that plot. At 390 × 780 the circle measured 198 × 198. The run reported 26 passes, including the editor, and skipped the separate five-demo timing benchmark. This was automated Chrome on a hosted runner. A visual review on the target laptop is still useful.
+
+## Next session · 29 December
+
+Start with independent equation layers. Give each row its own revision, visibility and cleanup, and verify that an invalid edit in one row leaves the others alone. Then add color and opacity if time allows. Retest the v0.2 checklist before introducing named variables. The original dates below track the plan. The variable model, undefined-parameter detection and slider work are still outstanding.
+
+## Previous session · 20 December 2026
 
 The [browser baseline](BROWSER-BASELINE.md) covers five pages and eight canvases. Chrome reproduced all three layout defects on the original renderer. At a vertical span of 4 the resized portrait view now uses 120 logical pixels per unit on each axis. Explicit aspect 1.5 still gives a horizontal span of 6.
 
 - The [layout tests](tests/layout.test.js) now enforce all three former TODOs, plus changes in pixel density, active framebuffer, aspect setting and zero-sized surfaces.
 - Both drawers receive the sampled target dimensions. The grid shader computes its aspect inside `main` so it also compiles on stricter GLSL implementations.
 - The benchmark uses software rendering on GitHub Actions. Repeat it on representative hardware before using the timings to choose an editor frame rate or renderer.
-
-## Next session · 21 December
-
-Design the equation list, graph canvas, navigation and error state. Include a narrow layout and resizable sidebar. Show how a failed edit leaves the last valid graph visible. The host will need to call `resizeCanvas` when the graph container changes size.
 
 ## Previous session · 19 December 2026
 
@@ -59,7 +65,7 @@ Ravady reported that the original automated tests and local visual checks passed
 
 ## Daily plan
 
-Updated 20 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the development calendar and roadmap aligned. Release dates are review targets.
+Updated 28 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the development calendar and roadmap aligned. Release dates are review targets.
 
 ### Engine foundation
 
@@ -70,13 +76,13 @@ Updated 20 December 2026. Keep one primary outcome per session. If a prerequisit
 
 ### v0.2 · Interactive editor
 
-- [ ] 2026-12-21 · **Editor UI design** — Design an accessible equation list, canvas, navigation and error display. Include a narrow screen and a resizable sidebar.
-  - Agree on the layout and show where an invalid equation is highlighted while the last valid graph stays visible.
-- [ ] 2026-12-22 · **Website editor shell** — Build the responsive sidebar and canvas container. Keep layout independent of p5 and reserve space for validation feedback.
+- [x] 2026-12-21 · **Editor UI design** — Design an accessible equation list, canvas, navigation and error display. Include a narrow screen and a resizable sidebar.
+  - The input highlights the error, and a message identifies the last valid graph. Design review is pending.
+- [x] 2026-12-22 · **Website editor shell** — Build the responsive sidebar and canvas container. Keep layout independent of p5 and reserve space for validation feedback.
   - Open the shell locally, resize the sidebar and verify that the container reports usable dimensions after hiding and reopening.
-- [ ] 2026-12-23 · **Connect GPU canvas** — Mount an implicit circle and connect the editor container to p5 resizing. Preserve locked aspect ratios.
+- [x] 2026-12-23 · **Connect GPU canvas** — Mount an implicit circle and connect the editor container to p5 resizing. Preserve locked aspect ratios.
   - Verify the circle and marker stay aligned while dragging the sidebar, hiding and reopening the graph and changing density. Check independent canvases and page scrolling outside the graph.
-- [ ] 2026-12-24 · **Live equation editing** — Prioritize the bounded equation parser in ARCHITECTURE.md. Test the signed residual before connecting text input to one layer. Never insert editor text directly into a shader.
+- [x] 2026-12-24 · **Live equation editing** — Prioritize the bounded equation parser in ARCHITECTURE.md. Test the signed residual before connecting text input to one layer. Never insert editor text directly into a shader.
   - Render x^2 + y^2 = 4, edit the constant, then try invalid syntax. Keep the last valid plot and show the error location. Carry incomplete parser or editing work into Dec 25.
 - [ ] 2026-12-25 · **Multiple graph layers** — Finish parser and edit recovery first if needed. Then add, remove and toggle independent equation layers.
   - Two equations can coexist and toggle independently. Discard out-of-order edits. If editing takes the session, move layers ahead of styling on Dec 26.

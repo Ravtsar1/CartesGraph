@@ -26,6 +26,7 @@ test("locates invalid input and rejects shader text and implicit multiplication"
     for (const [expr, at] of [
         ["x^2 + = 4", 6], ["2x = y", 1], ["x = y = 1", 6], ["x^2^2=y", 3],
         ["x^3=y", 2], ["x=r", 2], ["x=sin(y)", 2], ["x=1;", 3], ["x=0/0", 4],
+        ["x=1/(2-2)", 4], ["x=2/-0", 4],
         ["x=y\nreturn 0.", 4], ["x=2/*z*/", 3], ["x=1.2.3", 5], ["x=.", 2],
         ["", 0], ["x=", 2], ["x=(y", 4], ["x=2**2", 4], ["x="+ "9".repeat(45), 2]
     ]) assert.throws(() => compile(expr), e => e instanceof EquationError && e.at === at, expr);

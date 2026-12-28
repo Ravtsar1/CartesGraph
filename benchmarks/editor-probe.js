@@ -101,6 +101,23 @@
             await settle();
             check(id("status").textContent === "Live" && bounds(), "example " + example.dataset.expression);
         }
+        // Intercept only the test page's export link and decode the generated PNG.
+        const click = HTMLAnchorElement.prototype.click;
+        try {
+            const exported = new Promise((resolve, reject) => {
+                HTMLAnchorElement.prototype.click = function () {
+                    fetch(this.href).then(r => r.blob()).then(blob => createImageBitmap(blob)).then(resolve, reject);
+                };
+                setTimeout(() => reject(Error("PNG export timeout")), 5000);
+            });
+            id("download").click();
+            const png = await exported;
+            check(png.width === surface.width && png.height === surface.height, "export dimensions");
+            report.png = [png.width, png.height];
+            png.close();
+        } finally {
+            HTMLAnchorElement.prototype.click = click;
+        }
         frameElement.width = "390";
         frameElement.height = "780";
         await settle();

@@ -1,6 +1,6 @@
 # CartesGraph architecture
 
-**20 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
+**28 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
 
 ## Rendering decision
 
@@ -69,7 +69,9 @@ Both drawers call `CoordinateHandler.setLayerUniforms` before filtering. In p5.j
 
 ### First equation parser
 
-Start with one equality between two arithmetic expressions. This lets the editor plot a complete circle before adding sliders. Existing developer-written GLSL continues to use the original drawers.
+The [editor](Editor/index.html) handles one equality between two arithmetic expressions. [CartesEquation](Simulator/equation/Equation.js) parses both sides, computes a signed residual and emits GLSL only from validated nodes. Its Layer invalidates earlier revisions immediately, even before the input debounce expires. A failed parse or link keeps the previous program and the input error location. The adapter releases discarded WebGL programs and shaders. Existing developer-written GLSL continues to use the original drawers.
+
+[Editor/renderer.js](Editor/renderer.js) uses CoordinateHandler for the camera, FormulaDrawer mode 2 for a density-aware stroke, and a transparent Canvas 2D overlay for ticks, labels and grid. It draws only after changes. The host listens for container dimensions with ResizeObserver, skips zero-size surfaces and owns pointer and keyboard input. When p5 or WebGL is unavailable, a bounded CPU sampler plots sign changes using the same parsed residual. This is an approximate fallback. It is not a root solver.
 
 | Decision | First release behavior |
 | --- | --- |
@@ -116,7 +118,7 @@ The [viewport tests](tests/viewport.test.js) exercise the helper directly withou
 
 Audited 17 December 2026 at [main · dd7e04c](https://github.com/Ravtsar1/CartesGraph/tree/dd7e04c097f149a82aca0dac8e0e4118d78b3f34). The [Orbital branch](https://github.com/Ravtsar1/CartesGraph/tree/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63) has the same three core classes and default grid shaders. Its Heun simulation uses the coordinate handler directly.
 
-CartesGraph is a set of browser scripts and five HTML demos. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The editor, parser and public API remain design targets.
+CartesGraph is a set of browser scripts and five HTML demos. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The single-curve editor and its bounded parser run separately from these examples. The wider public API is still a design target.
 
 | Component | What it does | What it depends on |
 | --- | --- | --- |

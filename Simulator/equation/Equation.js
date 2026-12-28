@@ -80,11 +80,9 @@ const CartesEquation = (() => {
             let left = unary(depth);
             while (peek().kind === "*" || peek().kind === "/") {
                 const op = tokens[index++].kind;
+                const at = peek().at;
                 const right = unary(depth);
-                if (op === "/" && right.op === "number" && right.value === 0) {
-                    throw new EquationError("Cannot divide by zero.", tokens[index - 1].at);
-                }
-                left = {op, left, right};
+                left = {op, left, right, at};
             }
             if (["x", "y", "(", "number"].includes(peek().kind)) fail("Use * between factors.");
             return left;
@@ -134,9 +132,6 @@ const CartesEquation = (() => {
             lines.push("float " + name + " = " + expr + ";");
             return name;
         }
-        const result = emit(root);
-        lines.push("return " + result + ";");
-
         function evaluate(node, x, y) {
             switch (node.op) {
                 case "number": return node.value;
@@ -153,6 +148,18 @@ const CartesEquation = (() => {
                 case "/": return evaluate(node.left, x, y) / evaluate(node.right, x, y);
             }
         }
+        // NaN stands for an unknown coordinate here. Only reject denominators
+        // known to be zero without choosing a point on the graph.
+        function validate(node) {
+            if (node.left) validate(node.left);
+            if (node.right) validate(node.right);
+            if (node.op === "/" && evaluate(node.right, NaN, NaN) === 0) {
+                throw new EquationError("Cannot divide by zero.", node.at);
+            }
+        }
+        validate(root);
+        const result = emit(root);
+        lines.push("return " + result + ";");
         return {glsl: lines.join("\n"), residual: (x, y) => evaluate(root, x, y)};
     }
 

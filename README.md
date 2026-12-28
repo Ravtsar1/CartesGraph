@@ -4,6 +4,21 @@ CartesGraph is an interactive WebGL plotting toolkit built with p5.js. It gives 
 
 The project is useful for math visualization, simulation sketches, interactive equation demos, and shader experiments.
 
+## Try the equation editor
+
+Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
+
+1. Change `x^2 + y^2 = 4` to `x^2 + y^2 = 9`. The radius grows from 2 to 3.
+2. Try `x^2 + = 4`. Check the highlighted equals sign and the preserved radius-3 curve. Escape restores the last good input.
+3. Drag the divider, collapse the panel and reopen it. Pan with the pointer, zoom with the wheel, then press 0 with the graph focused. The circle should stay round.
+4. Try the five presets, toggle visibility and the grid, or export a PNG of the graph.
+
+The editor accepts one equality, x, y, decimals, parentheses, unary signs, explicit multiplication, division, addition, subtraction and literal squares. See the [parser limits](ARCHITECTURE.md#first-equation-parser). Variables, named functions and multiple user-editable layers are pending. Sampling can produce artifacts near poles and repeated roots.
+
+For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js path/to/p5/license.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. The build embeds the renderer, styles, scripts and notices.
+
+Run `npm test` for offline checks. To include the editor Chrome test, set `CARTESGRAPH_EDITOR=1` in the environment and supply `CHROME_BIN` if Chrome is not named `google-chrome`. The WebGL checks require access to cdnjs. A development push with `[editor]` in its message opts in as well.
+
 ## Features
 
 - Interactive 2D coordinate grid with mouse drag panning and scroll-wheel zooming.
@@ -29,6 +44,12 @@ CartesGraph/
 |-- API-DRAFT.md
 |-- ROADMAP.md
 |-- tests/
+|-- Editor/
+|   |-- index.html
+|   |-- editor.css
+|   |-- editor.js
+|   |-- renderer.js
+|   `-- standalone.js
 |-- Examples/
 |   |-- README.md
 |   |-- Example.html
@@ -39,6 +60,7 @@ CartesGraph/
 |   `-- mandlebrot.frag
 |-- Simulator/
 |   |-- Coordinate-Handler/
+|   |-- equation/
 |   |-- formula-drawer/
 |   |-- scalar-field-drawer/
 |   |-- styles/
