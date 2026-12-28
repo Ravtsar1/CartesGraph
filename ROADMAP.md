@@ -4,15 +4,214 @@ Build a GPU-accelerated editor for implicit relations, interactive controls and 
 
 ## Current handoff · 28 December 2026
 
-Open [Editor/index.html](Editor/index.html) to edit one implicit equation. The live editor, responsive sidebar, graph controls, error location and last-valid-curve recovery cover the December 21–24 engineering tasks. The dark editor uses the original major/minor grid shader, yellow contour and Inconsolata edge labels. The Functions tab exposes the typed expression catalog, including arbitrary powers, vectors, matrices and WebGL 2 fragment operations. The graph can also be exported as a PNG. See [README](README.md#try-the-equation-editor) for the offline build and test instructions.
+The [editor](Editor/index.html) has a dark shader grid, one editable equation, syntax feedback, camera controls and PNG export. The [latest Chrome run](https://github.com/Ravtsar1/CartesGraph/actions/runs/52232814681) passed all 30 checks. It compiled the 126 catalog examples. That verifies the tested expressions can link, but it leaves the language and plotting work below open. See the [README](README.md#try-the-equation-editor) for the portable build.
 
-[Chrome editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52228858747) exercised WebGL at densities 1 and 2 plus the 2D fallback. The 1× WebGL circle changed from 223 × 223 to 333 × 333 pixels when the right side changed from 4 to 9. A subsequent syntax error preserved that plot. At 390 × 780 the circle measured 198 × 198. The run reported 26 passes, including the editor, and skipped the separate five-demo timing benchmark. This was automated Chrome on a hosted runner. A visual review on the target laptop is still useful.
+### What is still missing
 
-[Dark editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52232476486) verified the charcoal background and both grid weights on the WebGL surface, checked ten presets and compiled 122 catalog examples. The four older 2D texture aliases were added subsequently. The Canvas 2D fallback remains an approximation for machines without WebGL 2.
+- **Independent layers.** The editor currently manages one curve. On December 29 give each row its own draft, last valid program, visibility and cleanup. Editing one row must preserve its neighbors.
+- **Discontinuous plots.** The [parser](Simulator/equation/Equation.js) already accepts conditionals and calls such as `floor` and `step`. The [contour shader](Editor/EquationDrawer.js) samples neighboring values. Jumps, poles and invalid regions can still produce false lines or missing pieces. Check the GPU and [software fallback](Editor/renderer.js) separately. A steep continuous line must survive the fix.
+- **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
-## Next session · 29 December
+### Language direction
 
-Start with independent equation layers. Give each row its own revision, visibility and cleanup, and verify that an invalid edit in one row leaves the others alone. Then add color and opacity if time allows. Retest the v0.2 checklist before introducing named variables. The original dates below track the plan. The variable model, undefined-parameter detection and slider work are still outstanding.
+**Equation** stays the default for every layer. A bare expression means `y = expression`. Existing equalities, functions and error recovery must keep working. **Program** will be an optional multiline mode for a single layer. Keep both drafts intact, share a typed expression parser and parameter bindings, and preserve the last successful render on errors. A program can compute a zero contour or a field used for coloring.
+
+For example, keep `x^2 + y^2 = 4` as a one-line equation. The proposed multiline equivalent below illustrates the design. The syntax is provisional.
+
+```text
+let radius = 2
+let distanceSquared = x^2 + y^2
+return distanceSquared - radius^2
+```
+
+Add bounded loops only after local scope, branch handling and error locations are tested. Limit total work across nested loops. A one-line Mandelbrot or Julia shortcut should use the same evaluator as the editable program. Record iteration and zoom limits. Keep project files declarative and validate imported source before rendering.
+
+### Schedule changes
+
+The December 21–24 editor work landed on December 28. Preserve the completed milestones and move only outstanding work. Dates below are Jakarta calendar dates.
+
+| Original plan | Revised target |
+| --- | --- |
+| Dec 25–27 · Layers, styles, v0.2 review | Dec 29–31 |
+| Dec 28–Jan 3 · Variables and animation | Jan 11–17 |
+| Jan 4–31 · Controls through release review | Feb 1–28 |
+
+January 1–10 covers recovery and discontinuous plots. January 18–31 covers optional programs and fractals. February 28 is a readiness decision. Publishing requires separate authorization.
+
+## Daily plan
+
+Keep one primary outcome per session within the five-hour daily allowance. Sundays are for checking progress and resolving a blocker. If a prerequisite slips, move dependent work together in the calendar and this file. Record which checks ran, which failed and what to try next.
+
+### Completed work
+
+- [x] 2026-12-17 · Repository audit & architecture
+- [x] 2026-12-18 · Define reusable core boundary
+- [x] 2026-12-19 · Extract viewport bounds and test the helper directly
+- [x] 2026-12-20 · Record the [five-demo browser baseline](BROWSER-BASELINE.md) and fix portrait aspect and both shader sampling defects.
+- [x] 2026-12-21 through 2026-12-24 · Editor design, responsive layout, GPU canvas and live single-equation editing. Completed December 28.
+- [x] 2026-12-28 · Restore the example shader grid and expand the one-line language and catalog.
+
+### v0.2 · Finish the editor
+
+- [ ] 2026-12-29 · **Multiple graph layers** — Give each equation row its own source, visibility, revision and rendering resources. Keep the existing single-line input and dark shader grid.
+  - Draw a circle and a line together. Toggle, edit and remove either without changing the other. An invalid or stale edit affects only its own row.
+- [ ] 2026-12-30 · **Layer color and opacity** — Bind color and opacity to each layer, keep yellow as the default and use the same settings in PNG export.
+  - Style the line and circle differently. Check that changing one leaves the other and the grid intact in both preview and PNG.
+- [ ] 2026-12-31 · **v0.2 checkpoint and buffer** — Retest edits, visibility, styling, overlays, resize, cleanup and the five original examples. Use remaining time for one blocking issue.
+  - Run the automated suite and one visual review. Log outstanding defects and decide whether independent layers are ready. Carry unresolved work to the buffer.
+
+### New Year · Recovery and reproduction
+
+- [ ] 2027-01-01 · **New Year buffer** — Keep the day free. If the December checkpoint found a blocker, record its reproduction steps or finish one small fix.
+  - No new feature is due. Leave a short note only if the plan needs to change.
+- [ ] 2027-01-02 · **Reproduce discontinuities in one-line graphs** — Collect small examples using y = 1/x, y = tan(x), y = floor(x), step(0,x), x < 0 ? -1 : 1, sqrt(x) and a removable hole. Compare the current WebGL and Canvas 2D output.
+  - Record expected branches, jumps, holes and excluded regions. Save at least one reproducible rendering defect or document which cases already pass.
+- [ ] 2027-01-03 · **Review and catch-up** — Finish one carryover or review the discontinuity examples. Preserve the original one-line equation workflow.
+  - Pick the first failing example for Monday. If everything is ready, keep the day free.
+
+### One-line equations · Discontinuities and domains
+
+- [ ] 2027-01-04 · **Parser update for domains and branches** — Keep simple expressions and equalities. Track division, restricted domains and branch choices in the parsed expression so renderers can tell undefined samples from ordinary values. Review function overload errors.
+  - Check 1/x, sqrt(x), log(x) and a conditional against known points on both sides of their boundaries. An invalid expression keeps the last valid graph.
+- [ ] 2027-01-05 · **Plot poles without false lines** — Teach the WebGL contour pass to reject spurious crossings at poles. Use validity and local samples. Preserve steep continuous curves.
+  - Check y = 1/x and y = tan(x) at two zoom levels. No connecting line should appear at the asymptotes. Keep y = 100*x and both branches of x^2 + y^2 = 4.
+- [ ] 2027-01-06 · **Plot step functions and piecewise jumps** — Separate branches at jumps for floor, ceil, sign, step and the existing conditional syntax. Keep simple cases expressible on one line.
+  - Check y = floor(x) and x < 0 ? -1 : 1. The horizontal pieces remain visible with no vertical bridge. A continuous absolute-value corner stays joined.
+- [ ] 2027-01-07 · **Domain boundaries and removable holes** — Respect excluded points in square roots, logarithms and quotients. Define how open and closed endpoints are displayed and which holes can be resolved at the current scale.
+  - Test y = sqrt(x), y = log(x) and y = (x^2 - 1)/(x - 1). Show the right domain, preserve the gap at x = 1 and record any sampling limit.
+- [ ] 2027-01-08 · **Match the fallback and exported graphs** — Apply branch and domain checks to the software sampler for supported expressions. Keep export consistent with the displayed renderer.
+  - Compare a pole, a jump and a continuous control at 1× and 2×. Inspect the exported PNG and document any fallback differences.
+- [ ] 2027-01-09 · **Discontinuity regression tests** — Automate pixel checks near known breaks during pan, zoom and resize. Include an implicit curve, a steep line and a repeated root as controls.
+  - The test suite detects a false bridge or a missing valid branch. Record edge cases that still need work.
+- [ ] 2027-01-10 · **Plotting accuracy checkpoint and buffer** — Review the reference graphs and fix at most one blocker. Defer further syntax expansion if the new renderer regresses ordinary equations.
+  - Record pass or fail for poles, jumps, restricted domains, holes and continuous controls. Keep a list of remaining mathematical limitations.
+
+### v0.3 · Variables and animation
+
+- [ ] 2027-01-11 · **Variable state model** — Define named finite parameters, scope, update notifications and validation. Reserve coordinates, built-in names and constants. Separate values from expression structure.
+  - Create and update r in code without rewriting the equation. Reject duplicate or reserved names and non-finite values.
+- [ ] 2027-01-12 · **Detect undefined parameters** — Distinguish missing parameters from coordinates, functions and mistakes in identifiers. Make suggestions explicit.
+  - Entering x^2 + y^2 = r^2 offers to create r. A misspelled function produces a useful error.
+- [ ] 2027-01-13 · **Slider UI and bindings** — Bind a configurable slider and numeric display to a named variable. Validate the default, minimum, maximum and step.
+  - Adjust r using mouse and keyboard, then check the displayed value and invalid ranges.
+- [ ] 2027-01-14 · **Reactive GPU updates** — Connect numeric changes to shader uniforms. Refresh only affected layers. Count compilations during ordinary updates.
+  - Moving the slider changes the circle without recompiling on each step. Record the measured compilation count.
+- [ ] 2027-01-15 · **Variable validation and catch-up** — Test shared parameters, invalid inputs, duplicate names, removal and multiple layer bindings. Keep this as a light review.
+  - Two layers can share a parameter. A rejected value preserves the last valid state and graph.
+- [ ] 2027-01-16 · **Animation controls** — Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path.
+  - Animate y = sin(x + t). Pause, change speed and reset without creating an extra draw loop.
+- [ ] 2027-01-17 · **v0.3 checkpoint and buffer** — Check interactive parameters, animation and the original graph examples. Fix the most important outstanding issue.
+  - Record slider responsiveness, compilation behavior and remaining blockers before beginning multiline programs.
+
+### Language · Optional multiline programs
+
+- [ ] 2027-01-18 · **Design optional Program mode** — Keep Equation as the default one-line input on every layer. Sketch an optional multiline Program editor with its own draft. Define how a program returns a curve or a per-pixel value. Reuse the expression grammar.
+  - Document equivalent one-line and multiline circle examples, a fractal sketch and expected errors. Switching modes must preserve the original text.
+- [ ] 2027-01-19 · **Parse multiline statements and local values** — Extend the shared parser with line breaks, local bindings, assignments and a return expression. Retain source locations and reuse the built-in functions.
+  - Parse a three-line calculation with a local value. Report undefined names and malformed statements at the correct line and column.
+- [ ] 2027-01-20 · **Compile a program into a curve** — Translate validated statements into typed operations and a scalar residual. Keep local names separate from graph parameters. Match the reference evaluator to the GPU output.
+  - The multiline circle and x^2 + y^2 = 4 have the same sampled values and visible branches. Changing a bound parameter updates both.
+- [ ] 2027-01-21 · **Program branches and scope** — Add if and else with explicit block scope. Reuse the one-line conditional and the rules for undefined regions.
+  - A piecewise program and its one-line equivalent draw the same disconnected branches. Reject incompatible types, missing returns and leaked local names.
+- [ ] 2027-01-22 · **Integrate the multiline editor** — Add an optional Program choice per layer with a multiline text area, line numbers, Run and error locations. Keep ordinary equation editing live.
+  - Switch between Equation and Program without losing either draft. An invalid program keeps its last successful output and other layers visible.
+- [ ] 2027-01-23 · **Program validation and resource limits** — Limit source size, nesting, generated operations and compile effort. Reject unknown statements and any unbounded execution. Test rapid edits and cleanup.
+  - Reject oversized and invalid programs with a clear location. One-line expressions still work and old GPU resources are released.
+- [ ] 2027-01-24 · **Program mode checkpoint and buffer** — Test single-line and multiline layers together, including sliders, resizing and syntax recovery. Fix a blocker or leave the remaining time free.
+  - Demonstrate equivalent plots in both modes. Record the accepted grammar and any restrictions before introducing iteration.
+
+### Language · Iteration and fractals
+
+- [ ] 2027-01-25 · **Bounded iteration for fractals** — Add a counted loop with a validated upper bound, local state and early exit. Enforce a total iteration budget across nested loops.
+  - Compare a short recurrence with a reference calculation. Reject unbounded or excessive loops before compiling. A failed edit keeps the last frame.
+- [ ] 2027-01-26 · **Render per-pixel fields and escape counts** — Add a scalar field output and palette alongside implicit contours. Evaluate a field once per pixel where possible. Define a distinct interior value for fractals.
+  - Render a radial field and a small escape-count test. Check that field colors, the shader grid and an ordinary curve can coexist.
+- [ ] 2027-01-27 · **Mandelbrot in the editor** — Port the existing custom shader example to an editable bounded program. Start z at zero, update z = z² + c and color by escape iteration. Keep the existing demo as a reference.
+  - Check that c = 0 and c = -1 stay bounded under the test limit and c = 2 escapes. Compare several counts with a CPU reference, then pan and zoom.
+- [ ] 2027-01-28 · **Julia sets with interactive parameters** — Use the pixel as the initial z and bind the real and imaginary parts of c to two sliders. Reuse the same iteration and color path.
+  - Two different c values yield different Julia sets. Check reference pixels and confirm that moving a slider reuses the program.
+- [ ] 2027-01-29 · **One-line fractal shortcuts** — Offer compact Mandelbrot and Julia calls or presets in Equation mode backed by the same bounded program. Show the multiline version for editing without overwriting the one-liner.
+  - Load a fractal from one line and compare escape counts with the full program. Invalid limits produce an error. Ordinary equations stay unchanged.
+- [ ] 2027-01-30 · **Fractal precision and performance** — Profile iteration cost, deep zoom, resize and export. Set a practical preview limit and document hardware and fallback constraints.
+  - Record frame times and precision limits on the available renderer. Check that reducing the iteration count keeps navigation usable.
+- [ ] 2027-01-31 · **Fractal and language checkpoint** — Retest one-line equations, discontinuities, multiline programs, Mandelbrot and Julia. Reserve time for one numerical or performance issue.
+  - Record what passed, including known gaps and any deferred features. Begin the custom control work once the shared language is stable.
+
+### v0.4 · Custom UI builder
+
+- [ ] 2027-02-01 · **Custom control schema** — Define declarative control types and layout. Keep control configuration independent of the renderer and shared across Equation and Program layers.
+  - Validate a minimal control description and reject invalid targets.
+- [ ] 2027-02-02 · **Control-to-variable binding** — Let a creator bind a slider to a named variable shared by one-line equations and programs.
+  - Changing an authored slider updates only the layers that use its variable.
+- [ ] 2027-02-03 · **Custom buttons and actions** — Implement reset, set, play and pause as predefined actions. Keep program execution within the plotting language.
+  - A configured button resets a parameter or playback without affecting other projects.
+- [ ] 2027-02-04 · **Checkboxes and numerical inputs** — Bind a checkbox and a numeric field to validated values.
+  - Test both controls in one example. Reject invalid input without changing the last valid state.
+- [ ] 2027-02-05 · **Dropdowns and labels** — Configure option lists, labels and allowed values.
+  - A dropdown updates a bound value and its visible label.
+- [ ] 2027-02-06 · **Control layout and demo** — Order controls and preview one physics or mathematics demo.
+  - A creator can rearrange controls, preview the graph and change its parameters.
+- [ ] 2027-02-07 · **v0.4 checkpoint and buffer** — Test control bindings, validation and state changes. Fix one blocker and defer cosmetic changes.
+  - Record the working demo and the remaining control limitations.
+
+### v0.5 · Presentation and projects
+
+- [ ] 2027-02-08 · **Editor and presentation modes** — Hide editing tools while keeping the graph and creator-authored controls. Share state across the two views.
+  - Switch views without losing the graph, active program or parameters.
+- [ ] 2027-02-09 · **Versioned project format** — Design a versioned JSON schema for both source modes, active mode, variables, iteration limits, palettes, bounds, styling and authored controls.
+  - Document a project containing a one-line equation and a multiline program with shared parameters.
+- [ ] 2027-02-10 · **Import and export projects** — Revalidate source and budgets on import. Export a mixed project and reload it. Reject unsupported versions or malformed data.
+  - A project round-trips with both layer types and controls. A failed import preserves the open project.
+- [ ] 2027-02-11 · **Local save and autosave** — Add local save, autosave and recovery by project identity.
+  - Reopen a saved project after reload. A storage failure or name collision cannot erase another project.
+- [ ] 2027-02-12 · **Presentation fullscreen** — Test a responsive fullscreen graph with controls, keyboard navigation and exit.
+  - Exiting presentation restores the editor and current graph state.
+- [ ] 2027-02-13 · **Sharing and viewer handoff** — Define a portable sharing path for validated projects. Keep hosting and public sharing separate.
+  - Reopen a shared example locally or document what the viewer still needs.
+- [ ] 2027-02-14 · **v0.5 checkpoint and buffer** — Retest import, export, recovery, presentation and project compatibility.
+  - Record the supported versions, resolve a blocker and update the SDK handoff.
+
+### v0.6 · Embedding and SDK
+
+- [ ] 2027-02-15 · **Stable JavaScript API** — Document the shared graph lifecycle, versioning and minimal API for adding a layer and setting variables.
+  - External JavaScript can mount a graph, update it and dispose of it cleanly.
+- [ ] 2027-02-16 · **Library build and packaging** — Produce a reusable core module without editor UI dependencies.
+  - A separate test page loads the module and plots a curve.
+- [ ] 2027-02-17 · **Embeddable viewer and iframe** — Build a viewer for validated project input with configurable dimensions. Recheck source limits when embedding.
+  - An iframe in a separate HTML page can resize and display a saved project.
+- [ ] 2027-02-18 · **External program integration** — Drive a graph from an external JavaScript or p5 demonstration via the public API.
+  - Resize, change a parameter and dispose of the graph without stopping the host.
+- [ ] 2027-02-19 · **Web component adapter** — Prototype a custom element around the graph viewer. Define attributes and lifecycle.
+  - Mount and remove a minimal cartes-graph component or document the prototype's remaining blocker.
+- [ ] 2027-02-20 · **SDK documentation and examples** — Write installation and integration steps with a runnable example and configuration limits.
+  - A new developer can reproduce one complete integration.
+- [ ] 2027-02-21 · **v0.6 checkpoint and buffer** — Check the shared core, editor, iframe and SDK against the baseline. Review remaining regressions.
+  - Update the release checklist and resolve the highest priority integration blocker.
+
+### v1.0 · Release readiness
+
+- [ ] 2027-02-22 · **GPU benchmark comparison** — Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
+  - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
+- [ ] 2027-02-23 · **Targeted rendering optimization** — Fix one measured bottleneck with a small change. Keep mathematical behavior stable.
+  - Repeat affected measurements and document the result. Defer major redesigns.
+- [ ] 2027-02-24 · **Mathematical correctness tests** — Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
+  - Publish a regression summary with reproducible failures and known rendering limits.
+- [ ] 2027-02-25 · **Browser and layout verification** — Check available browsers, fallback behavior, keyboard navigation, mobile layout and resizing.
+  - Record a compatibility matrix and fix the most important layout or input defect.
+- [ ] 2027-02-26 · **Gallery and release documentation** — Prepare a gallery of equations, discontinuous examples, a programmable fractal and a physics demo. Document supported syntax and limits.
+  - Check all gallery links and run the getting-started example.
+- [ ] 2027-02-27 · **Release candidate and staging check** — Build the release candidate and inspect assets, console output and the offline edition. Use staging only if available and authorized.
+  - Record a verified build and either a staging result or an explicit blocker.
+- [ ] 2027-02-28 · **v1.0 readiness review** — Review the release checklist, numerical accuracy, program limits, performance, compatibility, docs and outstanding blockers. Keep publication a separate decision.
+  - Record a go or no-go decision with release notes or a revised plan. Do not publish automatically.
+
+## Decisions still open
+
+- How should missing parameters be suggested without colliding with built-in names or local variables?
+- Which isolated holes and endpoints should be marked explicitly, and when is a plot too coarse to resolve them?
+- What spelling should the multiline statements and field outputs use? How should the preview signal that a work limit was reached?
+- Which devices, iteration counts, zoom depths and frame-time targets should define acceptable interactive performance?
+- How should existing sketches opt in to a library build while retaining their current script tags?
 
 ## Previous session · 20 December 2026
 
@@ -54,6 +253,8 @@ Ravady reported that the original automated tests and local visual checks passed
 | Shared bounds and [target dimensions](ARCHITECTURE.md#resize-and-sampling-contract) | Responsive canvas and p5 overlays | A circle stays round in automatic mode. A marker follows the same point while resizing and zooming. |
 | [Restricted parser](ARCHITECTURE.md#first-equation-parser) and safe layer replacement | Live equation editing | Both circle branches appear. Invalid or stale edits cannot overwrite a valid graph. |
 | Independent layers and named variables | Sliders, animation and the UI builder | A variable updates the intended layers without creating a shader per frame. |
+| Domain checks and branch-aware sampling | Discontinuous plots | Check poles, step edges and holes at different scales without losing steep curves. |
+| Scoped multiline expressions and bounded iteration | Fractal fields | Compare escape counts and colors at known points with a reference evaluator. |
 | Serializable graph state separated from callbacks | Project files, presentation and embedding | A saved graph reopens without executing host code. |
 | One owner for each canvas and draw loop | Library integration and the p5 extension | Disposing an attached graph leaves the host sketch running. Automated and real browser checks cover both ownership modes. |
 
@@ -64,88 +265,3 @@ Ravady reported that the original automated tests and local visual checks passed
 - The examples generate GLSL from developer-provided code. Uniform updates, multiple layers and independent sketches already exist. Typed equations need a parser and a safe path from expressions to GLSL.
 - With a p5 test double, the rectangle and Orbital trails stayed aligned during drag and zoom at three canvas sizes. The browser preview timed out before page load. Retry the [visual checks](ARCHITECTURE.md#reproduce-the-browser-baseline) during the baseline session, including shader diagnostics and canvas dimensions.
 - Only documentation was added. No runtime update, branch merge, deployed release or framework migration was performed.
-
-## Daily plan
-
-Updated 28 December 2026. Keep one primary outcome per session. If a prerequisite slips, finish it before dependent features. Record tests, limitations and the next action. Keep the development calendar and roadmap aligned. Release dates are review targets.
-
-### Engine foundation
-
-- [x] 2026-12-17 · Repository audit & architecture
-- [x] 2026-12-18 · Define reusable core boundary
-- [x] 2026-12-19 · Extract viewport bounds and test the helper directly
-- [x] 2026-12-20 · Record the [five-demo browser baseline](BROWSER-BASELINE.md) and fix portrait aspect and both shader sampling defects.
-
-### v0.2 · Interactive editor
-
-- [x] 2026-12-21 · **Editor UI design** — Design an accessible equation list, canvas, navigation and error display. Include a narrow screen and a resizable sidebar.
-  - The input highlights the error, and a message identifies the last valid graph. Design review is pending.
-- [x] 2026-12-22 · **Website editor shell** — Build the responsive sidebar and canvas container. Keep layout independent of p5 and reserve space for validation feedback.
-  - Open the shell locally, resize the sidebar and verify that the container reports usable dimensions after hiding and reopening.
-- [x] 2026-12-23 · **Connect GPU canvas** — Mount an implicit circle and connect the editor container to p5 resizing. Preserve locked aspect ratios.
-  - Verify the circle and marker stay aligned while dragging the sidebar, hiding and reopening the graph and changing density. Check independent canvases and page scrolling outside the graph.
-- [x] 2026-12-24 · **Live equation editing** — Prioritize the bounded equation parser in ARCHITECTURE.md. Test the signed residual before connecting text input to one layer. Never insert editor text directly into a shader.
-  - Render x^2 + y^2 = 4, edit the constant, then try invalid syntax. Keep the last valid plot and show the error location. Carry incomplete parser or editing work into Dec 25.
-- [ ] 2026-12-25 · **Multiple graph layers** — Finish parser and edit recovery first if needed. Then add, remove and toggle independent equation layers.
-  - Two equations can coexist and toggle independently. Discard out-of-order edits. If editing takes the session, move layers ahead of styling on Dec 26.
-- [ ] 2026-12-26 · **Layer style controls** — Complete independent layers before styling. Add per-layer color and opacity where supported. Defer extra controls if necessary.
-  - Changing one layer leaves the other unchanged. Record any deferred work for Dec 27.
-- [ ] 2026-12-27 · **v0.2 checkpoint & buffer** — Retest editing, validation, resize, layers, overlays, cleanup and existing demos. Fix blockers before adding features.
-  - Run npm test and record a manual visual check. Document deferred items and decide whether the editor is ready for named variables.
-
-### v0.3 · Variables and animation
-
-- [ ] 2026-12-28 · Variable state model
-- [ ] 2026-12-29 · Detect undefined parameters
-- [ ] 2026-12-30 · Slider UI and bindings
-- [ ] 2026-12-31 · Reactive GPU updates
-- [ ] 2027-01-01 · Variable validation & lightweight review
-- [ ] 2027-01-02 · Animation controls
-- [ ] 2027-01-03 · v0.3 checkpoint & buffer
-
-### v0.4 · Custom UI builder
-
-- [ ] 2027-01-04 · Custom control schema
-- [ ] 2027-01-05 · Control-to-variable binding
-- [ ] 2027-01-06 · Custom buttons and actions
-- [ ] 2027-01-07 · Checkboxes and numerical inputs
-- [ ] 2027-01-08 · Dropdowns and labels
-- [ ] 2027-01-09 · Control layout and demo
-- [ ] 2027-01-10 · v0.4 checkpoint & buffer
-
-### v0.5 · Presentation and projects
-
-- [ ] 2027-01-11 · Editor and Presentation modes
-- [ ] 2027-01-12 · Versioned project format
-- [ ] 2027-01-13 · Import and export projects
-- [ ] 2027-01-14 · Local save and autosave
-- [ ] 2027-01-15 · Presentation fullscreen
-- [ ] 2027-01-16 · Sharing strategy and viewer handoff
-- [ ] 2027-01-17 · v0.5 checkpoint & buffer
-
-### v0.6 · Embedding and SDK
-
-- [ ] 2027-01-18 · Stable JavaScript API
-- [ ] 2027-01-19 · Library build and packaging
-- [ ] 2027-01-20 · Embed viewer / iframe
-- [ ] 2027-01-21 · External program integration
-- [ ] 2027-01-22 · Web component adapter
-- [ ] 2027-01-23 · SDK docs and examples
-- [ ] 2027-01-24 · v0.6 checkpoint & buffer
-
-### v1.0 · Release readiness
-
-- [ ] 2027-01-25 · GPU benchmark comparison
-- [ ] 2027-01-26 · Targeted rendering optimization
-- [ ] 2027-01-27 · Mathematical correctness tests
-- [ ] 2027-01-28 · Browser and layout verification
-- [ ] 2027-01-29 · Gallery and release documentation
-- [ ] 2027-01-30 · Staging deployment
-- [ ] 2027-01-31 · v1.0 release readiness & next roadmap
-
-## Decisions still open
-
-- How should the editor offer missing parameters without conflicting with the built-in function and constant names?
-- How should the editor distinguish invalid regions, poles and repeated roots?
-- Which devices, resolutions and frame-time targets should serve as the performance baseline?
-- How should existing sketches opt in to a library build while retaining their current script-tag use?
