@@ -40,6 +40,13 @@ label {font-size:13px;color:#d3d3d6}
 #card.bad #equation {border-color:var(--red)}
 #feedback:not(:empty) {margin-top:10px;color:var(--muted);font-size:13px}
 #card.bad #feedback,#status[data-state=error] {color:var(--red)}
+#stroke {margin-top:9px;color:var(--muted);font-size:13px}
+#stroke summary {cursor:pointer}
+#stroke summary:hover,#stroke[open] summary {color:var(--text)}
+#stroke label {display:grid;grid-template-columns:70px minmax(0,1fr) 57px;gap:8px;align-items:center;margin-top:8px}
+#stroke input {width:100%;margin:0;accent-color:var(--yellow)}
+#stroke output {text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+#resetStroke {margin:7px 0 0 auto;padding:3px 0;font-size:12px;text-decoration:underline}
 #revert {margin-top:4px;padding:4px 0;text-decoration:underline;font-size:12px}
 .switcher {border-bottom:1px solid var(--line)}
 .switcher button {flex:1;font-size:13px;height:39px;color:var(--muted);border-bottom:2px solid transparent}

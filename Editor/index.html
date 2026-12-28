@@ -38,6 +38,13 @@
         </div>
         <div id="feedback" aria-live="polite"></div>
         <button id="revert" hidden>Restore previous equation</button>
+        <details id="stroke">
+          <summary>Line &amp; glow</summary>
+          <label>Line width<input id="lineWidth" type="range" min="1" max="4" step="0.25" value="2"><output for="lineWidth">2 px</output></label>
+          <label>Glow<input id="glow" type="range" min="0" max="100" step="5" value="80"><output for="glow">80%</output></label>
+          <label>Radius<input id="radius" type="range" min="3" max="18" value="9"><output for="radius">9 px</output></label>
+          <button id="resetStroke" type="button">Reset line &amp; glow</button>
+        </details>
       </section>
       <div class="switcher">
         <button id="samplesTab" aria-pressed="true" aria-controls="examples">Examples</button>
@@ -45,6 +52,7 @@
       </div>
       <section id="examples" aria-label="Example equations">
         <button data-expression="x^2 + y^2 = 4"><span>Circle</span><code>x² + y² = 4</code></button>
+        <button data-expression="y = 3^x"><span>Exponential</span><code>y = 3ˣ</code></button>
         <button data-expression="y = x^3 - 3*x"><span>Cubic</span><code>y = x³ − 3x</code></button>
         <button data-expression="y = sin(x) + 0.5*cos(3*x)"><span>Harmonics</span><code>y = sin(x) + ½ cos(3x)</code></button>
         <button data-expression="y = 2*exp(-x^2 / 2)"><span>Gaussian</span><code>y = 2 exp(−x² / 2)</code></button>
@@ -102,6 +110,7 @@
   <script src="../Simulator/equation/Equation.js"></script>
   <script src="grid.js"></script>
   <script src="EquationDrawer.js"></script>
+  <script src="Bloom.js"></script>
   <script src="renderer.js"></script>
   <script src="editor.js"></script>
 </body>

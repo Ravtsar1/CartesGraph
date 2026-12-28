@@ -116,6 +116,95 @@
         id("home").click();
         await settle();
         check(Math.abs(circle("reset")[2] - resized[2]) < 3, "reset");
+        // Sample the actual display, including compositing. Check both the ink and
+        // faint light below the yellow threshold used by bounds().
+        function pixels() {
+            const c = document.createElement("canvas");
+            c.width = surface.width;
+            c.height = surface.height;
+            const ctx = c.getContext("2d");
+            ctx.drawImage(surface,0,0);
+            return ctx.getImageData(0,0,c.width,c.height).data;
+        }
+        const W = surface.width, H = surface.height, unit = Math.min(W,H)/8;
+        function peak(data, x, y, r = d) {
+            let red = 0;
+            for (let j = Math.floor(y-r); j <= Math.floor(y+r); j++)
+                for (let i = Math.floor(x-r); i <= Math.floor(x+r); i++)
+                    red = Math.max(red,data[4*(j*W+i)]);
+            return red;
+        }
+        function slider(name,value) {
+            id(name).value = value;
+            id(name).dispatchEvent(new Event("input"));
+        }
+        id("visible").click();
+        await settle();
+        const gridOnly = pixels();
+        id("visible").click();
+        edit("y=1");
+        await settle();
+        const gridLine = pixels();
+        for (let i = 0; i < 4*W*Math.floor(H/5); i++)
+            check(gridLine[i] === gridOnly[i], "halo changed distant grid pixels");
+        id("grid").click();
+        await settle();
+        const y1 = H/2-unit;
+        const lit = pixels();
+        const halo = peak(lit,W/2,y1+4*d,0);
+        check(peak(lit,W/2,y1)>180 && halo>48 && halo<145,"stroke or halo missing: "+halo);
+        slider("glow",0);
+        await settle();
+        const sharp = pixels();
+        check(peak(sharp,W/2,y1)>180 && peak(sharp,W/2,y1+4*d,0)<=47,"glow off");
+        check(id("radius").disabled,"inactive radius");
+        slider("lineWidth",4);
+        await settle();
+        check(bounds()[1] > 3,"line width control");
+        slider("glow",100);
+        slider("radius",18);
+        await settle();
+        check(peak(pixels(),W/2,y1+7*d,0)>48,"radius control");
+        id("resetStroke").click();
+        edit("y=3^x");
+        report.halo = halo;
+        report.exponential = [];
+        let zoomSteps = 0;
+        for (const steps of [0,5,10,18]) {
+            while (zoomSteps < steps) { id("minus").click(); zoomSteps++; }
+            await settle();
+            const data = pixels();
+            let maxError = 0;
+            for (let y=0; y<H; y++) {
+                for (let x=Math.floor(W*.75); x<W; x++) {
+                    const i = 4*(y*W+x);
+                    for (let k=0; k<3; k++) maxError = Math.max(maxError,Math.abs(data[i+k]-46));
+                }
+            }
+            report.exponential.push([steps,maxError]);
+            check(maxError<=1,"exponential haze at zoom step "+steps+" (error "+maxError+")");
+            check(peak(data,W/2,H/2-unit/1.25**steps,2*d)>145,"exponential lost its intercept");
+        }
+        id("home").click();
+        edit("1/x=0");
+        await settle();
+        check(!bounds(),"false root on reciprocal pole");
+        edit("y=floor(x)");
+        await settle();
+        const stairs = pixels();
+        check(peak(stairs,W/2,H/2+unit/2)<50 && peak(stairs,W/2+unit/2,H/2)>145,"step bridge or missing tread");
+        edit("y=100*x");
+        await settle();
+        check(bounds()?.[1] >= host.clientHeight - 4,"steep line clipped");
+        if (report.engine === "WebGL 2") {
+            edit("(y-1)^2=0");
+            await settle();
+            check(peak(pixels(),W/2,y1)>145,"double root missing");
+            edit("y=texture(tex0,vec2(0.5,0.5)).r");
+            await settle();
+            check(id("status").textContent==="Live" && peak(pixels(),W/2,H/2-unit*46/255,2*d)>145,"background sampler");
+        }
+        id("grid").click();
         for (const example of document.querySelectorAll("[data-expression]")) {
             example.click();
             await settle();

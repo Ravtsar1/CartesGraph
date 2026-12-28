@@ -8,12 +8,12 @@ const CartesRenderer = (() => {
                 p.setup = () => {
                     try {
                         p.pixelDensity(1);
+                        p.setAttributes("antialias", false);
                         const canvas = p.createCanvas(1, 1, p.WEBGL);
                         p.noLoop();
                         const gl = p.drawingContext;
                         const camera = new CoordinateHandler(p);
                         if (typeof WebGL2RenderingContext === "undefined" || !(gl instanceof WebGL2RenderingContext)) {
-                            p.remove();
                             throw new Error("The expression renderer requires WebGL 2.");
                         }
                         camera.setup(canvas);
@@ -21,10 +21,7 @@ const CartesRenderer = (() => {
                         if (!camera.gridShader.init() || !gl.getProgramParameter(camera.gridShader._glProgram, gl.LINK_STATUS)) {
                             throw new Error("Grid shader failed to link.");
                         }
-                        function prepare(equation) {
-                            const drawer = new EquationDrawer(p, equation.glsl);
-                            drawer.compileShader();
-                            const shader = drawer.shader;
+                        function link(shader) {
                             // p5 compiles lazily. Check the actual program before swapping.
                             const dispose = () => {
                                 if (shader._glProgram) gl.deleteProgram(shader._glProgram);
@@ -39,7 +36,15 @@ const CartesRenderer = (() => {
                                 dispose();
                                 throw error;
                             }
-                            return {drawer, dispose};
+                            return dispose;
+                        }
+                        const blurShader = p.createShader(EquationDrawer.vertex, CartesBloom.filter);
+                        const disposeBlur = link(blurShader);
+                        const bloom = CartesBloom.create(gl, blurShader._glProgram);
+                        function prepare(equation) {
+                            const drawer = new EquationDrawer(p, equation.glsl);
+                            drawer.compileShader();
+                            return {drawer, dispose: link(drawer.shader)};
                         }
                         resolve({
                             name: "WebGL 2", camera, element: canvas.elt, prepare,
@@ -47,7 +52,7 @@ const CartesRenderer = (() => {
                                 if (p.pixelDensity() !== density) p.pixelDensity(density);
                                 p.resizeCanvas(w, h, true);
                             },
-                            paint(prepared, grid) {
+                            paint(prepared, grid, style) {
                                 drawFrame = () => {
                                     p.clear();
                                     p.background(0.18 * 255);
@@ -55,13 +60,13 @@ const CartesRenderer = (() => {
                                         camera.updateGridUniforms();
                                         camera.drawGrid();
                                     }
-                                    prepared?.drawer.drawOn(camera);
+                                    prepared?.drawer.drawOn(camera, bloom, style);
                                 };
                                 p.redraw();
                             },
-                            dispose() { p.remove(); }
+                            dispose() { bloom.dispose(); disposeBlur(); p.remove(); }
                         });
-                    } catch (error) { reject(error); }
+                    } catch (error) { p.remove(); reject(error); }
                 };
                 p.draw = () => drawFrame();
             }, host);
@@ -91,7 +96,7 @@ const CartesRenderer = (() => {
                 if (equation.gpuOnly) throw Error("This function requires WebGL 2.");
                 return {...equation, dispose() {}};
             },
-            paint(prepared, grid) {
+            paint(prepared, grid, style) {
                 const {width, height} = size;
                 ctx.fillStyle = "#2e2e2e";
                 ctx.fillRect(0, 0, width, height);
@@ -103,11 +108,21 @@ const CartesRenderer = (() => {
                     yMax - y / height * (yMax - yMin));
                 const previous = new Float64Array(Math.ceil(width / step) + 1);
                 for (let i = 0; i < previous.length; i++) previous[i] = sample(i * step, 0);
+                // Keep edge pairing intact when an apparent zero is really a jump.
+                function edge(points, u, v, x, y, dx, dy) {
+                    if ((u < 0) === (v < 0)) return;
+                    const fraction = u / (u - v);
+                    const px = x + dx * fraction, py = y + dy * fraction;
+                    const error = Math.abs(sample(px, py));
+                    const tolerance = 0.35 * Math.min(Math.abs(u), Math.abs(v)) +
+                        1e-7 * Math.max(Math.abs(u), Math.abs(v));
+                    points.push(error <= tolerance ? [px,py] : null);
+                }
                 ctx.beginPath();
                 ctx.strokeStyle = "#ffe633";
-                ctx.shadowColor = "#ffe633";
-                ctx.shadowBlur = 4;
-                ctx.lineWidth = 2;
+                ctx.shadowColor = "rgba(255,230,51," + style.gain + ")";
+                ctx.shadowBlur = style.gain ? style.radius * (element.width / width) * 2 / 3 : 0;
+                ctx.lineWidth = style.width;
                 ctx.lineCap = "round";
                 for (let y = 0; y < height; y += step) {
                     let a = previous[0], d = sample(0, y + step);
@@ -122,12 +137,12 @@ const CartesRenderer = (() => {
                             continue;
                         }
                         const points = [];
-                        if ((a < 0) !== (b < 0)) points.push([x + step * a/(a-b), y]);
-                        if ((b < 0) !== (c < 0)) points.push([x + step, y + step * b/(b-c)]);
-                        if ((c < 0) !== (d < 0)) points.push([x + step * d/(d-c), y + step]);
-                        if ((d < 0) !== (a < 0)) points.push([x, y + step * a/(a-d)]);
+                        edge(points,a,b,x,y,step,0);
+                        edge(points,b,c,x+step,y,0,step);
+                        edge(points,d,c,x,y+step,step,0);
+                        edge(points,a,d,x,y,0,step);
                         for (let j = 0; j < points.length; j += 2) {
-                            if (points[j].every(Number.isFinite) && points[j+1].every(Number.isFinite)) {
+                            if (points[j] && points[j+1]) {
                                 ctx.moveTo(...points[j]);
                                 ctx.lineTo(...points[j+1]);
                             }
@@ -173,7 +188,7 @@ const CartesRenderer = (() => {
     }
 
     // Only the edge numerals use the transparent overlay. The WebGL grid
-    // is already in the main p5 canvas before the equation filter runs.
+    // is already in the main p5 canvas before the sharp stroke and halo are composited.
     function decorate(canvas,camera,density,grid) {
         const w = canvas.width / density, h = canvas.height / density;
         const ctx = canvas.getContext("2d");

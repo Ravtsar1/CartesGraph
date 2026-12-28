@@ -73,10 +73,30 @@
         el("download").disabled = true;
     });
 
+    const controls = [...el("stroke").querySelectorAll("input")];
+    function updateStroke() {
+        for (const control of controls) {
+            const text = control.value + (control.id === "glow" ? "%" : " px");
+            control.nextElementSibling.value = text;
+            control.setAttribute("aria-valuetext", text);
+        }
+        el("radius").disabled = el("glow").valueAsNumber === 0;
+        draw();
+    }
+    for (const control of controls) control.oninput = updateStroke;
+    el("resetStroke").onclick = () => {
+        for (const control of controls) control.value = control.defaultValue;
+        updateStroke();
+    };
+
     function paint() {
         frame = 0;
         if (!width || !height || layer.disposed) return;
-        renderer.paint(visible ? layer.current?.prepared : null, grid);
+        renderer.paint(visible ? layer.current?.prepared : null, grid, {
+            width: el("lineWidth").valueAsNumber,
+            gain: el("glow").valueAsNumber / 100,
+            radius: el("radius").valueAsNumber
+        });
         CartesRenderer.decorate(axes, camera, density, grid);
     }
     function draw() {
