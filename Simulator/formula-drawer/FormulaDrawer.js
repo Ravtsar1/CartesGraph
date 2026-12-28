@@ -4,7 +4,7 @@
  * @property {number[]} [colorPlus=[0.38, 0.12, 0.12, 0.6]] RGBA overlay for the region where the formula is positive.
  * @property {number[]} [colorMinus=[0.12, 0.12, 0.38, 0.6]] RGBA overlay for the region where the formula is negative.
  * @property {string[]} [addVar=[]] Additional uniform float names that can be used inside the formula.
- * @property {number} [funcMode=1] Intersection rendering mode. Use 0 for a sharp line and 1 for the default glow effect.
+ * @property {number} [funcMode=1] Intersection rendering mode. Use 0 for a sharp line and 1 for the default glow effect. Mode 2 uses a smooth editor stroke.
  */
 
 /**
@@ -139,6 +139,27 @@ class FormulaDrawer {
 
                 // 4. Color Blending
                 return over(oriColor, vec4(newColor.rgb, intensity * newColor.a));
+            }`,
+            // Estimate distance in physical pixels. Use one-sided differences
+            // conservatively near poles to avoid painting a division jump.
+            /* glsl */`
+            uniform float cgPixelDensity;
+            vec4 formulDrawerIntersec(float u, float v, vec4 base, vec4 ink) {
+                vec2 point = win2GridPos(u, v);
+                vec2 stepSize = vec2((maxx - minx) / windowWidth, (maxy - miny) / windowHeight);
+                float z = funcForm(point.x, point.y);
+                vec2 forward = vec2(funcForm(point.x + stepSize.x, point.y),
+                                    funcForm(point.x, point.y + stepSize.y)) - z;
+                vec2 backward = z - vec2(funcForm(point.x - stepSize.x, point.y),
+                                         funcForm(point.x, point.y - stepSize.y));
+                vec2 slope = min(abs(forward), abs(backward));
+                float gradient = length(slope);
+                if (!(gradient > 0.0)) return z == 0.0 ? over(base, ink) : base;
+                float distancePx = abs(z) / gradient;
+                float radius = 1.45 * cgPixelDensity;
+                if (!(distancePx < radius + 0.75)) return base;
+                float alpha = 1.0 - smoothstep(radius - 0.75, radius + 0.75, distancePx);
+                return over(base, vec4(ink.rgb, ink.a * alpha));
             }`
         ]
 
@@ -300,6 +321,11 @@ class FormulaDrawer {
      * @returns {void}
      */
     drawOn(cHandler) {
-        if (this.alignWith(cHandler)) this.env.filter(this.shader);
+        if (!this.alignWith(cHandler)) return;
+        if (this.funcMode === 2) {
+            const target = this.env._renderer?.activeFramebuffer?.() ?? this.env;
+            this.shader.setUniform("cgPixelDensity", target.pixelDensity());
+        }
+        this.env.filter(this.shader);
     }
 }

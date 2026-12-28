@@ -15,7 +15,9 @@ const types = { js: "text/javascript", css: "text/css", otf: "font/otf", html: "
 const pages = ["formulaEx", "Example", "scalarEx", "customShader", "multCanvasEx"];
 const original = "7634e9bfd78633b53fb18ac914e7b60edd0c5165";
 
-async function measure(page, variant) {
+async function measure(page, variant, density = 1) {
+    const editor = page === "editor";
+    const entry = editor ? "/Editor/index.html" : "/Examples/" + page + ".html";
     const profile = await mkdtemp(join(tmpdir(), "cartesgraph-"));
     const resultPath = "/" + randomUUID();
     const server = createServer(async (req, res) => {
@@ -30,11 +32,11 @@ async function measure(page, variant) {
             const path = new URL(req.url, "http://localhost").pathname;
             if (path === "/") {
                 res.writeHead(200, { "Content-Type": "text/html" }).end(
-                    '<!doctype html><iframe width="960" height="540" src="/Examples/' + page + '.html"></iframe>'
+                    '<!doctype html><iframe width="960" height="540" src="' + entry + '"></iframe>'
                 );
                 return;
             }
-            if (!/^\/(Examples|Simulator|benchmarks)\/[\w./-]+$/.test(path) || path.includes("..")) {
+            if (!/^\/(Examples|Simulator|benchmarks|Editor)\/[\w./-]+$/.test(path) || path.includes("..")) {
                 res.writeHead(404).end();
                 return;
             }
@@ -42,7 +44,13 @@ async function measure(page, variant) {
             let body = variant === "original" && path.startsWith("/Simulator/")
                 ? execFileSync("git", ["show", original + ":" + path.slice(1)], { cwd: root })
                 : await readFile(join(root, path));
-            if (path === "/Examples/" + page + ".html") {
+            if (path === entry && editor) {
+                const probe = '<script src="/benchmarks/editor-probe.js" data-result="' + resultPath + '"></script>';
+                body = body.toString().replace("<head>", "<head>" + probe);
+                if (variant === "software") {
+                    body = body.replace(/<script src="https:[^"]+"><\/script>/, "");
+                }
+            } else if (path === entry) {
                 const mode = variant ? "data-paired" : "";
                 const probe = `<script src="/benchmarks/probe.js" data-result="${resultPath}" ${mode}></script>`;
                 body = body.toString().replace('<script src="/Examples/', probe + '<script src="/Examples/');
@@ -58,7 +66,7 @@ async function measure(page, variant) {
         server.listen(0, "127.0.0.1");
         await once(server, "listening");
         const url = 'http://127.0.0.1:' + server.address().port + '/';
-        const args = ["--headless", "--window-size=1100,800", "--force-device-scale-factor=1",
+        const args = ["--headless", "--window-size=1100,800", "--force-device-scale-factor=" + density,
             "--no-first-run", "--user-data-dir=" + profile, url];
         if (process.env.GITHUB_ACTIONS) args.unshift("--use-gl=angle", "--use-angle=swiftshader");
         chrome = spawn(process.env.CHROME_BIN || "google-chrome", args, { stdio: "ignore" });
@@ -126,7 +134,17 @@ async function run() {
     if (failures.length) throw Error("Check WebGL results for " + failures.join(", "));
 }
 
-module.exports = { run, compare };
+async function editor() {
+    for (const [variant, d] of [["gpu", 1], ["gpu", 2], ["software", 1]]) {
+        const report = await measure("editor", variant, d);
+        assert.deepEqual(report.errors, []);
+        assert.equal(report.engine, variant === "software" ? "Canvas 2D" : "WebGL");
+        assert.equal(report.density, d);
+        assert.ok(report.complete);
+    }
+}
+
+module.exports = { run, compare, editor };
 if (require.main === module) {
     const task = process.argv.includes("--compare") ? compare : run;
     task().catch(error => { console.error(error); process.exitCode = 1; });
