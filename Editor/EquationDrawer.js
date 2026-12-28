@@ -47,6 +47,26 @@ class EquationDrawer extends FormulaDrawer {
                 return valid(v) && (v == 0.0 || sign(z) != sign(v));
             }
 
+            // A steep exponential can vary by orders of magnitude inside one
+            // stroke. Refine only the local interval if the tangent estimate fails.
+            float refine(vec2 p, vec2 axis, float z, float endValue) {
+                float lo = 0.0, hi = 1.0, a = z, b = endValue;
+                for (int i = 0; i < 6; ++i) {
+                    float mid = (lo + hi) * 0.5;
+                    float v = field(p + mid * axis);
+                    if (!valid(v)) return 1.0;
+                    if (v == 0.0) return mid;
+                    if (sign(v) == sign(z)) { lo = mid; a = v; }
+                    else { hi = mid; b = v; }
+                }
+                float fraction = mix(lo,hi,a/(a-b));
+                float error = field(p + fraction * axis);
+                // Bisection also converges on jumps. Accept only an actual
+                // improvement over both endpoint residuals.
+                if (!valid(error) || abs(error) > 0.25 * min(abs(z),abs(endValue))) return 1.0;
+                return fraction;
+            }
+
             float coverage(vec2 p) {
                 // The axial samples enclose the stroke even for a diagonal.
                 float reach = halfWidth + 0.5;
@@ -65,7 +85,9 @@ class EquationDrawer extends FormulaDrawer {
                 }
 
                 vec2 g = vec2(slope(l,z,r), slope(b,z,t));
-                bool bracket = crosses(z,l) || crosses(z,r) || crosses(z,b) || crosses(z,t);
+                bool crossX = crosses(z,l) || crosses(z,r);
+                bool crossY = crosses(z,b) || crosses(z,t);
+                bool bracket = crossX || crossY;
                 if (!bracket) {
                     // A double root can touch zero without a sign change.
                     // Fit a local quadratic and verify the putative minimum below.
@@ -81,17 +103,23 @@ class EquationDrawer extends FormulaDrawer {
 
                 // Scale before squaring so large gradients cannot overflow length().
                 float scale = max(abs(g.x), abs(g.y));
-                if (!valid(scale) || scale <= 0.0) return 0.0;
-                vec2 n = g / scale;
-                vec2 stepToRoot = -(z / scale) * n / dot(n,n);
-                float d = h * length(stepToRoot);
-                if (!valid(d) || d >= reach) return 0.0;
-
-                // A sign flip across a pole or a jump need not contain a root.
-                // Require the estimated point to actually approach zero.
-                float error = field(p + stepToRoot * offset);
-                if (!valid(error) || abs(error) > (bracket ? 0.35 : 0.01) * abs(z) + 0.0001 * scale)
-                    return 0.0;
+                if (valid(scale) && scale > 0.0) {
+                    vec2 n = g / scale;
+                    vec2 stepToRoot = -(z / scale) * n / dot(n,n);
+                    float d = h * length(stepToRoot);
+                    if (d < reach) {
+                        float error = field(p + stepToRoot * offset);
+                        float tolerance = (bracket ? 0.35 : 0.01) * abs(z) + 0.0001 * scale;
+                        if (valid(error) && abs(error) <= tolerance)
+                            return 1.0 - smoothstep(halfWidth - 0.5, reach, d);
+                    }
+                }
+                if (!bracket) return 0.0;
+                bool alongX = crossX && (!crossY || abs(g.x) > abs(g.y));
+                bool negative = alongX ? crosses(z,l) : crosses(z,b);
+                vec2 axis = alongX ? vec2(offset.x,0.0) : vec2(0.0,offset.y);
+                float endpoint = alongX ? (negative ? l : r) : (negative ? b : t);
+                float d = h * refine(p, negative ? -axis : axis, z, endpoint);
                 return 1.0 - smoothstep(halfWidth - 0.5, reach, d);
             }
 

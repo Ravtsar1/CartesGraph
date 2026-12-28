@@ -111,12 +111,21 @@ const CartesRenderer = (() => {
                 // Keep edge pairing intact when an apparent zero is really a jump.
                 function edge(points, u, v, x, y, dx, dy) {
                     if ((u < 0) === (v < 0)) return;
-                    const fraction = u / (u - v);
-                    const px = x + dx * fraction, py = y + dy * fraction;
-                    const error = Math.abs(sample(px, py));
-                    const tolerance = 0.35 * Math.min(Math.abs(u), Math.abs(v)) +
-                        1e-7 * Math.max(Math.abs(u), Math.abs(v));
-                    points.push(error <= tolerance ? [px,py] : null);
+                    let fraction = u / (u - v);
+                    const at = t => sample(x + dx*t, y + dy*t);
+                    const tolerance = 0.25 * Math.min(Math.abs(u), Math.abs(v));
+                    if (!(Math.abs(at(fraction)) <= tolerance)) {
+                        let lo = 0, hi = 1, a = u, b = v;
+                        for (let i = 0; i < 6; ++i) {
+                            const mid = (lo + hi) / 2, value = at(mid);
+                            if (!Number.isFinite(value)) { points.push(null); return; }
+                            if ((value < 0) === (u < 0)) { lo = mid; a = value; }
+                            else { hi = mid; b = value; }
+                        }
+                        fraction = lo + (hi - lo) * (a / (a - b));
+                        if (!(Math.abs(at(fraction)) <= tolerance)) { points.push(null); return; }
+                    }
+                    points.push([x + dx * fraction, y + dy * fraction]);
                 }
                 ctx.beginPath();
                 ctx.strokeStyle = "#ffe633";

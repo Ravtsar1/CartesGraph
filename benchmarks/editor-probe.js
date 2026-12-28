@@ -181,7 +181,21 @@
                     for (let k=0; k<3; k++) maxError = Math.max(maxError,Math.abs(data[i+k]-46));
                 }
             }
-            report.exponential.push([steps,maxError]);
+            // Compare the steep branch against the inverse relation on every
+            // sampled row. A blank canvas would also have zero background error.
+            const scale = unit / 1.25**steps;
+            let missingRows = 0;
+            for (let row = 1; row < H*0.42; row++) {
+                const ordinate = (H/2 - row - 0.5) / scale;
+                const column = W/2 + scale * Math.log(ordinate) / Math.log(3);
+                const center = Math.floor(column);
+                let red = 0;
+                for (let x = center-d; x <= center+d; x++)
+                    red = Math.max(red,data[4*(row*W+x)]);
+                if (red < 145) missingRows++;
+            }
+            report.exponential.push([steps,maxError,missingRows]);
+            check(!missingRows,"exponential gaps at zoom step "+steps+" ("+missingRows+" rows)");
             check(maxError<=1,"exponential haze at zoom step "+steps+" (error "+maxError+")");
             check(peak(data,W/2,H/2-unit/1.25**steps,2*d)>145,"exponential lost its intercept");
         }
@@ -189,6 +203,11 @@
         edit("1/x=0");
         await settle();
         check(!bounds(),"false root on reciprocal pole");
+        edit("y=1/x");
+        await settle();
+        const reciprocal = pixels();
+        check(peak(reciprocal,W/2,H/2,2*d) <= 47 && peak(reciprocal,W/2+unit,H/2-unit) > 145,
+            "reciprocal pole or missing branch");
         edit("y=floor(x)");
         await settle();
         const stairs = pixels();
