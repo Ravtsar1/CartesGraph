@@ -68,7 +68,7 @@ test("failed, stale and disposed edits cannot overwrite a displayed layer", asyn
 
 test("powers associate right, work on negative bases and retain precedence", () => {
     for (const [expr,x,y] of [
-        ["x^3",-2,-8], ["x^-3",-2,-.125], ["pow(x,5)",-2,-32],
+        ["x^3",-2,-8], ["x³ − 2×x",-2,-4], ["sin(π÷2)",0,1], ["x²+y²=4",0,-2], ["x^-3",-2,-.125], ["pow(x,5)",-2,-32],
         ["-x^4",2,-16], ["(-x)^4",2,16], ["x^0",0,1], ["x^0.5",9,3],
         ["2^3^2",0,512], ["x^(1+2)",-3,-27], ["2^x",-2,.25],
         ["x < 0 ? -x : sqrt(x)",-1,1], ["1.5e-2*x",200,3],
@@ -82,7 +82,8 @@ test("powers associate right, work on negative bases and retain precedence", () 
 
 test("function catalog, accessors and injected identifiers are bounded", () => {
     const {catalog} = require("../Simulator/equation/Equation");
-    assert.ok(catalog.length>=120);
+    assert.ok(catalog.length>=126);
+    assert.match(compile("texture2D(tex0,vec2(x,y)).r").glsl,/texture\(tex0,/);
     for (const {example} of catalog) {
         const result=compile(example);
         assert.match(result.glsl,/return cg\d+;/);

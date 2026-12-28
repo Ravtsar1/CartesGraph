@@ -11,14 +11,20 @@ const CartesEquation = (() => {
     }
     function fail(at,message) { throw new EquationError(message,at); }
 
+    const symbol = new Map([["π","pi"],["τ","tau"],["−","-"],["×","*"],["÷","/"]]);
     function tokenize(source) {
         if (source.length > 512) fail(512,"Use at most 512 characters.");
         const tokens = [];
         const pattern = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?|[A-Za-z_]\w*|<=|>=|==|!=|&&|\|\||<<|>>|./gy;
         for (const match of source.matchAll(pattern)) {
-            const value = match[0], at = match.index;
+            const value = symbol.get(match[0]) ?? match[0], at = match.index;
             if (/^\s/.test(value)) continue;
             if (tokens.length >= 128) fail(at,"Use at most 128 tokens.");
+            if (value==="²" || value==="³") {
+                if (tokens.length+2 > 128) fail(at,"Use at most 128 tokens.");
+                tokens.push({kind:"^",value:"^",at},{kind:"number",value:value==="²"?"2":"3",at});
+                continue;
+            }
             if (value === "/" && ["*", "/"].includes(source[at+1])) fail(at,"Comments are not expressions.");
             let kind = value;
             if (/^(?:\d|\.\d)/.test(value)) {
@@ -89,6 +95,12 @@ const CartesEquation = (() => {
                 fail(at,"Use numeric powers with matching components.");
             }
             const exponent = b.constant && !b.vector ? b.run() : undefined;
+            if (exponent===3 || exponent===4) {
+                // Use direct products for small integer powers of signed bases.
+                let result = a;
+                for (let i=1; i<exponent; i++) result=combine("*",result,a,at);
+                return result;
+            }
             if (exponent===2) return emit(a.type,a.ref+" * "+a.ref,[a],v=>spread(x=>x*x,[v]));
             if (exponent===1) return a;
             if (exponent===0) return emit(a.type,a.type+"(1.0)",[a],v=>spread(()=>1,[v]));
@@ -125,7 +137,8 @@ const CartesEquation = (() => {
         }
 
         function call(token, args) {
-            const {value:name,at} = token;
+            const {at} = token;
+            const name = builtins.legacy.get(token.value) ?? token.value;
             const info = catalog.get(name);
             if (!info) fail(at,"Unknown function. See the Functions tab.");
             const invalid = () => fail(at,"Try "+info.example+".");

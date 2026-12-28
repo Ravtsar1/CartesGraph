@@ -4,9 +4,11 @@ Build a GPU-accelerated editor for implicit relations, interactive controls and 
 
 ## Current handoff · 28 December 2026
 
-Open [Editor/index.html](Editor/index.html) to edit one implicit equation. The live editor, responsive sidebar, graph controls, error location and last-valid-curve recovery cover the December 21–24 engineering tasks. The first layout is ready for Ravady's visual review. The graph can also be exported as a PNG. See [README](README.md#try-the-equation-editor) for the offline build and test instructions.
+Open [Editor/index.html](Editor/index.html) to edit one implicit equation. The live editor, responsive sidebar, graph controls, error location and last-valid-curve recovery cover the December 21–24 engineering tasks. The dark editor uses the original major/minor grid shader, yellow contour and Inconsolata edge labels. The Functions tab exposes the typed expression catalog, including arbitrary powers, vectors, matrices and WebGL 2 fragment operations. The graph can also be exported as a PNG. See [README](README.md#try-the-equation-editor) for the offline build and test instructions.
 
 [Chrome editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52228858747) exercised WebGL at densities 1 and 2 plus the 2D fallback. The 1× WebGL circle changed from 223 × 223 to 333 × 333 pixels when the right side changed from 4 to 9. A subsequent syntax error preserved that plot. At 390 × 780 the circle measured 198 × 198. The run reported 26 passes, including the editor, and skipped the separate five-demo timing benchmark. This was automated Chrome on a hosted runner. A visual review on the target laptop is still useful.
+
+[Dark editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52232476486) verified the charcoal background and both grid weights on the WebGL surface, checked ten presets and compiled 122 catalog examples. The four older 2D texture aliases were added subsequently. The Canvas 2D fallback remains an approximation for machines without WebGL 2.
 
 ## Next session · 29 December
 
@@ -143,7 +145,7 @@ Updated 28 December 2026. Keep one primary outcome per session. If a prerequisit
 
 ## Decisions still open
 
-- After the first numeric grammar, which functions and powers should come next? How should the editor offer to create missing variables?
+- How should the editor offer missing parameters without conflicting with the built-in function and constant names?
 - How should the editor distinguish invalid regions, poles and repeated roots?
 - Which devices, resolutions and frame-time targets should serve as the performance baseline?
 - How should existing sketches opt in to a library build while retaining their current script-tag use?

@@ -140,7 +140,7 @@ async function editor() {
         assert.deepEqual(report.errors, []);
         assert.equal(report.engine, variant === "software" ? "Canvas 2D" : "WebGL 2");
         assert.equal(report.density, d);
-        if (variant === "gpu" && d === 1) assert.ok(report.compiled >= 120);
+        if (variant === "gpu" && d === 1) assert.ok(report.compiled >= 126);
         assert.ok(report.complete);
     }
 }

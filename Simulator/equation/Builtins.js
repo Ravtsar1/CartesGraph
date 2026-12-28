@@ -60,6 +60,14 @@ const CartesBuiltins = (() => {
     for (const [name, args] of Object.entries(texture)) {
         group("Texture", {[name]:name === "textureSize" ? "float(textureSize(tex0,int(0)).x)" : name+"(tex0,"+args+").r"});
     }
+    // Older p5 fragment shaders use GLSL ES 1.00 names for the same 2D sampler.
+    const legacy = new Map([
+        ["texture2D","texture"], ["texture2DProj","textureProj"],
+        ["texture2DLod","textureLod"], ["texture2DProjLod","textureProjLod"]
+    ]);
+    for (const [name,current] of legacy) {
+        group("Texture",{[name]:name+"(tex0,"+texture[current]+").r"});
+    }
     group("Constructors", {float:"float(x)", int:"float(int(x))", uint:"float(uint(abs(x)))", bool:"float(bool(x))"});
     for (let n = 2; n <= 4; n++) {
         for (const prefix of ["","b","i","u"]) {
@@ -118,6 +126,6 @@ const CartesBuiltins = (() => {
     const vectorOf = (base,n) => n===1 ? base : (base==="float" ? "" : base[0])+"vec"+n;
     const mat = (c,r) => "mat"+c+(c===r?"":"x"+r);
 
-    return {catalog, scalar, geometric, spread, typeInfo, vectorOf, mat};
+    return {catalog, legacy, scalar, geometric, spread, typeInfo, vectorOf, mat};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = CartesBuiltins;

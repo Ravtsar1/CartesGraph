@@ -6,16 +6,31 @@ The project is useful for math visualization, simulation sketches, interactive e
 
 ## Try the equation editor
 
-Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
+Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
 
 1. Change `x^2 + y^2 = 4` to `x^2 + y^2 = 9`. The radius grows from 2 to 3.
 2. Try `x^2 + = 4`. Check the highlighted equals sign and the preserved radius-3 curve. Escape restores the last good input.
 3. Drag the divider, collapse the panel and reopen it. Pan with the pointer, zoom with the wheel, then press 0 with the graph focused. The circle should stay round.
-4. Try the five presets, toggle visibility and the grid, or export a PNG of the graph.
+4. Try the ten presets, toggle visibility and the grid, or export a PNG of the graph.
 
-The editor accepts one equality, x, y, decimals, parentheses, unary signs, explicit multiplication, division, addition, subtraction and literal squares. See the [parser limits](ARCHITECTURE.md#first-equation-parser). Variables, named functions and multiple user-editable layers are pending. Sampling can produce artifacts near poles and repeated roots.
+The WebGL 2 editor uses the original CartesGraph grid shader on charcoal, a yellow curve, and Inconsolata labels. Open **Functions** to search the [catalog](Simulator/equation/Builtins.js), insert a function around a selection or click **Try** to plot its example.
 
-For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js path/to/p5/license.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. The build embeds the renderer, styles, scripts and notices.
+| Type this | Result |
+| --- | --- |
+| `sin(x) + 0.5*cos(3*x)` | An expression by itself means y equals that expression |
+| `y = -x^4 + 3*x^2` | Powers bind before a leading minus |
+| `2^x` or `x^-3` | Variable and negative exponents |
+| `x < 0 ? -x : sqrt(x)` | Piecewise curve |
+| `length(vec2(x,y)) = 2 + cos(5*atan(y,x))` | Five lobes in polar coordinates |
+| `y = determinant(mat2(x,1,1,x))` | A scalar from a matrix |
+
+The editor also accepts pasted π, τ, ², ³, ×, ÷ and −, and translates older p5 calls such as `texture2D(tex0,vec2(x,y)).r` into GLSL ES 3.00.
+
+Use radians, explicit multiplication and constants `pi`, `tau` or `e`. Use `log` or `ln` for the natural logarithm. Exponents associate right to left. Negative bases require integer exponents for real powers. Use `cbrt` for real cube roots. See the [grammar and limits](ARCHITECTURE.md#first-equation-parser).
+
+The editor accepts one scalar expression or equality at a time. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions, sliders and additional equation layers are outside this editor. The 2D fallback handles a subset. Sampling near discontinuities or repeated roots may produce artifacts.
+
+For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js path/to/p5/license.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. The build embeds the renderer, grid shaders, Inconsolata, styles, scripts and notices.
 
 Run `npm test` for offline checks. To include the editor Chrome test, set `CARTESGRAPH_EDITOR=1` in the environment and supply `CHROME_BIN` if Chrome is not named `google-chrome`. The WebGL checks require access to cdnjs. A development push with `[editor]` in its message opts in as well.
 
@@ -48,6 +63,8 @@ CartesGraph/
 |   |-- index.html
 |   |-- editor.css
 |   |-- editor.js
+|   |-- grid.js
+|   |-- EquationDrawer.js
 |   |-- renderer.js
 |   `-- standalone.js
 |-- Examples/
