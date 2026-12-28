@@ -138,8 +138,9 @@ async function editor() {
     for (const [variant, d] of [["gpu", 1], ["gpu", 2], ["software", 1]]) {
         const report = await measure("editor", variant, d);
         assert.deepEqual(report.errors, []);
-        assert.equal(report.engine, variant === "software" ? "Canvas 2D" : "WebGL");
+        assert.equal(report.engine, variant === "software" ? "Canvas 2D" : "WebGL 2");
         assert.equal(report.density, d);
+        if (variant === "gpu" && d === 1) assert.ok(report.compiled >= 120);
         assert.ok(report.complete);
     }
 }

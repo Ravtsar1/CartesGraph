@@ -32,7 +32,7 @@
             let left = w, right = -1, bottom = -1, top = h;
             for (let y = 0, i = 0; y < h; ++y) {
                 for (let x = 0; x < w; ++x, i += 4) {
-                    if (rgba[i+1] - rgba[i] < 55 || rgba[i+2] > 180) continue;
+                    if (rgba[i] < 145 || rgba[i+1] - rgba[i+2] < 75) continue;
                     left = Math.min(left, x);
                     right = Math.max(right, x);
                     top = Math.min(top, y);
@@ -71,8 +71,28 @@
         id("visible").click();
         await settle();
         check(!bounds(), "hide");
-        id("visible").click();
+        // Inspect the main surface before drawing the equation or edge labels.
+        function gridPixels() {
+            const copy=document.createElement("canvas");
+            copy.width=surface.width;
+            copy.height=surface.height;
+            const ctx=copy.getContext("2d");
+            ctx.drawImage(surface,0,0);
+            const data=ctx.getImageData(0,0,copy.width,copy.height).data;
+            let dark=0, major=0, minor=0;
+            for (let i=0; i<data.length; i+=4) {
+                if (Math.abs(data[i]-46)<2) dark++;
+                else if (data[i]>160 && data[i+2]>data[i]) major++;
+                else if (data[i]>68 && data[i]<125) minor++;
+            }
+            return {dark,major,minor};
+        }
+        report.grid=gridPixels();
+        check(report.grid.dark>1000 && report.grid.major>100 && report.grid.minor>100,"original grid palette missing");
         id("grid").click();
+        await settle();
+        check(gridPixels().major===0,"grid toggle did not affect render surface");
+        id("visible").click();
         check(id("grid").getAttribute("aria-pressed") === "false", "grid");
         id("grid").click();
         id("split").dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowRight"}));
@@ -101,6 +121,19 @@
             await settle();
             check(id("status").textContent === "Live" && bounds(), "example " + example.dataset.expression);
         }
+        id("functionsTab").click();
+        id("search").value="atan2";
+        id("search").dispatchEvent(new Event("input"));
+        check(id("catalog").querySelectorAll(".row").length===1,"search");
+        id("search").value="sin";
+        id("search").dispatchEvent(new Event("input"));
+        id("catalog").querySelector(".row button:last-child").click();
+        await settle();
+        check(input.value==="sin(x)" && bounds(),"function picker");
+        id("samplesTab").click();
+        edit("y=x^3");
+        await settle();
+        check(bounds() && id("status").textContent==="Live","cubic");
         // Intercept only the test page's export link and decode the generated PNG.
         const click = HTMLAnchorElement.prototype.click;
         try {
@@ -131,9 +164,31 @@
         id("plot").style.display = "";
         await settle();
         circle("reopen");
-        if (report.engine === "WebGL") {
+        if (report.engine === "WebGL 2") {
             const gl = surface.getContext("webgl2") || surface.getContext("webgl");
             check(gl && gl.getError() === gl.NO_ERROR, "WebGL error");
+            if (d === 1) {
+                const failures = [];
+                report.compiled = 0;
+                for (const {name,example} of CartesEquation.catalog) {
+                    const env={createShader:(vert,frag)=>({vert,frag})};
+                    const drawer=new EquationDrawer(env,CartesEquation.compile(example).glsl);
+                    drawer.compileShader();
+                    const program=gl.createProgram();
+                    for (const [stage,src] of [[gl.VERTEX_SHADER,drawer.shader.vert],[gl.FRAGMENT_SHADER,drawer.shader.frag]]) {
+                        const part=gl.createShader(stage);
+                        gl.shaderSource(part,src);
+                        gl.compileShader(part);
+                        gl.attachShader(program,part);
+                        gl.deleteShader(part);
+                    }
+                    gl.linkProgram(program);
+                    if (gl.getProgramParameter(program,gl.LINK_STATUS)) report.compiled++;
+                    else failures.push(name+": "+gl.getAttachedShaders(program).map(s=>gl.getShaderInfoLog(s)).join(" "));
+                    gl.deleteProgram(program);
+                }
+                check(!failures.length,failures.join(" / "));
+            }
         }
         report.complete = true;
     }

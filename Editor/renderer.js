@@ -12,14 +12,17 @@ const CartesRenderer = (() => {
                         p.noLoop();
                         const gl = p.drawingContext;
                         const camera = new CoordinateHandler(p);
+                        if (typeof WebGL2RenderingContext === "undefined" || !(gl instanceof WebGL2RenderingContext)) {
+                            p.remove();
+                            throw new Error("The expression renderer requires WebGL 2.");
+                        }
                         camera.setup(canvas);
+                        camera.gridShader = p.createShader(CartesGrid.vertex, CartesGrid.fragment);
+                        if (!camera.gridShader.init() || !gl.getProgramParameter(camera.gridShader._glProgram, gl.LINK_STATUS)) {
+                            throw new Error("Grid shader failed to link.");
+                        }
                         function prepare(equation) {
-                            const drawer = new FormulaDrawer(p, equation.glsl, {
-                                funcMode: 2,
-                                colorIntersect: [0.012, 0.506, 0.44, 1.0],
-                                colorPlus: [0, 0, 0, 0],
-                                colorMinus: [0.024, 0.557, 0.463, 0.073]
-                            });
+                            const drawer = new EquationDrawer(p, equation.glsl);
                             drawer.compileShader();
                             const shader = drawer.shader;
                             // p5 compiles lazily. Check the actual program before swapping.
@@ -39,14 +42,19 @@ const CartesRenderer = (() => {
                             return {drawer, dispose};
                         }
                         resolve({
-                            name: "WebGL", camera, element: canvas.elt, prepare,
+                            name: "WebGL 2", camera, element: canvas.elt, prepare,
                             resize(w, h, density) {
                                 if (p.pixelDensity() !== density) p.pixelDensity(density);
                                 p.resizeCanvas(w, h, true);
                             },
-                            paint(prepared) {
+                            paint(prepared, grid) {
                                 drawFrame = () => {
-                                    p.background(255);
+                                    p.clear();
+                                    p.background(0.18 * 255);
+                                    if (grid) {
+                                        camera.updateGridUniforms();
+                                        camera.drawGrid();
+                                    }
                                     prepared?.drawer.drawOn(camera);
                                 };
                                 p.redraw();
@@ -79,11 +87,15 @@ const CartesRenderer = (() => {
                 element.style.height = h + "px";
                 ctx.setTransform(density, 0, 0, density, 0, 0);
             },
-            prepare: equation => ({...equation, dispose() {}}),
-            paint(prepared) {
+            prepare(equation) {
+                if (equation.gpuOnly) throw Error("This function requires WebGL 2.");
+                return {...equation, dispose() {}};
+            },
+            paint(prepared, grid) {
                 const {width, height} = size;
-                ctx.fillStyle = "white";
+                ctx.fillStyle = "#2e2e2e";
                 ctx.fillRect(0, 0, width, height);
+                if (grid) softwareGrid(ctx, camera, width, height);
                 if (!prepared) return;
                 const [xMin, xMax, yMin, yMax] = camera.getMinMaxVal();
                 const step = Math.max(2, Math.ceil(Math.sqrt(width * height / 110000)));
@@ -92,9 +104,10 @@ const CartesRenderer = (() => {
                 const previous = new Float64Array(Math.ceil(width / step) + 1);
                 for (let i = 0; i < previous.length; i++) previous[i] = sample(i * step, 0);
                 ctx.beginPath();
-                ctx.strokeStyle = "#038170";
-                ctx.fillStyle = "#ecf7f5";
-                ctx.lineWidth = 2.9;
+                ctx.strokeStyle = "#ffe633";
+                ctx.shadowColor = "#ffe633";
+                ctx.shadowBlur = 4;
+                ctx.lineWidth = 2;
                 ctx.lineCap = "round";
                 for (let y = 0; y < height; y += step) {
                     let a = previous[0], d = sample(0, y + step);
@@ -103,7 +116,11 @@ const CartesRenderer = (() => {
                         const x = (i - 1) * step;
                         const b = previous[i], c = sample(x + step, y + step);
                         previous[i] = c;
-                        if (a < 0) ctx.fillRect(x, y, step, step);
+                        if (!(Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))) {
+                            a = b;
+                            d = c;
+                            continue;
+                        }
                         const points = [];
                         if ((a < 0) !== (b < 0)) points.push([x + step * a/(a-b), y]);
                         if ((b < 0) !== (c < 0)) points.push([x + step, y + step * b/(b-c)]);
@@ -120,6 +137,7 @@ const CartesRenderer = (() => {
                     }
                 }
                 ctx.stroke();
+                ctx.shadowBlur = 0;
             },
             dispose() { element.remove(); }
         };
@@ -133,70 +151,53 @@ const CartesRenderer = (() => {
         return software(host);
     }
 
-    // Draw text and grid lines in logical pixels, independently of the p5 filter.
-    function decorate(canvas, camera, density, grid) {
+    // Used only if WebGL 2 cannot start. Tile one major cell on the CPU.
+    function softwareGrid(ctx, camera, w, h) {
+        const spacing = camera.convertUnit2PixY(camera.unitLenght);
+        const scale = Math.min(2, 1024 / spacing);
+        const tile = document.createElement("canvas");
+        tile.width = tile.height = Math.max(1, Math.round(spacing * scale));
+        const cell = tile.getContext("2d");
+        for (let i = 0; i < 5; i++) {
+            cell.fillStyle = i ? "#595961" : "#b3b3cc";
+            const at = Math.round(tile.width * i / 5);
+            const stroke = Math.max(1,Math.round((i ? 1 : 2) * scale));
+            cell.fillRect(0,at,tile.width,stroke);
+            cell.fillRect(at,0,stroke,tile.width);
+        }
+        const [cx,cy] = camera.convertUnitPos2PixPos(0,0);
+        const pattern = ctx.createPattern(tile,"repeat");
+        pattern.setTransform(new DOMMatrix().translate(cx % spacing,cy % spacing).scale(spacing/tile.width));
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0,0,w,h);
+    }
+
+    // Only the edge numerals use the transparent overlay. The WebGL grid
+    // is already in the main p5 canvas before the equation filter runs.
+    function decorate(canvas,camera,density,grid) {
         const w = canvas.width / density, h = canvas.height / density;
         const ctx = canvas.getContext("2d");
-        ctx.setTransform(density, 0, 0, density, 0, 0);
-        ctx.clearRect(0, 0, w, h);
-        const [x0, x1, y0, y1] = camera.getMinMaxVal();
-        const sx = w / (x1 - x0), sy = h / (y1 - y0);
-        const originX = -x0 * sx, originY = y1 * sy;
-        const step = 78 / Math.min(sx, sy);
-        const decade = 10 ** Math.floor(Math.log10(step));
-        const major = decade * [1, 2, 5, 10].find(k => k * decade >= step);
-        const divisions = major / decade === 2 ? 4 : 5;
-        const minor = major / divisions;
-        const snap = v => (Math.round(v * density) + 0.5) / density;
-        const ticks = (from, to, fn) => {
-            const first = Math.ceil(from / minor);
-            const count = Math.floor(to / minor) - first + 1;
-            for (let i = 0; i < count; i++) fn(first + i);
-        };
-        const vline = x => { ctx.moveTo(snap(x), 0); ctx.lineTo(snap(x), h); };
-        const hline = y => { ctx.moveTo(0, snap(y)); ctx.lineTo(w, snap(y)); };
-        if (grid) {
-            for (const bold of [false, true]) {
-                ctx.beginPath();
-                ctx.strokeStyle = bold ? "rgba(62,99,103,.20)" : "rgba(62,99,103,.077)";
-                ctx.lineWidth = 1;
-                const show = i => i !== 0 && (i % divisions === 0) === bold;
-                ticks(x0, x1, i => { if (show(i)) vline(originX + i * minor * sx); });
-                ticks(y0, y1, i => { if (show(i)) hline(originY - i * minor * sy); });
-                ctx.stroke();
+        ctx.setTransform(density,0,0,density,0,0);
+        ctx.clearRect(0,0,w,h);
+        if (!grid) return;
+        const [x0,x1,y0,y1] = camera.getMinMaxVal(), unit = camera.unitLenght;
+        ctx.font = '18px Inconsolata, Consolas, monospace';
+        ctx.fillStyle = "#fff";
+        ctx.shadowColor = "#121212";
+        ctx.shadowBlur = 3;
+        ctx.textBaseline = "bottom";
+        function ticks(lo,hi,write) {
+            const start = Math.ceil(lo/unit);
+            const length = Math.min(500,Math.floor(hi/unit)-start+1);
+            for (let i=0; i<length; i++) {
+                const value=(start+i)*unit;
+                const label=Math.abs(value)>=1e5 || (value && Math.abs(value)<.001)
+                    ? value.toExponential(1) : String(+value.toPrecision(7));
+                write(value,label);
             }
         }
-        ctx.beginPath();
-        ctx.lineWidth = 1.25;
-        ctx.strokeStyle = "rgba(28,58,58,.74)";
-        vline(originX);
-        hline(originY);
-        ctx.stroke();
-
-        const fmt = n => String(Number(n.toPrecision(7))).replace("-", "−");
-        const yLabel = Math.max(15, Math.min(h - 12, originY + 17));
-        const xLabel = Math.max(44, Math.min(w - 10, originX - 10));
-        ctx.font = "12px Segoe UI, sans-serif";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#4c6363";
-        ctx.textAlign = "center";
-        ticks(x0, x1, i => {
-            if (i && i % divisions === 0) ctx.fillText(fmt(i * minor), originX + i * minor * sx, yLabel);
-        });
-        ctx.textAlign = "right";
-        ticks(y0, y1, i => {
-            if (i && i % divisions === 0) ctx.fillText(fmt(i * minor), xLabel, originY - i * minor * sy);
-        });
-        if (originX >= 0 && originX <= w && originY >= 0 && originY <= h) {
-            ctx.fillText("0", originX - 9, originY + 16);
-            ctx.beginPath();
-            ctx.arc(originX, originY, 2.7, 0, Math.PI * 2);
-            ctx.fillStyle = "#304c4b";
-            ctx.fill();
-        }
-        ctx.font = "italic 17px Georgia, serif";
-        ctx.fillText("x", w - 10, originY - 13);
-        ctx.fillText("y", originX + 20, 14);
+        ticks(x0,x1,(x,text)=>ctx.fillText(text,(x-x0)*w/(x1-x0)+4,h-4));
+        ticks(y0,y1,(y,text)=>ctx.fillText(text,5,(y1-y)*h/(y1-y0)-3));
     }
     return {mount, decorate};
 })();

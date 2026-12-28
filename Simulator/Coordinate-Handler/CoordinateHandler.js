@@ -332,7 +332,14 @@ class CoordinateHandler {
         // Handle drag then apply to the coordinate
         this.handleDrag();
 
-        // Set the shader uniforms for grid rendering
+        this.updateGridUniforms();
+        this.updatePreviousMouse();
+    }
+
+    // Hosts with their own Pointer Events can refresh the grid without
+    // also dispatching p5 mouse gestures or changing document scrolling.
+    updateGridUniforms() {
+        if (!this.hasSize()) return;
         const [minx, maxx, miny, maxy] = this.getMinMaxVal();
 
         this.gridShader.setUniform("minx", minx);
@@ -348,9 +355,6 @@ class CoordinateHandler {
         this.gridShader.setUniform("majorThick", this.convertPix2UnitY(this.majorThick));
         this.gridShader.setUniform("minorThick", this.convertPix2UnitY(this.minorThick));
         this.gridShader.setUniform("gridColor", this.gridColor);
-        
-        // update the press condition of the previous mouse
-        this.updatePreviousMouse();
     }
 
     drawGrid(){

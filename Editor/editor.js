@@ -76,7 +76,7 @@
     function paint() {
         frame = 0;
         if (!width || !height || layer.disposed) return;
-        renderer.paint(visible ? layer.current?.prepared : null);
+        renderer.paint(visible ? layer.current?.prepared : null, grid);
         CartesRenderer.decorate(axes, camera, density, grid);
     }
     function draw() {
@@ -111,6 +111,7 @@
     function layout() { syncPanel(); resize(); }
     window.addEventListener("resize", layout);
     resize();
+    document.fonts.load("18px Inconsolata").then(draw, draw);
 
     function status(label, state) {
         el("status").textContent = label;
@@ -137,12 +138,13 @@
             status("Check equation", "error");
             const detail = error instanceof CartesEquation.EquationError
                 ? "Column " + (error.at + 1) + " · " + error.message
-                : "Could not compile this equation on this device.";
+                : renderer.name === "Canvas 2D" ? "This operation requires WebGL 2." :
+                "The shader rejected this expression. Check the argument types in Functions.";
             el("feedback").textContent = detail + (previous ? " Last valid equation kept." : "");
             notice(previous && visible ? "Showing the last valid curve" : "");
         } else {
             status(visible ? "Live" : "Hidden", "ok");
-            el("feedback").textContent = visible ? "Edit the equation to update the graph." : "Use the eye button to show this curve.";
+            el("feedback").textContent = visible ? "" : "Curve hidden";
             notice("");
         }
         for (const button of examples) {
@@ -201,6 +203,67 @@
         edit(true);
         if (compact.matches) panel.scrollTop = 0;
     };
+
+    function switchPanel(functions) {
+        show("samplesTab", !functions);
+        show("functionsTab", functions);
+        el("examples").hidden = functions;
+        el("functions").hidden = !functions;
+        if (functions && !compact.matches) el("search").focus();
+    }
+    el("samplesTab").onclick = () => switchPanel(false);
+    el("functionsTab").onclick = () => switchPanel(true);
+    function catalog() {
+        const host = el("catalog");
+        host.replaceChildren();
+        const query = el("search").value.trim().toLowerCase();
+        let section = "";
+        for (const entry of CartesEquation.catalog) {
+            const {category, name, example} = entry;
+            if (!(category + " " + name).toLowerCase().includes(query)) continue;
+            if (section !== category) {
+                section = category;
+                const heading = document.createElement("h2");
+                heading.textContent = category;
+                host.append(heading);
+            }
+            const row = document.createElement("div");
+            row.className = "row";
+            const insert = document.createElement("button");
+            insert.textContent = name;
+            insert.title = "Insert " + name;
+            insert.onclick = () => {
+                const from = input.selectionStart;
+                const to = input.selectionEnd;
+                const text = input.value.slice(from,to);
+                input.setRangeText(name+"("+text+")",from,to,"end");
+                input.focus();
+                if (!text) input.setSelectionRange(from+name.length+1,from+name.length+1);
+                edit(false);
+            };
+            const tryIt = document.createElement("button");
+            tryIt.textContent = "Try";
+            tryIt.title = example;
+            tryIt.setAttribute("aria-label","Plot "+example);
+            tryIt.onclick = () => {
+                input.value = example;
+                input.scrollLeft = 0;
+                setVisibility(true);
+                home();
+                edit(true);
+                if (compact.matches) panel.scrollTop=0;
+            };
+            row.append(insert,tryIt);
+            host.append(row);
+        }
+        if (!host.children.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "No matching functions.";
+            host.append(empty);
+        }
+    }
+    el("search").oninput = catalog;
+    catalog();
 
     function zoom(factor, x = width / 2, y = height / 2) {
         if (!width || !height) return;

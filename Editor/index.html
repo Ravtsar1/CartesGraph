@@ -17,56 +17,49 @@
   </svg>
   <header>
     <div class="brand">
-      <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#087567" stroke="none"/><path d="M8 22h20M14 8v20" stroke="#8dd1bb" stroke-width="1.4"/><path d="M6 12c7 0 5 15 13 15 7 0 6-18 11-18" stroke="white" stroke-width="2.6"/></svg>
+      <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M2 16h28M12 2v24" stroke="#a6a6b7" stroke-width="1.2"/><path d="M1 20C8 20 8 6 15 6S22 21 30 21" stroke="#ffe633" stroke-width="2.2"/></svg>
       CartesGraph
     </div>
     <button id="toggle" aria-label="Toggle equation panel" title="Toggle equation panel" aria-expanded="true" aria-controls="sidebar"><svg><use href="#panelIcon"/></svg></button>
     <div class="grow"></div>
     <button id="help" title="Syntax and keyboard shortcuts" aria-label="Help"><svg><use href="#helpIcon"/></svg><span>Help</span></button>
-    <button id="download" class="primary" disabled><svg><use href="#downloadIcon"/></svg>Export PNG</button>
+    <button id="download" disabled><svg><use href="#downloadIcon"/></svg>Save PNG</button>
   </header>
   <main id="workspace">
     <aside id="sidebar" aria-label="Equation editor">
-      <div class="row title"><h1>Equation</h1><span id="status" role="status">Starting</span></div>
       <section id="card">
         <div class="row">
-          <label for="equation"><span class="dot"></span>Curve 1</label>
+          <label for="equation">Equation</label>
           <button id="visible" aria-label="Show curve" aria-pressed="true" title="Hide curve"><svg><use href="#eyeIcon"/><path id="slash" d="M3 3l18 18"/></svg></button>
         </div>
         <div class="inputWrap">
           <div id="highlight" aria-hidden="true"></div>
           <input id="equation" type="text" value="x^2 + y^2 = 4" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="feedback">
         </div>
-        <div id="feedback" aria-live="polite">Edit the equation to update the graph.</div>
-        <button id="revert" hidden>Restore last valid equation</button>
+        <div id="feedback" aria-live="polite"></div>
+        <button id="revert" hidden>Restore previous equation</button>
       </section>
-      <section id="examples" aria-label="Example equations">
-        <h2>Try an example</h2>
-        <button data-expression="x^2 + y^2 = 4">
-          <svg viewBox="0 0 36 30"><circle cx="18" cy="15" r="11"/></svg>
-          <span>Circle</span><span class="math">x² + y² = 4</span>
-        </button>
-        <button data-expression="y = x^2 - 2">
-          <svg viewBox="0 0 36 30"><path d="M5 4Q18 48 31 4"/></svg>
-          <span>Parabola</span><span class="math">y = x² − 2</span>
-        </button>
-        <button data-expression="x^2/9 + y^2/4 = 1">
-          <svg viewBox="0 0 36 30"><ellipse cx="18" cy="15" rx="15" ry="9"/></svg>
-          <span>Ellipse</span><span class="math">x²/9 + y²/4 = 1</span>
-        </button>
-        <button data-expression="x^2 - y^2 = 1">
-          <svg viewBox="0 0 36 30"><path d="M4 3Q22 15 4 27M32 3Q14 15 32 27"/></svg>
-          <span>Hyperbola</span><span class="math">x² − y² = 1</span>
-        </button>
-        <button data-expression="(x^2 + y^2)^2 = 9 * (x^2 - y^2)">
-          <svg viewBox="0 0 36 30"><path d="M18 15C-3-10-3 40 18 15S39 40 18 15Z"/></svg>
-          <span>Lemniscate</span><span class="math">(x² + y²)² = 9(x² − y²)</span>
-        </button>
-      </section>
-      <div class="syntax"><h2>Supported syntax</h2>
-        <p><code>x</code> <code>y</code> <code>+</code> <code>−</code> <code>*</code> <code>/</code> <code>^2</code> <code>( )</code> <code>=</code></p>
-        <p>Write multiplication explicitly, as in <b>2*x</b>.</p>
+      <div class="switcher">
+        <button id="samplesTab" aria-pressed="true" aria-controls="examples">Examples</button>
+        <button id="functionsTab" aria-pressed="false" aria-controls="functions">Functions</button>
       </div>
+      <section id="examples" aria-label="Example equations">
+        <button data-expression="x^2 + y^2 = 4"><span>Circle</span><code>x² + y² = 4</code></button>
+        <button data-expression="y = x^3 - 3*x"><span>Cubic</span><code>y = x³ − 3x</code></button>
+        <button data-expression="y = sin(x) + 0.5*cos(3*x)"><span>Harmonics</span><code>y = sin(x) + ½ cos(3x)</code></button>
+        <button data-expression="y = 2*exp(-x^2 / 2)"><span>Gaussian</span><code>y = 2 exp(−x² / 2)</code></button>
+        <button data-expression="(x^2 + y^2)^2 = 9 * (x^2 - y^2)"><span>Lemniscate</span><code>(x² + y²)² = 9(x² − y²)</code></button>
+        <button data-expression="length(vec2(x,y)) = 2 + cos(5*atan(y,x))"><span>Polar flower</span><code>r = 2 + cos(5θ)</code></button>
+        <button data-expression="sin(sin(x)*3 + sin(25*sin(x/5)*sin(y/5)) + cos(cos(y)*2)) = 0"><span>CartesGraph original</span><code>sin(3 sin(x) + …) = 0</code></button>
+        <button data-expression="y = x^2 - 2"><span>Parabola</span><code>y = x² − 2</code></button>
+        <button data-expression="x^2/9 + y^2/4 = 1"><span>Ellipse</span><code>x²/9 + y²/4 = 1</code></button>
+        <button data-expression="x^2 - y^2 = 1"><span>Hyperbola</span><code>x² − y² = 1</code></button>
+      </section>
+      <section id="functions" hidden>
+        <input type="search" id="search" aria-label="Search functions" placeholder="Find a function" autocomplete="off">
+        <p>Choose a name to insert it, or try the example.</p>
+        <div id="catalog"></div>
+      </section>
     </aside>
     <div id="split" tabindex="0" role="separator" aria-label="Resize equation panel" aria-orientation="vertical" aria-controls="sidebar"></div>
     <section id="plot" aria-label="Interactive graph" tabindex="0" aria-describedby="moves">
@@ -84,27 +77,31 @@
     </section>
   </main>
   <footer>
-    <span id="engine">Loading renderer…</span>
+    <div><span id="engine">Loading…</span><span id="status" role="status">Starting</span></div>
     <span id="moves">Drag to pan &nbsp; · &nbsp; Scroll to zoom</span>
     <span id="position">x &nbsp;— &nbsp;&nbsp; y &nbsp;—</span>
   </footer>
   <dialog id="guide" aria-labelledby="guideTitle">
     <form method="dialog">
       <div class="row"><h1 id="guideTitle">Using CartesGraph</h1><button aria-label="Close help" class="close">×</button></div>
-      <h2>Graph an equation</h2>
-      <p>Write one equality using x, y, numbers, parentheses and the four arithmetic operators. Use <code>^2</code> for a square and <code>*</code> for multiplication. Try <code>(x - 1)^2 + y^2 = 4</code>.</p>
-      <p>When an edit fails, the previous curve stays on screen. Press <code>Esc</code> in the input to restore its equation.</p>
-      <h2>Navigate the graph</h2>
-      <p>Drag to pan. Zoom around the pointer with the wheel. With the graph focused, use the arrow keys to pan, <code>+</code> and <code>−</code> to zoom, or <code>0</code> to reset.</p>
-      <p>Drag the panel divider or focus it and use the arrow keys. The panel button hides or restores the editor.</p>
-      <h2>Rendering limits</h2>
-      <p>This preview plots one equation. Functions and named variables are still in development. Close to discontinuities or repeated roots, the sampled curve may have gaps or extra marks.</p>
+      <h2>Enter a curve</h2>
+      <p>Type <code>sin(x)</code> for <code>y = sin(x)</code>, or write one equality like <code>x^2 + y^2 = 4</code>. Use <code>*</code> for multiplication. Powers group from the right and bind before a leading minus. Use parentheses for a negative base.</p>
+      <p>Angles use radians. Constants include <code>pi</code>, <code>tau</code> and <code>e</code>. Try <code>atan(y,x)</code>, <code>x^3</code>, <code>2^x</code> or <code>x &lt; 0 ? -x : sqrt(x)</code>.</p>
+      <h2>Functions</h2>
+      <p>Open Functions to insert a call or load a complete expression. A curve needs a scalar. Reduce vectors with <code>length</code> or <code>dot</code>, or select a component such as <code>.x</code>.</p>
+      <p>Matrix, bit, packing, texture and screen derivative operations use WebGL 2. The available sampler <code>tex0</code> is the background with its grid. This editor accepts expressions only. It does not run shader programs.</p>
+      <p>Real powers can be undefined, for instance a negative base raised to a noninteger exponent. Sampling near poles or repeated roots may show gaps or extra marks.</p>
+      <h2>Controls</h2>
+      <p>Drag to pan and scroll to zoom. With the graph focused, use arrows, +, − or 0 to reset. Drag the divider to resize the panel. Press Escape in the equation field to restore the last valid curve.</p>
     </form>
   </dialog>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
   <script src="../Simulator/Coordinate-Handler/CoordinateHandler.js"></script>
   <script src="../Simulator/formula-drawer/FormulaDrawer.js"></script>
+  <script src="../Simulator/equation/Builtins.js"></script>
   <script src="../Simulator/equation/Equation.js"></script>
+  <script src="grid.js"></script>
+  <script src="EquationDrawer.js"></script>
   <script src="renderer.js"></script>
   <script src="editor.js"></script>
 </body>

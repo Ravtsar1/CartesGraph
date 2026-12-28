@@ -13,10 +13,12 @@ function bundle(p5, license) {
     if (!license.includes("GNU LESSER GENERAL PUBLIC LICENSE") || !license.includes("Version 2.1")) {
         throw Error("Supply the p5.js LGPL 2.1 license.");
     }
-    const notices = read("../LICENSE") + "\n\np5.js 1.9.3, unmodified\n" +
+    const font = readFileSync(resolve(__dirname,"../Simulator/assets/Inconsolata.otf")).toString("base64");
+    const css = read("editor.css").replace("../Simulator/assets/Inconsolata.otf", "data:font/otf;base64,"+font);
+    const notices = read("../LICENSE") + "\n\nInconsolata\n" + read("../Simulator/assets/SIL Open Font License.txt") + "\n\np5.js 1.9.3, unmodified\n" +
         "https://github.com/processing/p5.js/tree/v1.9.3\n" + license;
     const html = read("index.html")
-        .replace('<link rel="stylesheet" href="editor.css">', () => "<style>" + read("editor.css") + "</style>")
+        .replace('<link rel="stylesheet" href="editor.css">', () => "<style>" + css + "</style>")
         .replace(/<script src="([^"]+)"><\/script>/g, (_, src) => {
             if (src === "https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js") {
                 return '<script src="data:text/javascript;base64,' + p5.toString("base64") + '"></script>';
