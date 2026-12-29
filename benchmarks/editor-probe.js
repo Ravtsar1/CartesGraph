@@ -373,6 +373,7 @@
         setControl("opacity",50,second);
         await settle();
         const gridStyled = pixels();
+        let changedChannels = 0, largest = 0, sample;
         for (let y=0;y<H;y++) {
             // Outside the diagonal and its glow every grid and circle pixel
             // must remain identical, even after a second layer was composited.
@@ -380,10 +381,16 @@
                 if (Math.abs(x+y+1-(W+H)/2)<36*d) continue;
                 const k=4*(y*W+x);
                 for (let c=0;c<3;c++) {
-                    if (gridStyled[k+c]!==withoutLine[k+c]) throw Error("style leaked outside line");
+                    const diff = Math.abs(gridStyled[k+c]-withoutLine[k+c]);
+                    if (diff) changedChannels++;
+                    if (diff > largest) {
+                        largest = diff;
+                        sample = [x,y,c,withoutLine[k+c],gridStyled[k+c]];
+                    }
                 }
             }
         }
+        check(!changedChannels,"unrelated pixels changed "+JSON.stringify({changedChannels,largest,sample}));
         await checkExport(pixels(surface,true));
         edit("y=",true,line);
         await settle();

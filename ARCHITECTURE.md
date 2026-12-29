@@ -75,7 +75,7 @@ The [editor](Editor/index.html) accepts one scalar expression (interpreted as y)
 
 [EquationDrawer](Editor/EquationDrawer.js) writes anti-aliased contour coverage to an R8 texture. It tests nearby values for a crossing or a possible quadratic contact. The gradient estimates distance only over the stroke footprint. If the tangent estimate fails, the renderer bisects the local sign-changing interval six times and checks the interpolated residual. This preserves steep branches while rejecting jumps that fail to approach zero. This is a local numerical test and can miss fine detail.
 
-[Bloom](Editor/Bloom.js) applies a normalized Gaussian to coverage alone. Its horizontal pass writes a second R8 texture. The vertical pass adds the halo outside the sharp yellow stroke and blends the result onto the existing grid. The default 2 px stroke and 9 px blur radius are in CSS pixels. Zero glow skips both convolutions. The renderer reuses buffers across edits, recreates them for new backing dimensions and restores p5's WebGL state. Only expressions that reference `tex0` need an extra copy of the background.
+[Bloom](Editor/Bloom.js) applies a normalized Gaussian to coverage alone. Its horizontal pass writes a second R8 texture. The vertical pass adds the halo outside the sharp stroke and blends the result onto the existing grid. The default 2 px stroke and 9 px blur radius are in CSS pixels. Zero glow skips both convolutions. The renderer reuses buffers across edits, recreates them for new backing dimensions and restores p5's WebGL state. Only expressions that reference `tex0` need an extra copy of the background.
 
 The edge numerals use a transparent Canvas 2D overlay. If p5 or WebGL 2 is unavailable, the software renderer tiles its grid and validates interpolated crossings before stroking the path with a Canvas shadow. The shadow is an approximation of the WebGL blur. The footer identifies the active renderer.
 
@@ -103,6 +103,8 @@ Each [EquationRow](Editor/EquationRow.js) owns a stable input, error display, vi
 [The editor](Editor/editor.js) tracks selection separately from visibility. It sends an ordered list of visible, prepared rows to the renderer for preview and PNG export. A preset changes the selected row and preserves the camera when several rows exist. Removing the last row creates a blank input.
 
 WebGL draws the grid once. If any visible equation samples `tex0`, the renderer copies the grid before the first curve. Each equation owns its program, while all curves reuse the same mask and blur textures sequentially. The software fallback starts a separate path for each visible equation. Both renderers share one camera and one label overlay.
+
+Each row supplies an RGB color and a 0–1 opacity. Style changes redraw without recompiling the expression. The WebGL pass multiplies both the premultiplied stroke and the additive glow by opacity, using stroke coverage times opacity for the source alpha. Canvas 2D draws translucent strokes and shadows onto one reusable transparent canvas and composites each row once. This keeps the shadow from making a half-transparent line too opaque. Rows at zero opacity skip rendering. The PNG exporter uses the same ordered draw and adds the label overlay.
 
 ### What changes when the user edits a graph
 

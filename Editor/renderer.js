@@ -122,10 +122,14 @@ const CartesRenderer = (() => {
                     scratch.setTransform(ctx.getTransform());
                     scratch.clearRect(0, 0, width, height);
                     strokeCurve(scratch, camera, prepared, style, width, height);
-                    ctx.save();
-                    ctx.globalAlpha = style.opacity;
+                    // Apply the alpha mask to this stroke only. The main
+                    // canvas always composites at full global alpha.
+                    scratch.save();
+                    scratch.globalCompositeOperation = "destination-in";
+                    scratch.globalAlpha = style.opacity;
+                    scratch.fillRect(0, 0, width, height);
+                    scratch.restore();
                     ctx.drawImage(scratch.canvas, 0, 0, width, height);
-                    ctx.restore();
                 }
             },
             dispose() { element.remove(); }
@@ -158,6 +162,7 @@ const CartesRenderer = (() => {
             }
             points.push([x + dx * fraction, y + dy * fraction]);
         }
+        ctx.save();
         ctx.beginPath();
         ctx.strokeStyle = "rgb(" + style.rgb.join(",") + ")";
         ctx.shadowColor = style.gain ? "rgba(" + style.rgb.join(",") + "," + style.gain + ")" : "transparent";
@@ -192,7 +197,7 @@ const CartesRenderer = (() => {
             }
         }
         ctx.stroke();
-        ctx.shadowBlur = 0;
+        ctx.restore();
     }
 
     async function mount(host) {

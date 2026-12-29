@@ -8,7 +8,9 @@ The project is useful for math visualization, simulation sketches, interactive e
 
 Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
 
-To plot two curves, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. The yellow label marks the row that receives a preset or function. **Line & glow** applies independently to each row. Both graphs share one viewport. **Save PNG** includes all visible curves and the current grid setting.
+To plot two curves, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. The yellow label marks the row that receives a preset or function. Both graphs share one viewport.
+
+Choose the color square beside an equation to tint its line and glow. Open **Line & glow** to set **Opacity** from 0% to 100%. Later rows draw over earlier rows. Try a green circle and a pink line at 50% to see them blend where they cross. **Reset style** restores the selected row to yellow at full opacity with the original width and glow. **Save PNG** includes the visible curves, their styles and the current grid setting.
 
 Try `y =` in the second row. Its line stays visible while the row explains the error. Edit the circle, then press Escape in the second row to restore the line's last valid equation. Removing the last row gives you a fresh empty input.
 
@@ -18,9 +20,9 @@ To check the original single-equation controls, reload the page first. Edits las
 2. Try `x^2 + = 4`. Check the highlighted equals sign and the preserved radius-3 curve. Escape restores the last good input.
 3. Drag the divider, collapse the panel and reopen it. Pan with the pointer, zoom with the wheel, then press 0 with the graph focused. The circle should stay round.
 4. Select **Exponential** (`y = 3^x`), turn off the grid and zoom out. The empty area on the right should stay charcoal even after the graph leaves the top edge.
-5. Open **Line & glow**. Set **Glow** to 0% to isolate the stroke. Raise it to see the halo, adjust its radius independently of line width, or use **Reset line & glow**. Save PNG includes these settings.
+5. Open **Line & glow**. Set **Glow** to 0% to isolate the stroke. Raise it to see the halo, adjust its radius independently of line width, or use **Reset style**. Save PNG includes these settings.
 
-The WebGL 2 editor uses the original CartesGraph grid shader on charcoal, a yellow curve, and Inconsolata labels. Open **Functions** to search the [catalog](Simulator/equation/Builtins.js), insert a function around a selection or click **Try** to plot its example.
+The WebGL 2 editor uses the original CartesGraph grid shader on charcoal, yellow curves by default and Inconsolata labels. Open **Functions** to search the [catalog](Simulator/equation/Builtins.js), insert a function around a selection or click **Try** to plot its example.
 
 | Type this | Result |
 | --- | --- |
