@@ -2,13 +2,15 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 28 December 2026
+## Current handoff · 29 December 2026
 
-The [editor](Editor/index.html) has a dark shader grid, one editable equation, syntax feedback, camera controls and PNG export. The [latest Chrome run](https://github.com/Ravtsar1/CartesGraph/actions/runs/52232814681) passed all 30 checks. It compiled the 126 catalog examples. That verifies the tested expressions can link, but it leaves the language and plotting work below open. See the [README](README.md#try-the-equation-editor) for the portable build.
+The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Each row keeps its own draft, last valid plot, visibility, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
+
+The [December 29 Chrome run](https://github.com/Ravtsar1/CartesGraph/actions/runs/52501982614) passed 32 checks, with one separate demo benchmark skipped. WebGL 2 at 1× and 2× and Canvas 2D passed the circle and line tests. Hiding or removing either row restored the other plot pixel for pixel. Invalid, stale and canceled edits stayed local. PNG pixels matched the two-layer preview with the grid off. The 126 catalog examples compiled and the four zoom checks for `y = 3^x` still passed. The [December 28 full run](https://github.com/Ravtsar1/CartesGraph/actions/runs/52249090626) also covered all five original examples.
 
 ### What is still missing
 
-- **Independent layers.** The editor currently manages one curve. On December 29 give each row its own draft, last valid program, visibility and cleanup. Editing one row must preserve its neighbors.
+- **Layer color and opacity.** The default stroke is still yellow. December 30 covers independent color and opacity, including overlap and PNG checks. December 31 is the v0.2 review.
 - **Discontinuous plots.** The [parser](Simulator/equation/Equation.js) already accepts conditionals and calls such as `floor` and `step`. The [contour shader](Editor/EquationDrawer.js) samples neighboring values. Jumps, poles and invalid regions can still produce false lines or missing pieces. Check the GPU and [software fallback](Editor/renderer.js) separately. A steep continuous line must survive the fix.
 - **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
@@ -49,11 +51,11 @@ Keep one primary outcome per session within the five-hour daily allowance. Sunda
 - [x] 2026-12-19 · Extract viewport bounds and test the helper directly
 - [x] 2026-12-20 · Record the [five-demo browser baseline](BROWSER-BASELINE.md) and fix portrait aspect and both shader sampling defects.
 - [x] 2026-12-21 through 2026-12-24 · Editor design, responsive layout, GPU canvas and live single-equation editing. Completed December 28.
-- [x] 2026-12-28 · Restore the example shader grid and expand the one-line language and catalog.
+- [x] 2026-12-28 · Restore the example shader grid, expand the one-line language and catalog, and separate contour detection from the Gaussian glow.
 
 ### v0.2 · Finish the editor
 
-- [ ] 2026-12-29 · **Multiple graph layers** — Give each equation row its own source, visibility, revision and rendering resources. Keep the existing single-line input and dark shader grid.
+- [x] 2026-12-29 · **Multiple graph layers** — Give each equation row its own source, visibility, revision and rendering resources. Keep the existing single-line input and dark shader grid.
   - Draw a circle and a line together. Toggle, edit and remove either without changing the other. An invalid or stale edit affects only its own row.
 - [ ] 2026-12-30 · **Layer color and opacity** — Bind color and opacity to each layer, keep yellow as the default and use the same settings in PNG export.
   - Style the line and circle differently. Check that changing one leaves the other and the grid intact in both preview and PNG.

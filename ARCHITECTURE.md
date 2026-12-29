@@ -96,7 +96,13 @@ The edge numerals use a transparent Canvas 2D overlay. If p5 or WebGL 2 is unava
 | `x^2 + = 4`, `2x = y`, `x = y = 1` | Show a localized error and retain the last valid plot. |
 | `1/x = 0` | The syntax is valid. The pole at zero is a rendering correctness case. Track false lines separately from parser errors. |
 
-Give each layer an edit revision. Parse and prepare a candidate without modifying the displayed program. Only the latest revision of a live layer may commit. On failure preserve the old image and the user's text. Release superseded programs. Test rapid valid, invalid and valid edits, including disposal during preparation.
+### Independent equation rows
+
+Each [EquationRow](Editor/EquationRow.js) owns a stable input, error display, visibility, stroke settings, debounce timer and [Layer](Simulator/equation/Equation.js). Edits invalidate the revision immediately. A successful replacement releases the previous program. A late result releases its own program. Parse and preparation errors keep the last valid plot on that row. Removing a row clears its timer and disposes its layer.
+
+[The editor](Editor/editor.js) tracks selection separately from visibility. It sends an ordered list of visible, prepared rows to the renderer for preview and PNG export. A preset changes the selected row and preserves the camera when several rows exist. Removing the last row creates a blank input.
+
+WebGL draws the grid once. If any visible equation samples `tex0`, the renderer copies the grid before the first curve. Each equation owns its program, while all curves reuse the same mask and blur textures sequentially. The software fallback starts a separate path for each visible equation. Both renderers share one camera and one label overlay.
 
 ### What changes when the user edits a graph
 
@@ -126,7 +132,7 @@ The [viewport tests](tests/viewport.test.js) exercise the helper directly withou
 
 Audited 17 December 2026 at [main · dd7e04c](https://github.com/Ravtsar1/CartesGraph/tree/dd7e04c097f149a82aca0dac8e0e4118d78b3f34). The [Orbital branch](https://github.com/Ravtsar1/CartesGraph/tree/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63) has the same three core classes and default grid shaders. Its Heun simulation uses the coordinate handler directly.
 
-CartesGraph is a set of browser scripts and five HTML demos. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The single-curve editor and its bounded parser run separately from these examples. The wider public API is still a design target.
+CartesGraph is a set of browser scripts and five HTML demos. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The multi-equation editor and its bounded parser run separately from these examples. The wider public API is still a design target.
 
 | Component | What it does | What it depends on |
 | --- | --- | --- |

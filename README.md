@@ -8,6 +8,12 @@ The project is useful for math visualization, simulation sketches, interactive e
 
 Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
 
+To plot two curves, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. The yellow label marks the row that receives a preset or function. **Line & glow** applies independently to each row. Both graphs share one viewport. **Save PNG** includes all visible curves and the current grid setting.
+
+Try `y =` in the second row. Its line stays visible while the row explains the error. Edit the circle, then press Escape in the second row to restore the line's last valid equation. Removing the last row gives you a fresh empty input.
+
+To check the original single-equation controls, reload the page first. Edits last for the current session.
+
 1. Change `x^2 + y^2 = 4` to `x^2 + y^2 = 9`. The radius grows from 2 to 3.
 2. Try `x^2 + = 4`. Check the highlighted equals sign and the preserved radius-3 curve. Escape restores the last good input.
 3. Drag the divider, collapse the panel and reopen it. Pan with the pointer, zoom with the wheel, then press 0 with the graph focused. The circle should stay round.
@@ -29,7 +35,7 @@ The editor also accepts pasted π, τ, ², ³, ×, ÷ and −, and translates ol
 
 Use radians, explicit multiplication and constants `pi`, `tau` or `e`. Use `log` or `ln` for the natural logarithm. Exponents associate right to left. Negative bases require integer exponents for real powers. Use `cbrt` for real cube roots. See the [grammar and limits](ARCHITECTURE.md#first-equation-parser).
 
-The editor accepts one scalar expression or equality at a time. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions, sliders and additional equation layers are outside this editor. The 2D fallback handles a subset. The contour check rejects many false crossings at poles and steps. Very dense curves, domain edges and repeated roots can still lose detail.
+Each row accepts one scalar expression or equality. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions and parameter sliders are outside this editor. The 2D fallback handles a subset. The contour check rejects many false crossings at poles and steps. Very dense curves, domain edges and repeated roots can still lose detail.
 
 For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js path/to/p5/license.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. The build embeds the renderer, grid shaders, Inconsolata, styles, scripts and notices.
 
@@ -64,6 +70,7 @@ CartesGraph/
 |   |-- index.html
 |   |-- editor.css
 |   |-- editor.js
+|   |-- EquationRow.js
 |   |-- grid.js
 |   |-- EquationDrawer.js
 |   |-- Bloom.js
