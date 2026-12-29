@@ -83,10 +83,11 @@ const CartesRenderer = (() => {
     function software(host) {
         const element = document.createElement("canvas");
         host.replaceChildren(element);
-        const ctx = element.getContext("2d");
-        // A translucent stroke and its shadow must fade as one layer. Reuse
-        // one transparent canvas for every such row, regardless of row count.
-        let scratch;
+        // Keep the software fallback on a consistent raster path. Switching
+        // between direct strokes and image draws can round antialiased edges
+        // differently when a translucent neighbor is toggled.
+        const ctx = element.getContext("2d", {alpha:false, willReadFrequently:true});
+        const scratch = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
         const size = {width: 1, height: 1};
         const camera = new CoordinateHandler(size);
         camera.setup(element);
@@ -98,6 +99,9 @@ const CartesRenderer = (() => {
                 element.height = h * density;
                 element.style.width = w + "px";
                 element.style.height = h + "px";
+                scratch.canvas.width = element.width;
+                scratch.canvas.height = element.height;
+                scratch.setTransform(density, 0, 0, density, 0, 0);
                 ctx.setTransform(density, 0, 0, density, 0, 0);
             },
             prepare(equation) {
@@ -109,28 +113,16 @@ const CartesRenderer = (() => {
                 ctx.fillStyle = "#2e2e2e";
                 ctx.fillRect(0, 0, width, height);
                 if (grid) softwareGrid(ctx, camera, width, height);
+                // Flatten the stroke and its shadow together, then apply the
+                // row opacity once. Reuse the same transparent bitmap for every row.
+                ctx.save();
                 for (const {prepared, style} of layers) {
-                    if (style.opacity === 1) {
-                        strokeCurve(ctx, camera, prepared, style, width, height);
-                        continue;
-                    }
-                    scratch ??= document.createElement("canvas").getContext("2d");
-                    if (scratch.canvas.width !== element.width || scratch.canvas.height !== element.height) {
-                        scratch.canvas.width = element.width;
-                        scratch.canvas.height = element.height;
-                    }
-                    scratch.setTransform(ctx.getTransform());
                     scratch.clearRect(0, 0, width, height);
                     strokeCurve(scratch, camera, prepared, style, width, height);
-                    // Apply the alpha mask to this stroke only. The main
-                    // canvas always composites at full global alpha.
-                    scratch.save();
-                    scratch.globalCompositeOperation = "destination-in";
-                    scratch.globalAlpha = style.opacity;
-                    scratch.fillRect(0, 0, width, height);
-                    scratch.restore();
+                    ctx.globalAlpha = style.opacity;
                     ctx.drawImage(scratch.canvas, 0, 0, width, height);
                 }
+                ctx.restore();
             },
             dispose() { element.remove(); }
         };
