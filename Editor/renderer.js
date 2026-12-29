@@ -84,6 +84,9 @@ const CartesRenderer = (() => {
         const element = document.createElement("canvas");
         host.replaceChildren(element);
         const ctx = element.getContext("2d");
+        // A translucent stroke and its shadow must fade as one layer. Reuse
+        // one transparent canvas for every such row, regardless of row count.
+        let scratch;
         const size = {width: 1, height: 1};
         const camera = new CoordinateHandler(size);
         camera.setup(element);
@@ -107,7 +110,22 @@ const CartesRenderer = (() => {
                 ctx.fillRect(0, 0, width, height);
                 if (grid) softwareGrid(ctx, camera, width, height);
                 for (const {prepared, style} of layers) {
-                    strokeCurve(ctx, camera, prepared, style, width, height);
+                    if (style.opacity === 1) {
+                        strokeCurve(ctx, camera, prepared, style, width, height);
+                        continue;
+                    }
+                    scratch ??= document.createElement("canvas").getContext("2d");
+                    if (scratch.canvas.width !== element.width || scratch.canvas.height !== element.height) {
+                        scratch.canvas.width = element.width;
+                        scratch.canvas.height = element.height;
+                    }
+                    scratch.setTransform(ctx.getTransform());
+                    scratch.clearRect(0, 0, width, height);
+                    strokeCurve(scratch, camera, prepared, style, width, height);
+                    ctx.save();
+                    ctx.globalAlpha = style.opacity;
+                    ctx.drawImage(scratch.canvas, 0, 0, width, height);
+                    ctx.restore();
                 }
             },
             dispose() { element.remove(); }
@@ -141,8 +159,8 @@ const CartesRenderer = (() => {
             points.push([x + dx * fraction, y + dy * fraction]);
         }
         ctx.beginPath();
-        ctx.strokeStyle = "#ffe633";
-        ctx.shadowColor = style.gain ? "rgba(255,230,51," + style.gain + ")" : "transparent";
+        ctx.strokeStyle = "rgb(" + style.rgb.join(",") + ")";
+        ctx.shadowColor = style.gain ? "rgba(" + style.rgb.join(",") + "," + style.gain + ")" : "transparent";
         ctx.shadowBlur = style.gain ? style.radius * (ctx.canvas.width / width) * 2 / 3 : 0;
         ctx.lineWidth = style.width;
         ctx.lineCap = "round";

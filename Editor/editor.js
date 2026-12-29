@@ -79,7 +79,7 @@
     function paint() {
         frame = 0;
         if (!width || !height || disposed || contextLost) return;
-        const layers = rows.filter(row => row.visible && row.layer.current)
+        const layers = rows.filter(row => row.visible && row.style.opacity > 0 && row.layer.current)
             .map(row => ({prepared: row.layer.current.prepared, style: row.style}));
         renderer.paint(layers, grid);
         CartesRenderer.decorate(axes, camera, density, grid);
@@ -128,7 +128,7 @@
         if (rows.some(row => row.error)) status("Check equation", "error");
         else if (rows.some(row => row.pending)) status("Editing", "pending");
         else if (!ready) status("Enter equation", "pending");
-        else status(rows.some(row => row.visible && row.layer.current) ? "Live" : "Hidden", "ok");
+        else status(rows.some(row => row.visible && row.style.opacity > 0 && row.layer.current) ? "Live" : "Hidden", "ok");
         for (const button of examples) {
             button.setAttribute("aria-pressed", String(active?.input.value === button.dataset.expression));
         }

@@ -46,13 +46,18 @@ class EquationRow {
         };
         this.revert.onclick = () => this.restore();
 
+        this.color = find("color");
+        this.color.setAttribute("aria-label", "Color for equation " + id);
+        this.opacity = find("opacity");
+        this.opacityHint = find("opacityHint");
         this.lineWidth = find("lineWidth");
         this.glow = find("glow");
         this.radius = find("radius");
-        const controls = [this.lineWidth, this.glow, this.radius];
+        this.sliders = [this.opacity, this.lineWidth, this.glow, this.radius];
+        const controls = [this.color, ...this.sliders];
         for (const control of controls) {
             control.id = control.className + "-" + id;
-            control.nextElementSibling.setAttribute("for", control.id);
+            if (control.type === "range") control.nextElementSibling.setAttribute("for", control.id);
             control.oninput = () => {
                 this.updateStroke();
                 this.changed(true);
@@ -70,13 +75,19 @@ class EquationRow {
     }
 
     updateStroke() {
-        for (const control of [this.lineWidth, this.glow, this.radius]) {
-            const text = control.value + (control === this.glow ? "%" : " px");
+        for (const control of this.sliders) {
+            const text = control.value + (control === this.glow || control === this.opacity ? "%" : " px");
             control.nextElementSibling.value = text;
             control.setAttribute("aria-valuetext", text);
         }
         this.radius.disabled = this.glow.valueAsNumber === 0;
+        const color = this.color.value;
+        this.root.style.setProperty("--curve", color);
+        this.color.title = "Change color (" + color.toUpperCase() + ")";
+        this.opacityHint.textContent = this.opacity.valueAsNumber === 100 ? "" : this.opacity.value + "% opacity";
         this.style = {
+            rgb: [1,3,5].map(i => parseInt(color.slice(i,i+2),16)),
+            opacity: this.opacity.valueAsNumber / 100,
             width: this.lineWidth.valueAsNumber,
             gain: this.glow.valueAsNumber / 100,
             radius: this.radius.valueAsNumber

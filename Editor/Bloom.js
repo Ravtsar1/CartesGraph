@@ -21,6 +21,7 @@ const CartesBloom = (() => {
         uniform highp sampler2D source, sharp;
         uniform bool composite;
         uniform float center, gain;
+        uniform vec4 ink;
         uniform vec2 taps[${maxRadius / 2}];
         uniform int count;
         out vec4 pixel;
@@ -44,8 +45,8 @@ const CartesBloom = (() => {
             float mask = texture(sharp,uv).r;
             float halo = gain > 0.0 ? gain * blur(uv,vec2(0.0,delta.y)) : 0.0;
             // Premultiplied stroke plus additive light outside the stroke.
-            vec3 yellow = vec3(1.0,0.9,0.2);
-            pixel = vec4(yellow * (mask + (1.0-mask) * halo), mask);
+            // Scale the entire premultiplied contribution once, including glow.
+            pixel = ink.a * vec4(ink.rgb * (mask + (1.0-mask) * halo), mask);
         }`;
 
     function create(gl, program) {
@@ -145,6 +146,8 @@ const CartesBloom = (() => {
                 gl.uniform1i(loc("sharp"),0);
                 gl.uniform1i(loc("source"),0);
                 gl.uniform1f(loc("gain"),style.gain);
+                const [r,g,b] = style.rgb;
+                gl.uniform4f(loc("ink"),r/255,g/255,b/255,style.opacity);
                 if (style.gain > 0) {
                     const radius = style.radius * density;
                     if (radius !== lastRadius) {

@@ -28,6 +28,11 @@ aside {min-width:0;display:flex;flex-direction:column;background:#202020;overflo
 #layers {flex:none;max-height:60%;overflow:auto;scrollbar-width:thin}
 .layer {padding:6px 14px 11px;background:#202020;border-bottom:1px solid #111}
 .layer.active {background:#272727}
+.layer .color {appearance:none;width:32px;height:32px;flex:none;margin:0 2px 0 -6px;padding:6px;background:none;border:0;cursor:pointer}
+.layer .color::-webkit-color-swatch-wrapper {padding:0}
+.layer .color::-webkit-color-swatch {border:1px solid #ffffff66;border-radius:3px}
+.layer .color::-moz-color-swatch {border:1px solid #ffffff66;border-radius:3px}
+.layer .color:hover {background:#393939}
 .layerTitle {flex:1;line-height:32px;cursor:text}
 .active .layerTitle {color:var(--yellow)}
 .layer .remove {padding:7px;color:var(--muted);margin-right:-5px}
@@ -44,13 +49,15 @@ label {font-size:13px;color:#d3d3d6}
 .highlight {position:absolute;inset:0;background:#181818;pointer-events:none;color:transparent}
 .highlight mark {background:#762f20;color:transparent;border-bottom:2px solid var(--red)}
 .equation {position:relative;background:transparent;caret-color:var(--yellow)}
-.layer.active .equation {border-left-color:var(--yellow)}
-.equation:focus {outline:none;border-color:#a79b54;border-left-color:var(--yellow)}
+.layer.active .equation {border-left-color:var(--curve)}
+.equation:focus {outline:none;border-color:#a79b54;border-left-color:var(--curve)}
 .layer.bad .equation {border-color:var(--red)}
 .feedback:not(:empty) {margin-top:10px;color:var(--muted);font-size:13px}
 .layer.bad .feedback,#status[data-state=error] {color:var(--red)}
 .stroke {margin-top:9px;color:var(--muted);font-size:13px}
 .stroke summary {cursor:pointer}
+.opacityHint {float:right;font-variant-numeric:tabular-nums}
+.stroke[open] .opacityHint {display:none}
 .stroke summary:hover,.stroke[open] summary {color:var(--text)}
 .stroke label {display:grid;grid-template-columns:70px minmax(0,1fr) 57px;gap:8px;align-items:center;margin-top:8px}
 .stroke input {width:100%;margin:0;accent-color:var(--yellow)}

@@ -120,12 +120,13 @@
         check(Math.abs(circle("reset")[2] - resized[2]) < 3, "reset");
         // Sample the actual display, including compositing. Check both the ink and
         // faint light below the yellow threshold used by bounds().
-        function pixels(source = surface) {
+        function pixels(source = surface, labels = false) {
             const c = document.createElement("canvas");
             c.width = surface.width;
             c.height = surface.height;
             const ctx = c.getContext("2d");
             ctx.drawImage(source,0,0);
+            if (labels) ctx.drawImage(id("axes"),0,0);
             return ctx.getImageData(0,0,c.width,c.height).data;
         }
         const W = surface.width, H = surface.height, unit = Math.min(W,H)/8;
@@ -136,7 +137,7 @@
                     red = Math.max(red,data[4*(j*W+i)]);
             return red;
         }
-        function slider(name,value,row = first) {
+        function setControl(name,value,row = first) {
             field(name,row).value = value;
             field(name,row).dispatchEvent(new Event("input"));
         }
@@ -155,16 +156,16 @@
         const lit = pixels();
         const halo = peak(lit,W/2,y1+4*d,0);
         check(peak(lit,W/2,y1)>180 && halo>48 && halo<145,"stroke or halo missing: "+halo);
-        slider("glow",0);
+        setControl("glow",0);
         await settle();
         const sharp = pixels();
         check(peak(sharp,W/2,y1)>180 && peak(sharp,W/2,y1+4*d,0)<=47,"glow off");
         check(field("radius").disabled,"inactive radius");
-        slider("lineWidth",4);
+        setControl("lineWidth",4);
         await settle();
         check(bounds()[1] > 3,"line width control");
-        slider("glow",100);
-        slider("radius",18);
+        setControl("glow",100);
+        setControl("radius",18);
         await settle();
         check(peak(pixels(),W/2,y1+7*d,0)>48,"radius control");
         field("resetStroke").click();
@@ -286,7 +287,7 @@
         await settle();
         const raced = pixels();
         check(at(raced,0,-1)>145 && at(raced,0,1)<=47 && at(raced,0,2)>145,"independent revisions");
-        slider("glow",0,second);
+        setControl("glow",0,second);
         await settle();
         const styles = pixels();
         check(peak(styles,W/2,H/2+unit+4*d,0)<=47 && peak(styles,W/2,H/2-2*unit+4*d,0)>48,"glow leaked");
@@ -311,24 +312,91 @@
         edit("y=x",true,line);
         await settle();
         check(same(pixels(),both),"editing one row changed another");
-        // Intercept only the test page's export link and decode the generated PNG.
-        const click = HTMLAnchorElement.prototype.click;
-        try {
-            const exported = new Promise((resolve, reject) => {
-                HTMLAnchorElement.prototype.click = function () {
-                    fetch(this.href).then(r => r.blob()).then(blob => createImageBitmap(blob)).then(resolve, reject);
-                };
-                setTimeout(() => reject(Error("PNG export timeout")), 5000);
-            });
-            id("download").click();
-            const png = await exported;
-            check(png.width === surface.width && png.height === surface.height, "export dimensions");
-            check(same(pixels(png),both),"export did not match both visible curves");
-            report.png = [png.width, png.height];
-            png.close();
-        } finally {
-            HTMLAnchorElement.prototype.click = click;
+        // Intercept the export link only in this probe. Include the axis overlay
+        // when comparing a PNG of a styled scene to its live preview.
+        async function checkExport(expected) {
+            const click = HTMLAnchorElement.prototype.click;
+            try {
+                const exported = new Promise((resolve, reject) => {
+                    HTMLAnchorElement.prototype.click = function () {
+                        fetch(this.href).then(r => r.blob()).then(blob => createImageBitmap(blob)).then(resolve, reject);
+                    };
+                    setTimeout(() => reject(Error("PNG export timeout")), 5000);
+                });
+                id("download").click();
+                const png = await exported;
+                check(png.width === surface.width && png.height === surface.height, "export dimensions");
+                check(same(pixels(png),expected),"export did not match the styled preview");
+                report.png = [png.width, png.height];
+                png.close();
+            } finally {
+                HTMLAnchorElement.prototype.click = click;
+            }
         }
+        await checkExport(both);
+        function rgb(image,x,y) {
+            const offset = 4*(Math.floor(H/2-y*unit)*W+Math.floor(W/2+x*unit));
+            return Array.from(image.subarray(offset,offset+3));
+        }
+        function closeColor(actual,expected,message) {
+            check(actual.every((v,i)=>Math.abs(v-expected[i])<=2),message+" ("+actual+")");
+        }
+        check(field("color").value==="#ffe633" && field("opacity",second).value==="100","style defaults");
+        setControl("color","#14dca0");
+        setControl("lineWidth",4);
+        setControl("color","#f03c64",second);
+        setControl("lineWidth",4,second);
+        await settle();
+        const opaque = pixels();
+        const circleColor = [20,220,160], lineColor = [240,60,100];
+        closeColor(rgb(opaque,0,2),circleColor,"circle color");
+        closeColor(rgb(opaque,3,3),lineColor,"line color");
+        const haloRGB = rgb(opaque,0,7*d/unit);
+        check(haloRGB[0]>haloRGB[1]+4,"glow did not follow line color");
+        setControl("opacity",50,second);
+        await settle();
+        const half = pixels();
+        closeColor(rgb(half,0,2),circleColor,"neighbor changed");
+        closeColor(rgb(half,3,3),lineColor.map(v=>(v+46)/2),"line opacity");
+        const overlap = rgb(half,Math.SQRT2,Math.SQRT2);
+        closeColor(overlap,lineColor.map((v,i)=>(v+circleColor[i])/2),"overlap order");
+        closeColor(rgb(half,0,7*d/unit),haloRGB.map(v=>(v+46)/2),"halo opacity");
+        check(field("opacity",second).getAttribute("aria-valuetext")==="50%","opacity readout");
+        id("grid").click();
+        setControl("opacity",0,second);
+        await settle();
+        const withoutLine = pixels();
+        field("visible",second).click();
+        await settle();
+        check(same(pixels(),withoutLine),"zero opacity still contributed light");
+        field("visible",second).click();
+        setControl("opacity",50,second);
+        await settle();
+        const gridStyled = pixels();
+        for (let y=0;y<H;y++) {
+            // Outside the diagonal and its glow every grid and circle pixel
+            // must remain identical, even after a second layer was composited.
+            for (let x=0;x<W;x++) {
+                if (Math.abs(x+y+1-(W+H)/2)<36*d) continue;
+                const k=4*(y*W+x);
+                for (let c=0;c<3;c++) {
+                    if (gridStyled[k+c]!==withoutLine[k+c]) throw Error("style leaked outside line");
+                }
+            }
+        }
+        await checkExport(pixels(surface,true));
+        edit("y=",true,line);
+        await settle();
+        check(same(pixels(),gridStyled),"invalid edit lost styles");
+        field("revert",second).click();
+        field("resetStroke",second).click();
+        check(field("color").value==="#14dca0" && field("color",second).value==="#ffe633" &&
+            field("opacity",second).value==="100","row-local style reset");
+        field("resetStroke").click();
+        id("grid").click();
+        await settle();
+        check(same(pixels(),both),"reset did not restore original rendering");
+        report.styles = {overlap,haloRGB,png:true};
         edit("y=5",false,line);
         field("remove",second).click();
         await new Promise(resolve => setTimeout(resolve,200));
