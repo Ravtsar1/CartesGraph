@@ -4,13 +4,13 @@ Build a GPU-accelerated editor for implicit relations, interactive controls and 
 
 ## Current handoff · 29 December 2026
 
-The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Each row keeps its own draft, last valid plot, visibility, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
+The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
 
-The [December 29 Chrome run](https://github.com/Ravtsar1/CartesGraph/actions/runs/52501982614) passed 32 checks, with one separate demo benchmark skipped. WebGL 2 at 1× and 2× and Canvas 2D passed the circle and line tests. Hiding or removing either row restored the other plot pixel for pixel. Invalid, stale and canceled edits stayed local. PNG pixels matched the two-layer preview with the grid off. The 126 catalog examples compiled and the four zoom checks for `y = 3^x` still passed. The [December 28 full run](https://github.com/Ravtsar1/CartesGraph/actions/runs/52249090626) also covered all five original examples.
+The [December 29 styling checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52552564954) passed 32 tests. WebGL at 1× and 2× and Canvas 2D preserved the grid and the other curve outside the changed line. The tests checked color at a 50% overlap, transparent glow at 0%, per-row reset and PNG pixels against the live preview with and without the grid. The 126 catalog examples compiled and the four zoom checks for `y = 3^x` passed. The separate demo benchmark ran in the [earlier full suite](https://github.com/Ravtsar1/CartesGraph/actions/runs/52502268324).
 
 ### What is still missing
 
-- **Layer color and opacity.** The default stroke is still yellow. December 30 covers independent color and opacity, including overlap and PNG checks. December 31 is the v0.2 review.
+- **v0.2 review.** December 31 covers the visual review, original examples and any blocking issue.
 - **Discontinuous plots.** The [parser](Simulator/equation/Equation.js) already accepts conditionals and calls such as `floor` and `step`. The [contour shader](Editor/EquationDrawer.js) samples neighboring values. Jumps, poles and invalid regions can still produce false lines or missing pieces. Check the GPU and [software fallback](Editor/renderer.js) separately. A steep continuous line must survive the fix.
 - **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
@@ -57,7 +57,7 @@ Keep one primary outcome per session within the five-hour daily allowance. Sunda
 
 - [x] 2026-12-29 · **Multiple graph layers** — Give each equation row its own source, visibility, revision and rendering resources. Keep the existing single-line input and dark shader grid.
   - Draw a circle and a line together. Toggle, edit and remove either without changing the other. An invalid or stale edit affects only its own row.
-- [ ] 2026-12-30 · **Layer color and opacity** — Bind color and opacity to each layer, keep yellow as the default and use the same settings in PNG export.
+- [x] 2026-12-30 · **Layer color and opacity** (completed December 29) — Bind color and opacity to each layer, keep yellow as the default and use the same settings in PNG export.
   - Style the line and circle differently. Check that changing one leaves the other and the grid intact in both preview and PNG.
 - [ ] 2026-12-31 · **v0.2 checkpoint and buffer** — Retest edits, visibility, styling, overlays, resize, cleanup and the five original examples. Use remaining time for one blocking issue.
   - Run the automated suite and one visual review. Log outstanding defects and decide whether independent layers are ready. Carry unresolved work to the buffer.
