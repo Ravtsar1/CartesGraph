@@ -1,7 +1,7 @@
 // One stable DOM row owns one revision stream and one last valid plot.
 // Selecting another row never transfers its draft, timer or renderer resources.
 class EquationRow {
-    constructor(id, {renderer, select, remove, changed}) {
+    constructor(id, {renderer, select, remove, shift, changed}) {
         this.layer = new CartesEquation.Layer();
         this.renderer = renderer;
         this.changed = changed;
@@ -11,28 +11,57 @@ class EquationRow {
 
         this.root = document.getElementById("equationRow").content.firstElementChild.cloneNode(true);
         const find = name => this.root.querySelector("." + name);
-        const title = find("layerTitle");
+        this.defaultName = "Equation " + id;
+        this.title = find("layerTitle");
+        this.rename = find("rename");
+        this.nameField = find("layerName");
+        this.up = find("moveUp");
+        this.down = find("moveDown");
+        this.remove = find("remove");
+        this.color = find("color");
         this.input = find("equation");
         this.feedback = find("feedback");
         this.highlight = find("highlight");
         this.revert = find("revert");
         this.eye = find("visible");
-        title.id = "title-" + id;
-        title.textContent = "Equation " + id;
-        this.root.setAttribute("aria-labelledby", title.id);
         this.input.id = "equation-" + id;
-        title.htmlFor = this.input.id;
         this.feedback.id = "feedback-" + id;
         this.input.setAttribute("aria-describedby", this.feedback.id);
-        this.eye.setAttribute("aria-label", "Show equation " + id);
-        find("remove").setAttribute("aria-label", "Remove equation " + id);
+        this.setName(this.defaultName);
 
+        this.rename.onclick = () => {
+            this.nameField.value = this.name;
+            this.rename.hidden = true;
+            this.nameField.hidden = false;
+            this.nameField.focus();
+            this.nameField.select();
+        };
+        this.nameField.onblur = () => {
+            this.setName(this.nameField.value);
+            this.nameField.hidden = true;
+            this.rename.hidden = false;
+        };
+        this.nameField.onkeydown = e => {
+            if (e.isComposing || (e.key !== "Enter" && e.key !== "Escape")) return;
+            e.preventDefault();
+            if (e.key === "Escape") this.nameField.value = this.name;
+            this.nameField.blur();
+            this.rename.focus();
+        };
+        this.up.onclick = () => shift(this,-1);
+        this.down.onclick = () => shift(this,1);
+        this.root.onkeydown = e => {
+            if (!e.altKey || e.isComposing || e.ctrlKey || e.metaKey) return;
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            e.preventDefault();
+            shift(this, e.key === "ArrowUp" ? -1 : 1);
+        };
         const activate = event => {
             if (!event.target.closest(".remove")) select(this);
         };
         this.root.addEventListener("focusin", activate);
         this.root.addEventListener("click", activate);
-        find("remove").onclick = () => remove(this);
+        this.remove.onclick = () => remove(this);
         this.eye.onclick = () => {
             this.setVisible(!this.visible);
             this.changed(true);
@@ -46,8 +75,6 @@ class EquationRow {
         };
         this.revert.onclick = () => this.restore();
 
-        this.color = find("color");
-        this.color.setAttribute("aria-label", "Color for equation " + id);
         this.opacity = find("opacity");
         this.opacityHint = find("opacityHint");
         this.lineWidth = find("lineWidth");
@@ -72,6 +99,22 @@ class EquationRow {
             if (e.target.open) e.target.scrollIntoView({block:"nearest"});
         };
         this.updateStroke();
+    }
+
+    // A display name is never used as a program identifier or a DOM id.
+    setName(text) {
+        this.name = text.trim() || this.defaultName;
+        this.title.textContent = this.name;
+        this.root.setAttribute("aria-label", this.name);
+        this.input.setAttribute("aria-label", "Formula for " + this.name);
+        this.rename.setAttribute("aria-label", "Rename " + this.name);
+        this.rename.title = "Rename " + this.name;
+        this.nameField.setAttribute("aria-label", "Name for " + this.name);
+        this.up.setAttribute("aria-label", "Move " + this.name + " up, send backward");
+        this.down.setAttribute("aria-label", "Move " + this.name + " down, bring forward");
+        this.eye.setAttribute("aria-label", "Show " + this.name);
+        this.color.setAttribute("aria-label", "Color for " + this.name);
+        this.remove.setAttribute("aria-label", "Remove " + this.name);
     }
 
     updateStroke() {

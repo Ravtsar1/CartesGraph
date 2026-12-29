@@ -28,13 +28,23 @@
   <main id="workspace">
     <aside id="sidebar" aria-label="Equation editor">
       <div id="layers" aria-label="Equations" role="group"></div>
+      <span id="orderNotice" class="srOnly" role="status"></span>
       <button id="addEquation" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add equation</button>
       <template id="equationRow">
         <section class="layer">
           <div class="row">
+            <span class="grip" title="Drag to reorder" aria-hidden="true">
+              <svg viewBox="0 0 16 20"><path d="M5 5h.1M11 5h.1M5 10h.1M11 10h.1M5 15h.1M11 15h.1"/></svg>
+            </span>
             <input type="color" class="color" value="#ffe633">
-            <label class="layerTitle"></label>
+            <button class="rename" title="Rename equation">
+              <span class="layerTitle"></span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l4-1L17 6l-3-3L4 13zM12 5l3 3"/></svg>
+            </button>
+            <input class="layerName" type="text" autocomplete="off" spellcheck="false" hidden>
             <div class="row">
+              <button class="moveUp" title="Move up, send backward (Alt + ↑)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg></button>
+              <button class="moveDown" title="Move down, bring forward (Alt + ↓)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
               <button class="visible" aria-pressed="true" title="Hide curve"><svg aria-hidden="true"><use href="#eyeIcon"/><path class="slash" d="M3 3l18 18"/></svg></button>
               <button class="remove" title="Remove equation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
             </div>
@@ -104,7 +114,8 @@
       <h2>Graph several equations</h2>
       <p>Choose <strong>Add equation</strong> and type <code>y = x</code> to draw a line over the circle. Select a row to send examples and functions to it. The active row has a yellow label.</p>
       <p>Click the color square beside an equation to change its line and glow. Open <strong>Line &amp; glow</strong> to adjust opacity, width and glow. <strong>Reset style</strong> restores yellow at full opacity on that row.</p>
-      <p>Later rows draw over earlier ones. The eye hides one curve and × removes its row. Save PNG includes the visible curves with their current colors and opacity.</p>
+      <p>Click an equation name to rename it. Press Enter to save, or Escape to cancel. Clearing the name restores its original number.</p>
+      <p>Equations draw from top to bottom. The bottom row draws last, in front. New equations appear at the bottom. Drag the dotted handle, click the arrows or use Alt + ↑ or ↓ within a row to move it. The eye hides a curve and × removes it. Save PNG uses the same order as the preview.</p>
       <h2>Enter a curve</h2>
       <p>Type <code>sin(x)</code> for <code>y = sin(x)</code>, or write one equality like <code>x^2 + y^2 = 4</code>. Use <code>*</code> for multiplication. Powers group from the right and bind before a leading minus. Use parentheses for a negative base.</p>
       <p>Angles use radians. Pasted π, τ, ², ³, ×, ÷ and − work too. Constants include <code>pi</code>, <code>tau</code> and <code>e</code>. Try <code>atan(y,x)</code>, <code>x^3</code>, <code>2^x</code> or <code>x &lt; 0 ? -x : sqrt(x)</code>.</p>

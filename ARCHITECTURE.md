@@ -98,9 +98,9 @@ The edge numerals use a transparent Canvas 2D overlay. If p5 or WebGL 2 is unava
 
 ### Independent equation rows
 
-Each [EquationRow](Editor/EquationRow.js) owns a stable input, error display, visibility, stroke settings, debounce timer and [Layer](Simulator/equation/Equation.js). Edits invalidate the revision immediately. A successful replacement releases the previous program. A late result releases its own program. Parse and preparation errors keep the last valid plot on that row. Removing a row clears its timer and disposes its layer.
+Each [EquationRow](Editor/EquationRow.js) owns a display name, a stable input, error display, visibility, stroke settings, debounce timer and [Layer](Simulator/equation/Equation.js). Edits invalidate the revision immediately. A successful replacement releases the previous program. A late result releases its own program. Parse and preparation errors keep the last valid plot on that row. Removing a row clears its timer and disposes its layer.
 
-[The editor](Editor/editor.js) tracks selection separately from visibility. It sends an ordered list of visible, prepared rows to the renderer for preview and PNG export. A preset changes the selected row and preserves the camera when several rows exist. Removing the last row creates a blank input.
+[The editor](Editor/editor.js) tracks selection separately from visibility. It sends visible, prepared rows in sidebar order to both the preview and PNG export. The bottom row draws last, over the others. Reordering moves the existing row and its DOM node together, so the draft, validation state, pending edit and shader stay with that equation. Display names never become DOM IDs or parser identifiers. A preset changes the selected row and preserves the camera when several rows exist. Removing the last row creates a blank input.
 
 WebGL draws the grid once. If any visible equation samples `tex0`, the renderer copies the grid before the first curve. Each equation owns its program, while all curves reuse the same mask and blur textures sequentially. The software fallback starts a separate path for each visible equation. Both renderers share one camera and one label overlay.
 

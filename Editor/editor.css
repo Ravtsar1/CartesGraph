@@ -33,7 +33,22 @@ aside {min-width:0;display:flex;flex-direction:column;background:#202020;overflo
 .layer .color::-webkit-color-swatch {border:1px solid #ffffff66;border-radius:3px}
 .layer .color::-moz-color-swatch {border:1px solid #ffffff66;border-radius:3px}
 .layer .color:hover {background:#393939}
-.layerTitle {flex:1;line-height:32px;cursor:text}
+.srOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rename,.layerName {min-width:0;flex:1;height:32px;font-size:13px;margin-right:4px}
+.rename {justify-content:flex-start;padding:0 2px;gap:5px;text-align:left;color:#d3d3d6}
+.layerTitle {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.rename svg {width:14px;height:14px;color:#aaaab0}
+.rename:hover svg {color:white}
+.layerName {background:#181818;border:1px solid #a79b54;padding:1px 5px;outline:none}
+.moveUp,.moveDown {padding:7px 4px;color:#ccc}
+.moveUp:disabled,.moveDown:disabled {cursor:default;background:none;opacity:.25}
+.grip {display:flex;align-items:center;justify-content:center;width:24px;height:32px;flex:none;margin:0 5px 0 -9px;color:var(--muted);cursor:grab;touch-action:none;user-select:none}
+.grip svg {stroke-width:2.7}
+.grip:hover {color:white}
+.layer:only-child :is(.grip,.moveUp,.moveDown) {display:none}
+.layer.dragging .grip {color:var(--yellow);cursor:grabbing}
+.layer[data-drop=before] {box-shadow:inset 0 2px var(--yellow)}
+.layer[data-drop=after] {box-shadow:inset 0 -2px var(--yellow)}
 .active .layerTitle {color:var(--yellow)}
 .layer .remove {padding:7px;color:var(--muted);margin-right:-5px}
 .layer .remove:hover {color:var(--red)}
@@ -116,6 +131,8 @@ dialog code {font:16px Inconsolata,Consolas,monospace;color:#fff398}
   #layers {max-height:none;overflow:visible}
   #addEquation {padding:7px 11px}
   .layer {padding:4px 12px 9px}
+  .moveUp,.moveDown {padding-inline:6px}
+  .layerName {font-size:16px}
   .inputWrap {margin-top:1px}
   .equation,.highlight {padding:6px 9px;font-size:18px}
   #examples,#functions {flex:none;max-height:50vh;min-height:80px}

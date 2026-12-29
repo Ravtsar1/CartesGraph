@@ -264,6 +264,26 @@
         await settle();
         const both = pixels();
         check(at(both,0,2)>145 && at(both,3,3)>145,"circle and line together");
+        check(rows.firstElementChild === first && field("moveUp").disabled &&
+            field("moveDown",second).disabled,"new equations must append in front");
+        function rename(row, name, key="Enter") {
+            field("rename",row).click();
+            const editor = field("layerName",row);
+            check(document.activeElement===editor,"name editor focus");
+            editor.value = name;
+            if (key) editor.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));
+            else editor.blur();
+        }
+        rename(first,"  Orbit  ");
+        rename(first,"discard","Escape");
+        rename(second,"   ");
+        check(field("layerTitle",second).textContent==="Equation 2","restore default name");
+        rename(second,"Ray <b>α</b>",null);
+        check(field("layerTitle").textContent==="Orbit" && field("layerTitle",second).textContent==="Ray <b>α</b>" &&
+            !field("layerTitle",second).children.length && line.getAttribute("aria-label").includes("Ray"),"rename or cancel");
+        rename(second,"Ray");
+        await settle();
+        check(same(pixels(),both) && line.value==="y=x" && input.value==="x^2+y^2=4","rename changed a curve");
         field("visible",second).click();
         await settle();
         check(same(pixels(),circleAlone),"hiding second row changed the circle");
@@ -362,6 +382,22 @@
         closeColor(overlap,lineColor.map((v,i)=>(v+circleColor[i])/2),"overlap order");
         closeColor(rgb(half,0,7*d/unit),haloRGB.map(v=>(v+46)/2),"halo opacity");
         check(field("opacity",second).getAttribute("aria-valuetext")==="50%","opacity readout");
+        // The very same line goes behind an opaque circle when moved UP.
+        // Moving DOWN restores the translucent blend, including in PNGs.
+        field("moveUp",second).click();
+        await settle();
+        const behind = pixels();
+        const backRGB = rgb(behind,Math.SQRT2,Math.SQRT2);
+        closeColor(backRGB,circleColor,"bottom circle must cover the line");
+        check(rows.firstElementChild===second && field("moveUp",second).disabled &&
+            field("moveDown").disabled && field("layerTitle",second).textContent==="Ray","move up");
+        await checkExport(behind);
+        line.focus();
+        line.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",altKey:true,bubbles:true}));
+        await settle();
+        check(rows.lastElementChild===second && document.activeElement===line && same(pixels(),half),"Alt+Down did not bring the line forward");
+        await checkExport(half);
+        report.order={bottomCircle:backRGB,bottomLine:overlap};
         id("grid").click();
         setControl("opacity",0,second);
         await settle();
@@ -395,6 +431,31 @@
         edit("y=",true,line);
         await settle();
         check(same(pixels(),gridStyled),"invalid edit lost styles");
+        function dragRow(row,target,after,cancel=false) {
+            const grip=field("grip",row);
+            const box=target.getBoundingClientRect();
+            const options={pointerId:7,pointerType:"touch",isPrimary:true,bubbles:true,
+                clientX:box.left+14,clientY:after ? box.bottom-2 : box.top+2};
+            grip.dispatchEvent(new PointerEvent("pointerdown",options));
+            window.dispatchEvent(new PointerEvent("pointermove",options));
+            check(target.dataset.drop === (after ? "after" : "before"),"drag position");
+            window.dispatchEvent(new PointerEvent(cancel?"pointercancel":"pointerup",options));
+            check(!target.dataset.drop,"stale drag indicator");
+        }
+        dragRow(second,first,false,true);
+        check(rows.lastElementChild===second,"canceling drag reordered layers");
+        dragRow(second,first,false);
+        await settle();
+        check(rows.firstElementChild===second && line.value==="y=" && line.getAttribute("aria-invalid")==="true" &&
+            field("color",second).value==="#f03c64" && field("opacity",second).value==="50","drag lost the draft or style");
+        closeColor(rgb(pixels(),Math.SQRT2,Math.SQRT2),circleColor,"dragging up must send backward");
+        field("visible",second).click();
+        dragRow(second,first,true);
+        await settle();
+        check(rows.lastElementChild===second && same(pixels(),withoutLine),"drag changed hidden state");
+        field("visible",second).click();
+        await settle();
+        check(same(pixels(),gridStyled),"dragging down did not restore the original stack");
         field("revert",second).click();
         field("resetStroke",second).click();
         check(field("color").value==="#14dca0" && field("color",second).value==="#ffe633" &&
@@ -404,6 +465,12 @@
         await settle();
         check(same(pixels(),both),"reset did not restore original rendering");
         report.styles = {overlap,haloRGB,png:true};
+        edit("y=-x",false,line);
+        field("moveDown").click();
+        await new Promise(resolve => setTimeout(resolve,220));
+        await settle();
+        check(rows.firstElementChild===second && line.value==="y=-x" && at(pixels(),3,-3)>145 &&
+            field("layerTitle").textContent==="Orbit","pending edit was lost during move");
         edit("y=5",false,line);
         field("remove",second).click();
         await new Promise(resolve => setTimeout(resolve,200));
@@ -432,6 +499,9 @@
         field("stroke",phoneRow).open = true;
         await settle();
         check(bounds()[0] > host.clientWidth-5 && rows.children.length===2,"phone overlay");
+        rename(phoneRow,"A very long curve name ".repeat(12));
+        dragRow(phoneRow,rows.firstElementChild,false);
+        check(rows.firstElementChild===phoneRow && id("sidebar").scrollWidth<=id("sidebar").clientWidth,"phone row overflow");
         field("remove",phoneRow).click();
         await settle();
         check(id("split").getAttribute("aria-orientation") === "horizontal", "narrow layout");

@@ -7,8 +7,10 @@
     const examples = [...document.querySelectorAll("[data-expression]")];
     const compact = matchMedia("(max-width:760px)");
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const list = el("layers");
+    // Paint top to bottom. A lower row composites over the rows above it.
     const rows = [];
-    let active, nextId = 1;
+    let active, cancelReorder, nextId = 1;
     let disposed = false, contextLost = false;
     let width = 0, height = 0, density = 1;
     let grid = true, frame = 0;
@@ -142,10 +144,40 @@
         row.root.classList.add("active");
         changed(false);
     }
+    function updateOrder() {
+        rows.forEach((row,i) => {
+            row.up.disabled = i === 0;
+            row.down.disabled = i === rows.length - 1;
+        });
+    }
+    function move(row, to) {
+        const from = rows.indexOf(row);
+        if (from < 0 || to === from || to < 0 || to >= rows.length) return;
+        const focus = row.root.contains(document.activeElement) ? document.activeElement : null;
+        // Move the existing row, preserving its timer, shader and edit history.
+        rows.splice(from,1);
+        rows.splice(to,0,row);
+        list.insertBefore(row.root, rows[to+1]?.root ?? null);
+        updateOrder();
+        select(row);
+        if (focus) {
+            const target = focus.disabled || focus.hidden ? row.input : focus;
+            target.focus({preventScroll:true});
+        }
+        row.root.scrollIntoView({block:"nearest"});
+        el("orderNotice").textContent = row.name + ", position " + (to+1) + " of " + rows.length + " from top" + (to === 0 ? ", back" : to === rows.length - 1 ? ", front" : "");
+        draw();
+    }
+    function shift(row, delta) {
+        cancelReorder?.();
+        move(row,rows.indexOf(row)+delta);
+    }
     function add(focus = true) {
-        const row = new EquationRow(nextId++, {renderer, select, remove, changed});
+        cancelReorder?.();
+        const row = new EquationRow(nextId++, {renderer, select, remove, shift, changed});
         rows.push(row);
-        el("layers").append(row.root);
+        list.append(row.root);
+        updateOrder();
         select(row);
         if (focus) {
             row.input.focus({preventScroll:true});
@@ -154,10 +186,12 @@
         return row;
     }
     function remove(row) {
+        cancelReorder?.();
         const index = rows.indexOf(row);
         if (index < 0) return;
         rows.splice(index,1);
         row.dispose();
+        updateOrder();
         if (!rows.length) add();
         else {
             if (active === row) select(rows[Math.min(index,rows.length-1)]);
@@ -167,6 +201,76 @@
     }
     el("addEquation").onclick = () => add();
     el("addEquation").disabled = false;
+
+    // Dragging only previews the insertion point until release. The arrows
+    // and keyboard shortcuts go through the same move operation.
+    list.onpointerdown = e => {
+        const grip = e.target.closest(".grip");
+        if (!grip || !e.isPrimary || e.button !== 0 || rows.length < 2) return;
+        e.preventDefault();
+        cancelReorder?.();
+        const row = rows.find(item => item.root.contains(grip));
+        const from = rows.indexOf(row);
+        const events = new AbortController();
+        const options = {signal:events.signal};
+        let to = from, marker, scrollFrame, y = e.clientY;
+        select(row);
+        row.root.classList.add("dragging");
+        function position() {
+            // Count other row centers above the pointer. Rows can vary in height.
+            to = 0;
+            for (const other of rows) {
+                if (other === row) continue;
+                const box = other.root.getBoundingClientRect();
+                if (y > box.top + box.height/2) to++;
+            }
+            if (marker) delete marker.dataset.drop;
+            marker = to === from ? null : rows[to].root;
+            if (marker) marker.dataset.drop = to < from ? "before" : "after";
+        }
+        function scroll() {
+            const host = compact.matches ? panel : list;
+            const box = host.getBoundingClientRect();
+            const step = y < box.top+20 ? -8 : y > box.bottom-20 ? 8 : 0;
+            const before = host.scrollTop;
+            if (step) host.scrollTop += step;
+            if (host.scrollTop !== before) {
+                position();
+                scrollFrame = requestAnimationFrame(scroll);
+            }
+        }
+        function finish(commit) {
+            events.abort();
+            cancelAnimationFrame(scrollFrame);
+            cancelReorder = null;
+            row.root.classList.remove("dragging");
+            if (marker) delete marker.dataset.drop;
+            if (commit) move(row,to);
+        }
+        cancelReorder = () => finish(false);
+        window.addEventListener("pointermove", event => {
+            if (event.pointerId !== e.pointerId) return;
+            y = event.clientY;
+            position();
+            cancelAnimationFrame(scrollFrame);
+            scrollFrame = requestAnimationFrame(scroll);
+        },options);
+        window.addEventListener("pointerup", event => {
+            if (event.pointerId !== e.pointerId) return;
+            y = event.clientY;
+            position();
+            finish(true);
+        },options);
+        window.addEventListener("pointercancel", cancelReorder, options);
+        window.addEventListener("blur", cancelReorder, options);
+        window.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                finish(false);
+            }
+        },{...options,capture:true});
+    };
 
     function loadExample(source) {
         // A preset must not move the other curves out of view.
@@ -303,6 +407,7 @@
 
     window.addEventListener("pagehide", e => {
         if (e.persisted) return;
+        cancelReorder?.();
         disposed = true;
         cancelAnimationFrame(frame);
         observer.disconnect();

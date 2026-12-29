@@ -10,9 +10,13 @@ Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a mode
 
 To plot two curves, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. The yellow label marks the row that receives a preset or function. Both graphs share one viewport.
 
-Choose the color square beside an equation to tint its line and glow. Open **Line & glow** to set **Opacity** from 0% to 100%. Later rows draw over earlier rows. Try a green circle and a pink line at 50% to see them blend where they cross. **Reset style** restores the selected row to yellow at full opacity with the original width and glow. **Save PNG** includes the visible curves, their styles and the current grid setting.
+Click a name like **Equation 1** to change it. Enter or clicking away saves the name. Escape cancels. Clear it to restore its original number. Names are for display and do not change the formula.
 
-Try `y =` in the second row. Its line stays visible while the row explains the error. Edit the circle, then press Escape in the second row to restore the line's last valid equation. Removing the last row gives you a fresh empty input.
+The editor draws from top to bottom. The bottom row draws last and appears in front, including in PNG exports. Drag the dotted handle or click the arrows to reorder rows. With a row focused, **Alt + ↑** moves it back one step and **Alt + ↓** brings it forward. Each row keeps its formula, style and visibility.
+
+Choose the color square beside an equation to tint its line and glow. Open **Line & glow** to set **Opacity** from 0% to 100%. Try a green circle and a pink line at 50% to see them blend where they cross. **Reset style** restores the selected row to yellow at full opacity with the original width and glow. **Save PNG** includes the visible curves, their styles and the current grid setting.
+
+Try `y =` in the line’s row. Its line stays visible while the row explains the error. Edit the circle, then press Escape in the line’s input to restore the line's last valid equation. Removing the last row gives you a fresh empty input.
 
 To check the original single-equation controls, reload the page first. Edits last for the current session.
 
