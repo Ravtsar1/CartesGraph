@@ -13,13 +13,15 @@
         for (let i = 0; i < 120 && id("status").textContent === "Starting"; i++) await frame();
         await settle();
         report.engine = id("engine").textContent;
-        const input = id("equation");
+        const first = id("layers").firstElementChild;
+        const field = (name, row = first) => row.querySelector("." + name);
+        const input = field("equation");
         const host = id("surface"), surface = host.querySelector("canvas");
         const d = report.density;
-        function edit(value, enter = true) {
-            input.value = value;
-            input.dispatchEvent(new Event("input", {bubbles:true}));
-            if (enter) input.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter"}));
+        function edit(value, enter = true, target = input) {
+            target.value = value;
+            target.dispatchEvent(new Event("input", {bubbles:true}));
+            if (enter) target.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter"}));
         }
         function bounds() {
             check(surface.width === host.clientWidth * d && surface.height === host.clientHeight * d, "resolution mismatch");
@@ -58,17 +60,17 @@
         check(Math.abs(larger[0]/start[0] - 1.5) < .06, "edit did not increase the radius");
         edit("x^2 + = 4");
         await settle();
-        check(input.getAttribute("aria-invalid") === "true" && id("feedback").textContent.includes("Column 7"), "missing error");
-        check(id("highlight").querySelector("mark")?.textContent === "=", "error location");
+        check(input.getAttribute("aria-invalid") === "true" && field("feedback").textContent.includes("Column 7"), "missing error");
+        check(field("highlight").querySelector("mark")?.textContent === "=", "error location");
         check(JSON.stringify(bounds()) === JSON.stringify(larger), "invalid edit changed the last valid plot");
-        id("revert").click();
+        field("revert").click();
         check(input.value === "x^2+y^2=9", "restore");
         edit("x=1");
         edit("x=");
         edit("x^2+y^2=4");
         await settle();
         check(input.getAttribute("aria-invalid") === "false" && Math.abs(circle("rapid")[0] - start[0]) < 3, "stale edit");
-        id("visible").click();
+        field("visible").click();
         await settle();
         check(!bounds(), "hide");
         // Inspect the main surface before drawing the equation or edge labels.
@@ -92,7 +94,7 @@
         id("grid").click();
         await settle();
         check(gridPixels().major===0,"grid toggle did not affect render surface");
-        id("visible").click();
+        field("visible").click();
         check(id("grid").getAttribute("aria-pressed") === "false", "grid");
         id("grid").click();
         id("split").dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowRight"}));
@@ -118,12 +120,12 @@
         check(Math.abs(circle("reset")[2] - resized[2]) < 3, "reset");
         // Sample the actual display, including compositing. Check both the ink and
         // faint light below the yellow threshold used by bounds().
-        function pixels() {
+        function pixels(source = surface) {
             const c = document.createElement("canvas");
             c.width = surface.width;
             c.height = surface.height;
             const ctx = c.getContext("2d");
-            ctx.drawImage(surface,0,0);
+            ctx.drawImage(source,0,0);
             return ctx.getImageData(0,0,c.width,c.height).data;
         }
         const W = surface.width, H = surface.height, unit = Math.min(W,H)/8;
@@ -134,14 +136,14 @@
                     red = Math.max(red,data[4*(j*W+i)]);
             return red;
         }
-        function slider(name,value) {
-            id(name).value = value;
-            id(name).dispatchEvent(new Event("input"));
+        function slider(name,value,row = first) {
+            field(name,row).value = value;
+            field(name,row).dispatchEvent(new Event("input"));
         }
-        id("visible").click();
+        field("visible").click();
         await settle();
         const gridOnly = pixels();
-        id("visible").click();
+        field("visible").click();
         edit("y=1");
         await settle();
         const gridLine = pixels();
@@ -157,7 +159,7 @@
         await settle();
         const sharp = pixels();
         check(peak(sharp,W/2,y1)>180 && peak(sharp,W/2,y1+4*d,0)<=47,"glow off");
-        check(id("radius").disabled,"inactive radius");
+        check(field("radius").disabled,"inactive radius");
         slider("lineWidth",4);
         await settle();
         check(bounds()[1] > 3,"line width control");
@@ -165,7 +167,7 @@
         slider("radius",18);
         await settle();
         check(peak(pixels(),W/2,y1+7*d,0)>48,"radius control");
-        id("resetStroke").click();
+        field("resetStroke").click();
         edit("y=3^x");
         report.halo = halo;
         report.exponential = [];
@@ -242,6 +244,73 @@
         edit("y=x^3");
         await settle();
         check(bounds() && id("status").textContent==="Live","cubic");
+        // Compare actual pixels with an isolated circle and line. Disable the
+        // grid so labels, axes and curves cannot mask a missing stroke.
+        id("grid").click();
+        id("home").click();
+        edit("x^2+y^2=4");
+        await settle();
+        const rows = id("layers");
+        const at = (image,x,y) => peak(image,W/2+x*unit,H/2-y*unit);
+        const same = (a,b) => a.every((v,i) => v===b[i]);
+        const circleAlone = pixels();
+        id("addEquation").click();
+        const second = rows.lastElementChild, line = field("equation",second);
+        check(rows.children.length===2 && document.activeElement===line && !line.value,"add and focus a blank row");
+        const ids = [...document.querySelectorAll("[id]")].map(el=>el.id);
+        check(new Set(ids).size===ids.length,"duplicate control IDs");
+        edit("y=x",true,line);
+        await settle();
+        const both = pixels();
+        check(at(both,0,2)>145 && at(both,3,3)>145,"circle and line together");
+        field("visible",second).click();
+        await settle();
+        check(same(pixels(),circleAlone),"hiding second row changed the circle");
+        field("visible",second).click();
+        field("visible").click();
+        await settle();
+        const lineAlone = pixels();
+        check(at(lineAlone,0,2)<=47 && at(lineAlone,3,3)>145,"hide first layer");
+        field("visible").click();
+        edit("y=",true,line);
+        edit("x^2+y^2=9");
+        await settle();
+        const updated = pixels();
+        check(at(updated,0,3)>145 && at(updated,0,2)<=47 && at(updated,3,3)>145,"valid and invalid neighboring edits");
+        check(line.getAttribute("aria-invalid")==="true" && input.getAttribute("aria-invalid")==="false","errors leaked");
+        field("revert",second).click();
+        check(line.value==="y=x" && input.value==="x^2+y^2=9","revert changed neighbor");
+        edit("y=1",true,line);
+        edit("y=-1",true,line);
+        edit("x^2+y^2=4");
+        await settle();
+        const raced = pixels();
+        check(at(raced,0,-1)>145 && at(raced,0,1)<=47 && at(raced,0,2)>145,"independent revisions");
+        slider("glow",0,second);
+        await settle();
+        const styles = pixels();
+        check(peak(styles,W/2,H/2+unit+4*d,0)<=47 && peak(styles,W/2,H/2-2*unit+4*d,0)>48,"glow leaked");
+        field("resetStroke",second).click();
+        if (report.engine === "WebGL 2") {
+            edit("y=0");
+            edit("y=texture(tex0,vec2(0.5,0.5)).r",true,line);
+            await settle();
+            const sampled = pixels();
+            check(at(sampled,0,46/255)>145 && at(sampled,0,1)<=47,"tex0 sampled an earlier layer");
+            edit("x^2+y^2=4");
+        }
+        line.focus();
+        document.querySelector('[data-expression="y = 3^x"]').click();
+        await settle();
+        check(input.value==="x^2+y^2=4" && line.value==="y = 3^x","preset targeted wrong row");
+        id("functionsTab").click();
+        id("catalog").querySelector(".row button:last-child").click();
+        await settle();
+        check(input.value==="x^2+y^2=4" && line.value==="sin(x)","function targeted wrong row");
+        id("samplesTab").click();
+        edit("y=x",true,line);
+        await settle();
+        check(same(pixels(),both),"editing one row changed another");
         // Intercept only the test page's export link and decode the generated PNG.
         const click = HTMLAnchorElement.prototype.click;
         try {
@@ -254,17 +323,42 @@
             id("download").click();
             const png = await exported;
             check(png.width === surface.width && png.height === surface.height, "export dimensions");
+            check(same(pixels(png),both),"export did not match both visible curves");
             report.png = [png.width, png.height];
             png.close();
         } finally {
             HTMLAnchorElement.prototype.click = click;
         }
+        edit("y=5",false,line);
+        field("remove",second).click();
+        await new Promise(resolve => setTimeout(resolve,200));
+        await settle();
+        check(rows.children.length===1 && same(pixels(),circleAlone),"pending edit survived removal");
+        id("addEquation").click();
+        const next = rows.lastElementChild;
+        edit("y=x",true,field("equation",next));
+        field("remove").click();
+        await settle();
+        check(rows.children.length===1 && same(pixels(),lineAlone),"removing circle changed line");
+        field("remove",next).click();
+        await settle();
+        check(rows.children.length===1 && !bounds() && id("download").disabled,"empty graph or stale export");
+        report.layers = "independent";
+        id("grid").click();
         frameElement.width = "390";
         frameElement.height = "780";
         await settle();
         document.querySelector("[data-expression]").click();
         await settle();
         circle("phone");
+        id("addEquation").click();
+        const phoneRow = rows.lastElementChild;
+        edit("y=x",true,field("equation",phoneRow));
+        field("stroke",phoneRow).open = true;
+        await settle();
+        check(bounds()[0] > host.clientWidth-5 && rows.children.length===2,"phone overlay");
+        field("remove",phoneRow).click();
+        await settle();
         check(id("split").getAttribute("aria-orientation") === "horizontal", "narrow layout");
         check(document.documentElement.scrollWidth <= innerWidth && id("sidebar").scrollWidth <= id("sidebar").clientWidth, "horizontal overflow");
         id("plot").style.display = "none";

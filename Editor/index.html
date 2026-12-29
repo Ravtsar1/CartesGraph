@@ -27,25 +27,32 @@
   </header>
   <main id="workspace">
     <aside id="sidebar" aria-label="Equation editor">
-      <section id="card">
-        <div class="row">
-          <label for="equation">Equation</label>
-          <button id="visible" aria-label="Show curve" aria-pressed="true" title="Hide curve"><svg><use href="#eyeIcon"/><path id="slash" d="M3 3l18 18"/></svg></button>
-        </div>
-        <div class="inputWrap">
-          <div id="highlight" aria-hidden="true"></div>
-          <input id="equation" type="text" value="x^2 + y^2 = 4" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="feedback">
-        </div>
-        <div id="feedback" aria-live="polite"></div>
-        <button id="revert" hidden>Restore previous equation</button>
-        <details id="stroke">
-          <summary>Line &amp; glow</summary>
-          <label>Line width<input id="lineWidth" type="range" min="1" max="4" step="0.25" value="2"><output for="lineWidth">2 px</output></label>
-          <label>Glow<input id="glow" type="range" min="0" max="100" step="5" value="80"><output for="glow">80%</output></label>
-          <label>Radius<input id="radius" type="range" min="3" max="18" value="9"><output for="radius">9 px</output></label>
-          <button id="resetStroke" type="button">Reset line &amp; glow</button>
-        </details>
-      </section>
+      <div id="layers" aria-label="Equations" role="group"></div>
+      <button id="addEquation" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add equation</button>
+      <template id="equationRow">
+        <section class="layer">
+          <div class="row">
+            <label class="layerTitle"></label>
+            <div class="row">
+              <button class="visible" aria-pressed="true" title="Hide curve"><svg aria-hidden="true"><use href="#eyeIcon"/><path class="slash" d="M3 3l18 18"/></svg></button>
+              <button class="remove" title="Remove equation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
+            </div>
+          </div>
+          <div class="inputWrap">
+            <div class="highlight" aria-hidden="true"></div>
+            <input class="equation" type="text" placeholder="y = x" autocomplete="off" spellcheck="false" autocapitalize="off">
+          </div>
+          <div class="feedback" aria-live="polite"></div>
+          <button class="revert" hidden>Restore previous equation</button>
+          <details class="stroke">
+            <summary>Line &amp; glow</summary>
+            <label>Line width<input class="lineWidth" type="range" min="1" max="4" step="0.25" value="2"><output>2 px</output></label>
+            <label>Glow<input class="glow" type="range" min="0" max="100" step="5" value="80"><output>80%</output></label>
+            <label>Radius<input class="radius" type="range" min="3" max="18" value="9"><output>9 px</output></label>
+            <button class="resetStroke" type="button">Reset line &amp; glow</button>
+          </details>
+        </section>
+      </template>
       <div class="switcher">
         <button id="samplesTab" aria-pressed="true" aria-controls="examples">Examples</button>
         <button id="functionsTab" aria-pressed="false" aria-controls="functions">Functions</button>
@@ -92,6 +99,9 @@
   <dialog id="guide" aria-labelledby="guideTitle">
     <form method="dialog">
       <div class="row"><h1 id="guideTitle">Using CartesGraph</h1><button aria-label="Close help" class="close">×</button></div>
+      <h2>Graph several equations</h2>
+      <p>Choose <strong>Add equation</strong> and type <code>y = x</code> to draw a line over the circle. Select a row to send examples and functions to it. The active row has a yellow label.</p>
+      <p>The eye hides one curve. The × removes its row. Open <strong>Line &amp; glow</strong> to adjust that curve. Save PNG includes all visible curves.</p>
       <h2>Enter a curve</h2>
       <p>Type <code>sin(x)</code> for <code>y = sin(x)</code>, or write one equality like <code>x^2 + y^2 = 4</code>. Use <code>*</code> for multiplication. Powers group from the right and bind before a leading minus. Use parentheses for a negative base.</p>
       <p>Angles use radians. Pasted π, τ, ², ³, ×, ÷ and − work too. Constants include <code>pi</code>, <code>tau</code> and <code>e</code>. Try <code>atan(y,x)</code>, <code>x^3</code>, <code>2^x</code> or <code>x &lt; 0 ? -x : sqrt(x)</code>.</p>
@@ -112,6 +122,7 @@
   <script src="EquationDrawer.js"></script>
   <script src="Bloom.js"></script>
   <script src="renderer.js"></script>
+  <script src="EquationRow.js"></script>
   <script src="editor.js"></script>
 </body>
 </html>

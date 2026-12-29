@@ -1,15 +1,17 @@
 (async () => {
     const el = id => document.getElementById(id);
     const surface = el("surface"), plot = el("plot"), axes = el("axes");
-    const input = el("equation"), divider = el("split"), panel = el("sidebar");
+    const divider = el("split"), panel = el("sidebar");
     const workspace = el("workspace");
     const show = (id, on) => el(id).setAttribute("aria-pressed", String(on));
     const examples = [...document.querySelectorAll("[data-expression]")];
     const compact = matchMedia("(max-width:760px)");
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const layer = new CartesEquation.Layer();
+    const rows = [];
+    let active, nextId = 1;
+    let disposed = false, contextLost = false;
     let width = 0, height = 0, density = 1;
-    let visible = true, grid = true, frame = 0, timer;
+    let grid = true, frame = 0;
     let renderer;
 
     function notice(text) {
@@ -69,34 +71,17 @@
     const camera = renderer.camera;
     el("engine").textContent = renderer.name;
     renderer.element.addEventListener("webglcontextlost", () => {
+        contextLost = true;
         notice("The graphics context was lost. Reload to restore the graph.");
         el("download").disabled = true;
     });
 
-    const controls = [...el("stroke").querySelectorAll("input")];
-    function updateStroke() {
-        for (const control of controls) {
-            const text = control.value + (control.id === "glow" ? "%" : " px");
-            control.nextElementSibling.value = text;
-            control.setAttribute("aria-valuetext", text);
-        }
-        el("radius").disabled = el("glow").valueAsNumber === 0;
-        draw();
-    }
-    for (const control of controls) control.oninput = updateStroke;
-    el("resetStroke").onclick = () => {
-        for (const control of controls) control.value = control.defaultValue;
-        updateStroke();
-    };
-
     function paint() {
         frame = 0;
-        if (!width || !height || layer.disposed) return;
-        renderer.paint(visible ? layer.current?.prepared : null, grid, {
-            width: el("lineWidth").valueAsNumber,
-            gain: el("glow").valueAsNumber / 100,
-            radius: el("radius").valueAsNumber
-        });
+        if (!width || !height || disposed || contextLost) return;
+        const layers = rows.filter(row => row.visible && row.layer.current)
+            .map(row => ({prepared: row.layer.current.prepared, style: row.style}));
+        renderer.paint(layers, grid);
         CartesRenderer.decorate(axes, camera, density, grid);
     }
     function draw() {
@@ -137,92 +122,59 @@
         el("status").textContent = label;
         el("status").dataset.state = state;
     }
-    function mark(at) {
-        const line = el("highlight");
-        line.replaceChildren();
-        if (!Number.isInteger(at)) return;
-        const token = document.createElement("mark");
-        token.textContent = input.value[at] || " ";
-        line.append(input.value.slice(0, at), token, input.value.slice(at + 1));
-        line.scrollLeft = input.scrollLeft;
-    }
-    input.onscroll = () => { el("highlight").scrollLeft = input.scrollLeft; };
-    function feedback(error) {
-        const failed = Boolean(error);
-        const previous = layer.current;
-        el("card").classList.toggle("bad", failed);
-        input.setAttribute("aria-invalid", String(failed));
-        el("revert").hidden = !(failed && previous);
-        mark(error?.at);
-        if (failed) {
-            status("Check equation", "error");
-            const detail = error instanceof CartesEquation.EquationError
-                ? "Column " + (error.at + 1) + " · " + error.message
-                : renderer.name === "Canvas 2D" ? "This operation requires WebGL 2." :
-                "The shader rejected this expression. Check the argument types in Functions.";
-            el("feedback").textContent = detail + (previous ? " Last valid equation kept." : "");
-            notice(previous && visible ? "Showing the last valid curve" : "");
-        } else {
-            status(visible ? "Live" : "Hidden", "ok");
-            el("feedback").textContent = visible ? "" : "Curve hidden";
-            notice("");
-        }
+    function changed(redraw) {
+        const ready = rows.some(row => row.layer.current);
+        el("download").disabled = contextLost || !ready;
+        if (rows.some(row => row.error)) status("Check equation", "error");
+        else if (rows.some(row => row.pending)) status("Editing", "pending");
+        else if (!ready) status("Enter equation", "pending");
+        else status(rows.some(row => row.visible && row.layer.current) ? "Live" : "Hidden", "ok");
         for (const button of examples) {
-            button.setAttribute("aria-pressed", String(previous?.source === button.dataset.expression));
+            button.setAttribute("aria-pressed", String(active?.input.value === button.dataset.expression));
         }
+        if (redraw) draw();
     }
-    let error = null;
-    async function apply(revision, text) {
-        try {
-            if (text !== layer.current?.source && !await layer.replace(revision, text, renderer.prepare)) return;
-            if (layer.disposed || layer.revision !== revision) return;
-            error = null;
-            feedback(null);
-            el("download").disabled = false;
-            draw();
-        } catch (problem) {
-            if (layer.revision !== revision || layer.disposed) return;
-            error = problem;
-            feedback(problem);
+
+    function select(row) {
+        if (row === active) return;
+        active?.root.classList.remove("active");
+        active = row;
+        row.root.classList.add("active");
+        changed(false);
+    }
+    function add(focus = true) {
+        const row = new EquationRow(nextId++, {renderer, select, remove, changed});
+        rows.push(row);
+        el("layers").append(row.root);
+        select(row);
+        if (focus) {
+            row.input.focus({preventScroll:true});
+            row.root.scrollIntoView({block:"nearest"});
         }
+        return row;
     }
-    function edit(immediate) {
-        clearTimeout(timer);
-        const revision = layer.invalidate();
-        const text = input.value;
-        mark();
-        if (immediate) return apply(revision, text);
-        status("Editing", "pending");
-        timer = setTimeout(() => apply(revision, text), 160);
+    function remove(row) {
+        const index = rows.indexOf(row);
+        if (index < 0) return;
+        rows.splice(index,1);
+        row.dispose();
+        if (!rows.length) add();
+        else {
+            if (active === row) select(rows[Math.min(index,rows.length-1)]);
+            active.input.focus();
+        }
+        changed(true);
     }
-    function restore() {
-        if (!layer.current) return;
-        input.value = layer.current.source;
-        edit(true);
-        input.focus();
+    el("addEquation").onclick = () => add();
+    el("addEquation").disabled = false;
+
+    function loadExample(source) {
+        // A preset must not move the other curves out of view.
+        if (rows.length === 1) home();
+        active.load(source);
+        active.root.scrollIntoView({block:"nearest"});
     }
-    input.oninput = () => edit(false);
-    input.onkeydown = e => {
-        if (e.key === "Escape") restore();
-        if (e.key === "Enter") edit(true);
-    };
-    el("revert").onclick = restore;
-    function setVisibility(on) {
-        visible = on;
-        show("visible", on);
-        el("visible").title = on ? "Hide curve" : "Show curve";
-        feedback(error);
-        draw();
-    }
-    el("visible").onclick = () => setVisibility(!visible);
-    for (const button of examples) button.onclick = () => {
-        input.value = button.dataset.expression;
-        input.scrollLeft = 0;
-        setVisibility(true);
-        home();
-        edit(true);
-        if (compact.matches) panel.scrollTop = 0;
-    };
+    for (const button of examples) button.onclick = () => loadExample(button.dataset.expression);
 
     function switchPanel(functions) {
         show("samplesTab", !functions);
@@ -252,27 +204,12 @@
             const insert = document.createElement("button");
             insert.textContent = name;
             insert.title = "Insert " + name;
-            insert.onclick = () => {
-                const from = input.selectionStart;
-                const to = input.selectionEnd;
-                const text = input.value.slice(from,to);
-                input.setRangeText(name+"("+text+")",from,to,"end");
-                input.focus();
-                if (!text) input.setSelectionRange(from+name.length+1,from+name.length+1);
-                edit(false);
-            };
+            insert.onclick = () => active.insert(name);
             const tryIt = document.createElement("button");
             tryIt.textContent = "Try";
             tryIt.title = example;
             tryIt.setAttribute("aria-label","Plot "+example);
-            tryIt.onclick = () => {
-                input.value = example;
-                input.scrollLeft = 0;
-                setVisibility(true);
-                home();
-                edit(true);
-                if (compact.matches) panel.scrollTop=0;
-            };
+            tryIt.onclick = () => loadExample(example);
             row.append(insert,tryIt);
             host.append(row);
         }
@@ -366,12 +303,12 @@
 
     window.addEventListener("pagehide", e => {
         if (e.persisted) return;
-        clearTimeout(timer);
+        disposed = true;
         cancelAnimationFrame(frame);
         observer.disconnect();
         window.removeEventListener("resize", layout);
-        layer.dispose();
+        for (const row of rows) row.dispose();
         renderer.dispose();
     });
-    await edit(true);
+    await add(false).load("x^2 + y^2 = 4");
 })();

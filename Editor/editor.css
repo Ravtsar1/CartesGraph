@@ -25,29 +25,38 @@ header button {color:#d4d4d7;font-size:13px}
 .grow {flex:1}
 main {display:grid;grid-template-columns:var(--panel) 1px minmax(0,1fr);min-height:0}
 aside {min-width:0;display:flex;flex-direction:column;background:#202020;overflow:auto;scrollbar-width:thin}
-#card {padding:12px 14px 17px;background:#242424;border-bottom:1px solid #111}
+#layers {flex:none;max-height:60%;overflow:auto;scrollbar-width:thin}
+.layer {padding:6px 14px 11px;background:#202020;border-bottom:1px solid #111}
+.layer.active {background:#272727}
+.layerTitle {flex:1;line-height:32px;cursor:text}
+.active .layerTitle {color:var(--yellow)}
+.layer .remove {padding:7px;color:var(--muted);margin-right:-5px}
+.layer .remove:hover {color:var(--red)}
+#addEquation {width:100%;flex:none;justify-content:flex-start;padding:10px 13px;border-bottom:1px solid var(--line);font-size:13px}
+#addEquation svg {color:var(--yellow)}
 .row {justify-content:space-between}
 label {font-size:13px;color:#d3d3d6}
-#visible {padding:6px;color:var(--yellow);margin-right:-4px}
-#visible[aria-pressed=true] #slash {display:none}
-#visible[aria-pressed=false] {color:#888}
+.visible {padding:7px;color:var(--yellow)}
+.visible[aria-pressed=true] .slash {display:none}
+.visible[aria-pressed=false] {color:#888}
 .inputWrap {position:relative;margin-top:6px}
-#equation,#highlight {width:100%;font:19px/26px Inconsolata,Consolas,monospace;overflow:hidden;white-space:pre;display:block;padding:10px 11px;border:1px solid #494949;border-left:3px solid var(--yellow);border-radius:0}
-#highlight {position:absolute;inset:0;background:#181818;pointer-events:none;color:transparent}
-#highlight mark {background:#762f20;color:transparent;border-bottom:2px solid var(--red)}
-#equation {position:relative;background:transparent;caret-color:var(--yellow)}
-#equation:focus {outline:none;border-color:#a79b54;border-left-color:var(--yellow)}
-#card.bad #equation {border-color:var(--red)}
-#feedback:not(:empty) {margin-top:10px;color:var(--muted);font-size:13px}
-#card.bad #feedback,#status[data-state=error] {color:var(--red)}
-#stroke {margin-top:9px;color:var(--muted);font-size:13px}
-#stroke summary {cursor:pointer}
-#stroke summary:hover,#stroke[open] summary {color:var(--text)}
-#stroke label {display:grid;grid-template-columns:70px minmax(0,1fr) 57px;gap:8px;align-items:center;margin-top:8px}
-#stroke input {width:100%;margin:0;accent-color:var(--yellow)}
-#stroke output {text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
-#resetStroke {margin:7px 0 0 auto;padding:3px 0;font-size:12px;text-decoration:underline}
-#revert {margin-top:4px;padding:4px 0;text-decoration:underline;font-size:12px}
+.equation,.highlight {width:100%;font:19px/26px Inconsolata,Consolas,monospace;overflow:hidden;white-space:pre;display:block;padding:10px 11px;border:1px solid #494949;border-left:3px solid #676767;border-radius:0}
+.highlight {position:absolute;inset:0;background:#181818;pointer-events:none;color:transparent}
+.highlight mark {background:#762f20;color:transparent;border-bottom:2px solid var(--red)}
+.equation {position:relative;background:transparent;caret-color:var(--yellow)}
+.layer.active .equation {border-left-color:var(--yellow)}
+.equation:focus {outline:none;border-color:#a79b54;border-left-color:var(--yellow)}
+.layer.bad .equation {border-color:var(--red)}
+.feedback:not(:empty) {margin-top:10px;color:var(--muted);font-size:13px}
+.layer.bad .feedback,#status[data-state=error] {color:var(--red)}
+.stroke {margin-top:9px;color:var(--muted);font-size:13px}
+.stroke summary {cursor:pointer}
+.stroke summary:hover,.stroke[open] summary {color:var(--text)}
+.stroke label {display:grid;grid-template-columns:70px minmax(0,1fr) 57px;gap:8px;align-items:center;margin-top:8px}
+.stroke input {width:100%;margin:0;accent-color:var(--yellow)}
+.stroke output {text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.resetStroke {margin:7px 0 0 auto;padding:3px 0;font-size:12px;text-decoration:underline}
+.revert {margin-top:4px;padding:4px 0;text-decoration:underline;font-size:12px}
 .switcher {border-bottom:1px solid var(--line)}
 .switcher button {flex:1;font-size:13px;height:39px;color:var(--muted);border-bottom:2px solid transparent}
 .switcher button[aria-pressed=true] {border-bottom-color:var(--yellow);color:white}
@@ -97,10 +106,12 @@ dialog code {font:16px Inconsolata,Consolas,monospace;color:#fff398}
   header button {padding:6px 7px}
   #help span,#moves,#download svg {display:none}
   main {grid-template-columns:100%;grid-template-rows:var(--short,215px) 1px minmax(0,1fr)}
-  #card {padding:4px 12px 9px}
+  #layers {max-height:none;overflow:visible}
+  #addEquation {padding:7px 11px}
+  .layer {padding:4px 12px 9px}
   .inputWrap {margin-top:1px}
-  #equation,#highlight {padding:6px 9px;font-size:18px}
-  #examples,#functions {min-height:65px}
+  .equation,.highlight {padding:6px 9px;font-size:18px}
+  #examples,#functions {flex:none;max-height:50vh;min-height:80px}
   .switcher button {height:32px}
   #examples button {padding:8px 12px}
   .tools {top:6px;right:6px}

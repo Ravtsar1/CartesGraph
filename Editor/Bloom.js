@@ -59,6 +59,10 @@ const CartesBloom = (() => {
         };
         const loc = name => uniform(program, name);
         let width, height, mask, horizontal, background, lastRadius;
+        let captureGrid = false;
+        function beginFrame(needsGrid) {
+            captureGrid = needsGrid;
+        }
 
         function target(grid = false) {
             const texture = gl.createTexture();
@@ -115,14 +119,18 @@ const CartesBloom = (() => {
                 mask ??= target();
                 if (style.gain > 0) horizontal ??= target();
 
-                // Only explicit tex0 expressions need a copy of the untouched p5 grid.
+                // Snapshot once before the first stroke, even if only a later
+                // layer reads tex0. No equation should sample another curve.
                 gl.useProgram(equation);
                 const sampler = uniform(equation,"tex0");
-                if (sampler !== null) {
+                if (captureGrid) {
                     background ??= target(true);
                     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, display);
                     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, background.fbo);
                     gl.blitFramebuffer(0,0,w,h, 0,h,w,0, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+                    captureGrid = false;
+                }
+                if (sampler !== null) {
                     gl.bindTexture(gl.TEXTURE_2D, background.texture);
                     gl.uniform1i(sampler,0);
                 } else gl.bindTexture(gl.TEXTURE_2D, null);
@@ -176,7 +184,7 @@ const CartesBloom = (() => {
                 flags.forEach((flag,i) => enabled[i] ? gl.enable(flag) : gl.disable(flag));
             }
         }
-        return {draw, dispose() { release(); gl.deleteVertexArray(vao); }};
+        return {beginFrame, draw, dispose() { release(); gl.deleteVertexArray(vao); }};
     }
     return {create, filter, kernel};
 })();

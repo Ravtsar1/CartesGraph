@@ -44,7 +44,9 @@ const CartesRenderer = (() => {
                         function prepare(equation) {
                             const drawer = new EquationDrawer(p, equation.glsl);
                             drawer.compileShader();
-                            return {drawer, dispose: link(drawer.shader)};
+                            const dispose = link(drawer.shader);
+                            const samplesGrid = gl.getUniformLocation(drawer.shader._glProgram, "tex0") !== null;
+                            return {drawer, dispose, samplesGrid};
                         }
                         resolve({
                             name: "WebGL 2", camera, element: canvas.elt, prepare,
@@ -52,7 +54,7 @@ const CartesRenderer = (() => {
                                 if (p.pixelDensity() !== density) p.pixelDensity(density);
                                 p.resizeCanvas(w, h, true);
                             },
-                            paint(prepared, grid, style) {
+                            paint(layers, grid) {
                                 drawFrame = () => {
                                     p.clear();
                                     p.background(0.18 * 255);
@@ -60,7 +62,10 @@ const CartesRenderer = (() => {
                                         camera.updateGridUniforms();
                                         camera.drawGrid();
                                     }
-                                    prepared?.drawer.drawOn(camera, bloom, style);
+                                    bloom.beginFrame(layers.some(({prepared}) => prepared.samplesGrid));
+                                    for (const {prepared, style} of layers) {
+                                        prepared.drawer.drawOn(camera, bloom, style);
+                                    }
                                 };
                                 p.redraw();
                             },
@@ -96,75 +101,80 @@ const CartesRenderer = (() => {
                 if (equation.gpuOnly) throw Error("This function requires WebGL 2.");
                 return {...equation, dispose() {}};
             },
-            paint(prepared, grid, style) {
+            paint(layers, grid) {
                 const {width, height} = size;
                 ctx.fillStyle = "#2e2e2e";
                 ctx.fillRect(0, 0, width, height);
                 if (grid) softwareGrid(ctx, camera, width, height);
-                if (!prepared) return;
-                const [xMin, xMax, yMin, yMax] = camera.getMinMaxVal();
-                const step = Math.max(2, Math.ceil(Math.sqrt(width * height / 110000)));
-                const sample = (x, y) => prepared.residual(xMin + x / width * (xMax - xMin),
-                    yMax - y / height * (yMax - yMin));
-                const previous = new Float64Array(Math.ceil(width / step) + 1);
-                for (let i = 0; i < previous.length; i++) previous[i] = sample(i * step, 0);
-                // Keep edge pairing intact when an apparent zero is really a jump.
-                function edge(points, u, v, x, y, dx, dy) {
-                    if ((u < 0) === (v < 0)) return;
-                    let fraction = u / (u - v);
-                    const at = t => sample(x + dx*t, y + dy*t);
-                    const tolerance = 0.25 * Math.min(Math.abs(u), Math.abs(v));
-                    if (!(Math.abs(at(fraction)) <= tolerance)) {
-                        let lo = 0, hi = 1, a = u, b = v;
-                        for (let i = 0; i < 6; ++i) {
-                            const mid = (lo + hi) / 2, value = at(mid);
-                            if (!Number.isFinite(value)) { points.push(null); return; }
-                            if ((value < 0) === (u < 0)) { lo = mid; a = value; }
-                            else { hi = mid; b = value; }
-                        }
-                        fraction = lo + (hi - lo) * (a / (a - b));
-                        if (!(Math.abs(at(fraction)) <= tolerance)) { points.push(null); return; }
-                    }
-                    points.push([x + dx * fraction, y + dy * fraction]);
+                for (const {prepared, style} of layers) {
+                    strokeCurve(ctx, camera, prepared, style, width, height);
                 }
-                ctx.beginPath();
-                ctx.strokeStyle = "#ffe633";
-                ctx.shadowColor = "rgba(255,230,51," + style.gain + ")";
-                ctx.shadowBlur = style.gain ? style.radius * (element.width / width) * 2 / 3 : 0;
-                ctx.lineWidth = style.width;
-                ctx.lineCap = "round";
-                for (let y = 0; y < height; y += step) {
-                    let a = previous[0], d = sample(0, y + step);
-                    previous[0] = d;
-                    for (let i = 1; i < previous.length; i++) {
-                        const x = (i - 1) * step;
-                        const b = previous[i], c = sample(x + step, y + step);
-                        previous[i] = c;
-                        if (!(Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))) {
-                            a = b;
-                            d = c;
-                            continue;
-                        }
-                        const points = [];
-                        edge(points,a,b,x,y,step,0);
-                        edge(points,b,c,x+step,y,0,step);
-                        edge(points,d,c,x,y+step,step,0);
-                        edge(points,a,d,x,y,0,step);
-                        for (let j = 0; j < points.length; j += 2) {
-                            if (points[j] && points[j+1]) {
-                                ctx.moveTo(...points[j]);
-                                ctx.lineTo(...points[j+1]);
-                            }
-                        }
-                        a = b;
-                        d = c;
-                    }
-                }
-                ctx.stroke();
-                ctx.shadowBlur = 0;
             },
             dispose() { element.remove(); }
         };
+    }
+
+    function strokeCurve(ctx, camera, prepared, style, width, height) {
+        const [xMin, xMax, yMin, yMax] = camera.getMinMaxVal();
+        const step = Math.max(2, Math.ceil(Math.sqrt(width * height / 110000)));
+        const sample = (x, y) => prepared.residual(xMin + x / width * (xMax - xMin),
+            yMax - y / height * (yMax - yMin));
+        const previous = new Float64Array(Math.ceil(width / step) + 1);
+        for (let i = 0; i < previous.length; i++) previous[i] = sample(i * step, 0);
+        // Keep edge pairing intact when an apparent zero is really a jump.
+        function edge(points, u, v, x, y, dx, dy) {
+            if ((u < 0) === (v < 0)) return;
+            let fraction = u / (u - v);
+            const at = t => sample(x + dx*t, y + dy*t);
+            const tolerance = 0.25 * Math.min(Math.abs(u), Math.abs(v));
+            if (!(Math.abs(at(fraction)) <= tolerance)) {
+                let lo = 0, hi = 1, a = u, b = v;
+                for (let i = 0; i < 6; ++i) {
+                    const mid = (lo + hi) / 2, value = at(mid);
+                    if (!Number.isFinite(value)) { points.push(null); return; }
+                    if ((value < 0) === (u < 0)) { lo = mid; a = value; }
+                    else { hi = mid; b = value; }
+                }
+                fraction = lo + (hi - lo) * (a / (a - b));
+                if (!(Math.abs(at(fraction)) <= tolerance)) { points.push(null); return; }
+            }
+            points.push([x + dx * fraction, y + dy * fraction]);
+        }
+        ctx.beginPath();
+        ctx.strokeStyle = "#ffe633";
+        ctx.shadowColor = style.gain ? "rgba(255,230,51," + style.gain + ")" : "transparent";
+        ctx.shadowBlur = style.gain ? style.radius * (ctx.canvas.width / width) * 2 / 3 : 0;
+        ctx.lineWidth = style.width;
+        ctx.lineCap = "round";
+        for (let y = 0; y < height; y += step) {
+            let a = previous[0], d = sample(0, y + step);
+            previous[0] = d;
+            for (let i = 1; i < previous.length; i++) {
+                const x = (i - 1) * step;
+                const b = previous[i], c = sample(x + step, y + step);
+                previous[i] = c;
+                if (!(Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))) {
+                    a = b;
+                    d = c;
+                    continue;
+                }
+                const points = [];
+                edge(points,a,b,x,y,step,0);
+                edge(points,b,c,x+step,y,0,step);
+                edge(points,d,c,x,y+step,step,0);
+                edge(points,a,d,x,y,0,step);
+                for (let j = 0; j < points.length; j += 2) {
+                    if (points[j] && points[j+1]) {
+                        ctx.moveTo(...points[j]);
+                        ctx.lineTo(...points[j+1]);
+                    }
+                }
+                a = b;
+                d = c;
+            }
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
     }
 
     async function mount(host) {

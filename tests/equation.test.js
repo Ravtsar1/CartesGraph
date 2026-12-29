@@ -66,6 +66,29 @@ test("failed, stale and disposed edits cannot overwrite a displayed layer", asyn
     assert.equal(await edit("x=6", () => assert.fail()), false);
 });
 
+test("editing or removing one row never releases its neighbor's program", async () => {
+    const circle = new Layer(), line = new Layer(), released = [];
+    const resource = name => ({dispose() { released.push(name); }});
+    const replace = (layer,source,name) => layer.replace(layer.invalidate(),source,() => resource(name));
+    await Promise.all([replace(circle,"x^2+y^2=4","circle"),replace(line,"y=x","line")]);
+    const original = circle.current;
+    let finish;
+    const late = line.replace(line.invalidate(),"y=2*x",() => new Promise(resolve => { finish = resolve; }));
+    await assert.rejects(replace(line,"y=","invalid"), EquationError);
+    assert.equal(line.current.source,"y=x");
+    assert.equal(circle.current,original);
+    assert.deepEqual(released,[]);
+    await replace(circle,"x^2+y^2=9","larger");
+    const live = circle.current;
+    line.dispose();
+    finish(resource("stale"));
+    assert.equal(await late,false);
+    assert.equal(circle.current,live);
+    assert.deepEqual(released,["circle","line","stale"]);
+    circle.dispose();
+    assert.deepEqual(released,["circle","line","stale","larger"]);
+});
+
 test("powers associate right, work on negative bases and retain precedence", () => {
     for (const [expr,x,y] of [
         ["x^3",-2,-8], ["x³ − 2×x",-2,-4], ["sin(π÷2)",0,1], ["x²+y²=4",0,-2], ["x^-3",-2,-.125], ["pow(x,5)",-2,-32],
