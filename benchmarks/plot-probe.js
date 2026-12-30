@@ -106,7 +106,7 @@
         const d = devicePixelRatio;
         report.engine = id("engine").textContent;
         const width = surface.width/d, height = surface.height/d;
-        const sheet = d===1 ? canvas(width,height+2*158) : null;
+        const sheet = d===1 ? canvas(width,height+Math.ceil(plotCases.length/5)*158) : null;
         if (sheet) {
             // Capture a layered scene with the original grid, glow and axis labels.
             set(first,"color","#33d8ab");

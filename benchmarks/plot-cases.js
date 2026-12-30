@@ -22,6 +22,20 @@ const plotCases = [
     {key:"solid line", source:"y=x+1", focus:[1,2],
         ink:[[0.75,1.75],[1,2],[1.25,2.25]], clear:[]},
     {key:"steep line", source:"y=100*x", focus:[0,0],
-        ink:[[-0.02,-2],[0,0],[0.02,2]], clear:[]}
+        ink:[[-0.02,-2],[0,0],[0.02,2]], clear:[]},
+    {key:"ceil", source:"y=ceil(x)", focus:[0,0.5],
+        ink:[[-1.5,-1],[-0.5,0],[0.5,1],[1.5,2]], clear:[[-1,-0.5],[0,0.5],[1,1.5]]},
+    {key:"sign", source:"y=sign(x)", focus:[0,0],
+        ink:[[-1,-1],[1,1]], clear:[[0,-0.5],[0,0.5]]},
+    {key:"corner", source:"x<0 ? -x : x", focus:[0,0],
+        ink:[[-1,1],[0,0],[1,1]], clear:[[0,-1],[0,1]]},
+    {key:"nested log", source:"y=exp(log(x))", focus:[0,0],
+        ink:[[0.5,0.5],[1,1]], clear:[[-1,1],[-1,0],[-1,-1]]},
+    {key:"circle", source:"x^2+y^2=4", focus:[0,2],
+        ink:[[0,-2],[0,2],[-2,0],[2,0]], clear:[[0,0],[0,1]]},
+    {key:"shifted pole", source:"y=1/(x-0.25)+x", focus:[0.25,0],
+        ink:[[-0.75,-1.75],[1.25,2.25]], clear:[[0.25,-1],[0.25,0],[0.25,1]]},
+    {key:"two domains", source:"x<0 ? log(-x) : sqrt(x)", focus:[0,0],
+        ink:[[-1,0],[-Math.E,1],[1,1]], clear:[[-1,1],[1,0],[1,-1]]}
 ];
 if (typeof module !== "undefined") module.exports = plotCases;

@@ -53,6 +53,17 @@ const CartesEquation = (() => {
         "==":(a,b)=>a===b, "!=":(a,b)=>a!==b, "<":(a,b)=>a<b, ">":(a,b)=>a>b, "<=":(a,b)=>a<=b, ">=":(a,b)=>a>=b,
         "&&":(a,b)=>a&&b, "||":(a,b)=>a||b, "&":(a,b)=>a&b, "|":(a,b)=>a|b, "<<":(a,b)=>a<<b, ">>":(a,b)=>a>>b
     };
+    // Tests for real-valued inputs. The same predicate is emitted for each
+    // component of a GLSL vector overload.
+    const domains = new Map([
+        ["sqrt", [u=>u+" >= 0.0", u=>u>=0]],
+        ...["log","ln","log2","log10","inversesqrt"].map(name=>[name,[u=>u+" > 0.0",u=>u>0]]),
+        ...["asin","acos"].map(name=>[name,[u=>"abs("+u+") <= 1.0",u=>Math.abs(u)<=1]]),
+        ["acosh",[u=>u+" >= 1.0",u=>u>=1]],
+        ["atanh",[u=>"abs("+u+") < 1.0",u=>Math.abs(u)<1]],
+        ["tan",[u=>"mod("+u+",3.141592653589793) != 1.5707963267948966",
+            u=>Math.abs(u%Math.PI)!==Math.PI/2]]
+    ]);
 
     function compile(source) {
         const tokens = tokenize(source);
@@ -67,27 +78,97 @@ const CartesEquation = (() => {
             depth--;
             return result;
         }
-        const atom = (type, ref, run, constant=false) => ({...typeInfo(type),ref,run,constant});
+        const atom = (type, ref, run, constant=false) => ({...typeInfo(type),ref,run,constant,rules:[]});
         const number = n => atom("float",literal(n),()=>n,true);
         const variable = id => atom("float",id,id==="x" ? (x,y)=>x : (x,y)=>y);
         function emit(type, code, args, fn, canConst=true) {
             if (!fn) gpuOnly = true;
             const ref = "cg"+lines.length;
             const constant = !!fn && canConst && args.every(a=>a.constant);
-            lines.push((constant?"const ":"")+type+" "+ref+" = "+code+";");
+            const qualifiers=constant && args.every(a=>!a.rules.length) ? "const " : "";
+            lines.push(qualifiers+type+" "+ref+" = "+code+";");
             const run = !fn ? ()=>NaN : args.length===1 ? (x,y)=>fn(args[0].run(x,y)) :
                 args.length===2 ? (x,y)=>fn(args[0].run(x,y),args[1].run(x,y)) :
                 (x,y)=>fn(...args.map(a=>a.run(x,y)));
-            if (constant) {
-                const value = run();
-                return atom(type,ref,()=>value,true);
+            const value = constant ? run() : undefined;
+            const node = atom(type,ref,constant ? ()=>value : run,constant);
+            node.code=code;
+            // Products such as a^4 share their input. Carry each rule once.
+            node.rules = [...new Set(args.flatMap(a=>a.rules))];
+            return node;
+        }
+
+        // A guard excludes undefined points, while a key distinguishes pieces
+        // separated by a pole or jump. Both use the same compiled operands on
+        // the CPU and GPU. Invalid intermediate values must not be hidden by
+        // operations such as exp(log(0)) or a comparison with NaN.
+        function guard(node, code, test) {
+            const line=lines.length-1, ok=node.ref+"Valid";
+            lines[line]="bool "+ok+" = "+code+";\n"+node.type+" "+node.ref+
+                " = "+ok+" ? ("+node.code+") : "+node.type+"(0);";
+            node.rules.push({code:ok,test});
+            return node;
+        }
+        function piece(node, code, key) {
+            node.rules.push({code,key});
+            return node;
+        }
+        function selected(condition, yes, no) {
+            // Only the active arm can invalidate the result or split a curve.
+            const rules=[...condition.rules];
+            for (const [arm,on] of [[yes,true],[no,false]]) {
+                if (!arm) continue;
+                const active=on ? condition.ref : "!"+condition.ref;
+                for (const rule of arm.rules) {
+                    if (rule.test) rules.push({
+                        code:"(!("+active+") || "+rule.code+")",
+                        test:(x,y)=>condition.run(x,y)!==on || rule.test(x,y)
+                    });
+                    else rules.push({
+                        code:"("+active+" ? "+rule.code+" : 0.0)",
+                        key:(x,y)=>condition.run(x,y)===on ? rule.key(x,y) : 0
+                    });
+                }
             }
-            return atom(type,ref,run,constant);
+            return rules;
+        }
+
+        function compileField(node) {
+            const checks=node.rules.filter(rule=>rule.test);
+            const pieces=node.rules.filter(rule=>rule.key);
+            const code=lines.filter(Boolean);
+            if (checks.length) code.push("if (!("+checks.map(r=>r.code).join(" && ")+
+                ")) return uintBitsToFloat(0x7fc00000u);");
+            const end="return "+node.ref+";";
+            const residual=checks.length ? (x,y)=>{
+                const value=node.run(x,y);
+                return !Number.isFinite(value) || checks.every(r=>r.test(x,y)) ? value : NaN;
+            } : node.run;
+            const field={glsl:[...code,end].join("\n"),residual};
+            if (pieces.length) {
+                field.branch={
+                    count:pieces.length,
+                    glsl:[...code,"region = Region("+pieces.map(r=>r.code).join(",")+");",end].join("\n"),
+                    matches:(x,y,u,v)=>pieces.every(r=>r.key(x,y)===r.key(u,v))
+                };
+            }
+            return field;
         }
         function numeric(a,at) {
             if (a.type==="float") return a;
             if (["int","uint"].includes(a.type)) return emit("float","float("+a.ref+")",[a],Number);
             fail(at,"Expected a number. Select a component or use length(), dot() or float().");
+        }
+
+        function divisor(node,b) {
+            if (b.matrix || b.constant && !b.vector) return node;
+            const zero=b.base==="float" ? "0.0" : b.base==="uint" ? "0u" : "0";
+            if (b.vector) {
+                return guard(node,"all(notEqual("+b.ref+","+b.type+"(0)))",
+                    (x,y)=>b.run(x,y).every(v=>v!==0));
+            }
+            guard(node,b.ref+" != "+zero,(x,y)=>b.run(x,y)!==0);
+            return piece(node,"sign(float("+b.ref+"))",(x,y)=>Math.sign(b.run(x,y)));
         }
 
         // A plot needs only the zero set. Keep the ordinary residual for
@@ -151,6 +232,14 @@ const CartesEquation = (() => {
             };
             const code = a.vector ? a.type+"("+Array.from("xyzw".slice(0,a.n),c=>expr("."+c)).join(",")+")" : expr("");
             const result = emit(a.type,code,[a,b],(x,y)=>spread(Math.pow,[x,y]),false);
+            if (!a.vector) {
+                guard(result,"("+a.ref+" != 0.0 || "+b.ref+" >= 0.0) && ("+
+                    a.ref+" >= 0.0 || "+b.ref+" == trunc("+b.ref+"))",(x,y)=>{
+                        const base=a.run(x,y), exponent=b.run(x,y);
+                        return (base!==0 || exponent>=0) && (base>=0 || Number.isInteger(exponent));
+                    });
+                if (exponent<0) piece(result,"sign("+a.ref+")",(x,y)=>Math.sign(a.run(x,y)));
+            }
             return exponent===-1 ? reciprocal(result,number(1),a) : result;
         }
 
@@ -158,6 +247,11 @@ const CartesEquation = (() => {
             if (op==="^") return power(a,b,at);
             if ((op==="/" || op==="%") && b.constant && b.run()===0) fail(at,"Cannot divide by zero.");
             const cmp = ["==","!=","<",">","<=",">=","||","&&"].includes(op);
+            if ((op==="||" || op==="&&") && (a.type!=="bool" || b.type!=="bool"))
+                fail(at,"Logical operators require two conditions.");
+            if ((a.base==="bool" || b.base==="bool") &&
+                (!["==","!=","||","&&"].includes(op) || a.type!==b.type))
+                fail(at,"Use float() to convert a Boolean to a number.");
             if (cmp && (a.n!==1 || b.n!==1)) fail(at,"Use a vector comparison function.");
             if (a.type==="sampler2D" || b.type==="sampler2D") fail(at,"Use tex0 in a texture function.");
             if (a.n!==1 && b.n!==1 && a.n!==b.n && !(a.matrix || b.matrix)) fail(at,"Vector lengths must match.");
@@ -176,6 +270,12 @@ const CartesEquation = (() => {
             const code = op==="%" && (a.base==="float" || b.base==="float") ?
                 "mod("+a.ref+","+b.ref+")" : a.ref+" "+op+" "+b.ref;
             const result = emit(type,code,[a,b],calc);
+            if (op==="&&" || op==="||") {
+                const and=op==="&&";
+                result.rules=selected(a,and?b:null,and?null:b);
+                result.run=and ? (x,y)=>a.run(x,y) && b.run(x,y) : (x,y)=>a.run(x,y) || b.run(x,y);
+            }
+            if (op==="/" || op==="%") divisor(result,b);
             if (a.type!=="float" || b.type!=="float" || type!=="float") return result;
             if (op==="/" && a.constant) return reciprocal(result,a,b);
             // Preserve a solvable side through a finite shift or nonzero
@@ -202,8 +302,29 @@ const CartesEquation = (() => {
             if (!args.length) invalid();
             const [a,b,c] = args;
             const refs = args.map(v=>v.ref);
+            function checked(result) {
+                if (domains.has(name)) {
+                    const [code,test]=domains.get(name);
+                    const terms=a.vector ? [..."xyzw".slice(0,a.n)].map(s=>code(a.ref+"."+s)) : [code(a.ref)];
+                    guard(result,terms.join(" && "),(x,y)=>{
+                        const input=a.run(x,y);
+                        return a.vector ? input.every(test) : test(input);
+                    });
+                }
+                if (name==="mod") divisor(result,b);
+                if (result.type!=="float") return result;
+                if (name==="tan")
+                    piece(result,"floor("+a.ref+" / 3.141592653589793 + 0.5)",
+                        (x,y)=>Math.floor(a.run(x,y)/Math.PI+0.5));
+                if (["floor","ceil","trunc","sign","step","round","roundEven"].includes(name))
+                    piece(result,result.ref,result.run);
+                if (name==="fract") piece(result,"floor("+a.ref+")",(x,y)=>Math.floor(a.run(x,y)));
+                if (name==="atan2" || name==="atan" && b)
+                    guard(result,a.ref+" != 0.0 || "+b.ref+" != 0.0",(x,y)=>a.run(x,y)!==0 || b.run(x,y)!==0);
+                return result;
+            }
             const invoke = (type,fn,identifier=name,params=refs,constant=true) =>
-                emit(type,identifier+"("+params.join(",")+")",args,fn,constant);
+                checked(emit(type,identifier+"("+params.join(",")+")",args,fn,constant));
             if (info.category==="Texture") {
                 if (a.type!=="sampler2D" || args.slice(1).some(t=>t.type==="sampler2D")) invalid();
                 const count = name==="textureSize"?2 : name.includes("Grad")?4 :
@@ -263,7 +384,7 @@ const CartesEquation = (() => {
             if (name==="pow") { arity(2); return power(a,b,at); }
             if (name==="hypot") {
                 arity(2);
-                if (a.n!==1 || b.n!==1) invalid();
+                if (a.type!=="float" || b.type!=="float") invalid();
                 return emit("float","length(vec2("+refs.join(",")+"))",args,Math.hypot);
             }
             if (name==="modf") {
@@ -280,6 +401,18 @@ const CartesEquation = (() => {
             else if (["min","max","mod","step","distance","dot","cross","reflect","atan2"].includes(name) ||
                 (info.category==="Logic" && !["any","all","not"].includes(name))) arity(2);
             else arity(1);
+            if (info.category==="Angles" || info.category==="Powers") {
+                if (a.base!=="float" || b && a.type!==b.type) invalid();
+            }
+            if (name==="step" && (b.base!=="float" || a.type!=="float" && a.type!==b.type)) invalid();
+            if (name==="smoothstep" && (c.base!=="float" || a.type!==b.type ||
+                a.type!=="float" && a.type!==c.type)) invalid();
+            if (["min","max","mod"].includes(name) &&
+                (a.base!==b.base || a.base==="bool" || b.vector && a.type!==b.type)) invalid();
+            if (name==="clamp" && (a.base!==b.base || a.base==="bool" || b.type!==c.type ||
+                b.vector && b.type!==a.type)) invalid();
+            if (name==="mix" && (a.base!=="float" || a.type!==b.type ||
+                !(c.type==="float" || c.type===a.type || c.type===vectorOf("bool",a.n)))) invalid();
             if (info.category==="Logic" && !a.vector) invalid();
             if (name==="cross" && (a.type!=="vec3" || b.type!=="vec3")) invalid();
             if (name==="ln" || name==="log")
@@ -287,7 +420,7 @@ const CartesEquation = (() => {
             if (name==="log2")
                 return logarithm(invoke(a.type,x=>spread(Math.log2,[x])),a,Math.LN2);
             if (name==="log10")
-                return logarithm(emit(a.type,"log("+a.ref+") / log(10.0)",args,x=>spread(Math.log10,[x])),a,Math.LN10);
+                return logarithm(checked(emit(a.type,"log("+a.ref+") / log(10.0)",args,x=>spread(Math.log10,[x]))),a,Math.LN10);
             if (name==="cbrt") return emit(a.type,"sign("+a.ref+") * pow(abs("+a.ref+"),"+a.type+"(1.0/3.0))",args,x=>spread(Math.cbrt,[x]));
             if (Object.hasOwn(geometric,name)) {
                 const type = ["length","distance","dot"].includes(name) ? "float" :
@@ -382,7 +515,11 @@ const CartesEquation = (() => {
                 expect(":","Expected : and an alternative expression.");
                 const no=expression();
                 if (yes.type!==no.type || yes.type==="sampler2D") fail(at,"Both alternatives must have the same type.");
-                left=emit(yes.type,left.ref+" ? "+yes.ref+" : "+no.ref,[left,yes,no],(q,a,b)=>q?a:b);
+                const condition=left;
+                left=emit(yes.type,condition.ref+" ? "+yes.ref+" : "+no.ref,[condition,yes,no],(q,a,b)=>q?a:b);
+                left.run=(x,y)=>(condition.run(x,y) ? yes : no).run(x,y);
+                left.rules=selected(condition,yes,no);
+                piece(left,"float("+condition.ref+")",condition.run);
             }
             if (["number","name","("].includes(peek().kind)) fail(peek().at,"Use * between factors.");
             return left;
@@ -396,12 +533,11 @@ const CartesEquation = (() => {
         const right=numeric(equality ? expression() : first,at);
         if (!take("end")) fail(peek().at,peek().kind==="="?"Use exactly one equals sign.":"Unexpected token.");
         const result=combine("-",left,right,at);
-        const body = node => [...lines.filter(Boolean),"return "+node.ref+";"].join("\n");
-        const equation = {glsl:body(result), residual:result.run, gpuOnly};
+        const equation = {...compileField(result),gpuOnly};
         if (!gpuOnly && !!left.solve !== !!right.solve) {
             lines.pop(); // replace the final subtraction in the rendering field
             const field = left.solve ? left.solve(right) : right.solve(left);
-            equation.contour = {glsl:body(field),residual:field.run};
+            equation.contour = compileField(field);
         }
         return equation;
     }

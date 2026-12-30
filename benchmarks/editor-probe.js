@@ -570,8 +570,9 @@
                 for (const {name,example} of [...CartesEquation.catalog,...contours]) {
                     const env={createShader:(vert,frag)=>({vert,frag})};
                     const equation=CartesEquation.compile(example);
-                    const drawer=new EquationDrawer(env,(equation.contour ?? equation).glsl);
-                    drawer.compileShader();
+                    const field=equation.contour ?? equation;
+                    const drawer=new EquationDrawer(env,field.glsl);
+                    drawer.compileShader(field.branch);
                     const program=gl.createProgram();
                     for (const [stage,src] of [[gl.VERTEX_SHADER,drawer.shader.vert],[gl.FRAGMENT_SHADER,drawer.shader.frag]]) {
                         const part=gl.createShader(stage);

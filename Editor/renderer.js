@@ -42,8 +42,9 @@ const CartesRenderer = (() => {
                         const disposeBlur = link(blurShader);
                         const bloom = CartesBloom.create(gl, blurShader._glProgram);
                         function prepare(equation) {
-                            const drawer = new EquationDrawer(p, (equation.contour ?? equation).glsl);
-                            drawer.compileShader();
+                            const field = equation.contour ?? equation;
+                            const drawer = new EquationDrawer(p, field.glsl);
+                            drawer.compileShader(field.branch);
                             const dispose = link(drawer.shader);
                             const samplesGrid = gl.getUniformLocation(drawer.shader._glProgram, "tex0") !== null;
                             return {drawer, dispose, samplesGrid};
@@ -131,15 +132,21 @@ const CartesRenderer = (() => {
     function strokeCurve(ctx, camera, prepared, style, width, height) {
         const [xMin, xMax, yMin, yMax] = camera.getMinMaxVal();
         const step = Math.max(2, Math.ceil(Math.sqrt(width * height / 110000)));
-        const sample = (x, y) => prepared.residual(xMin + x / width * (xMax - xMin),
-            yMax - y / height * (yMax - yMin));
+        const worldX = x => xMin + x / width * (xMax - xMin);
+        const worldY = y => yMax - y / height * (yMax - yMin);
+        const sample = (x, y) => prepared.residual(worldX(x),worldY(y));
         const previous = new Float64Array(Math.ceil(width / step) + 1);
         for (let i = 0; i < previous.length; i++) previous[i] = sample(i * step, 0);
         // Keep edge pairing intact when an apparent zero is really a jump.
         function edge(points, u, v, x, y, dx, dy) {
             if ((u < 0) === (v < 0)) return;
+            // A change of branch alone does not establish a root. Test the
+            // endpoints and every refinement on the same piece of the graph.
+            const matches = t => !prepared.branch || prepared.branch.matches(
+                worldX(x),worldY(y),worldX(x+dx*t),worldY(y+dy*t));
+            if (!matches(1)) { points.push(null); return; }
             let fraction = u / (u - v);
-            const at = t => sample(x + dx*t, y + dy*t);
+            const at = t => matches(t) ? sample(x + dx*t, y + dy*t) : NaN;
             const tolerance = 0.25 * Math.min(Math.abs(u), Math.abs(v));
             if (!(Math.abs(at(fraction)) <= tolerance)) {
                 let lo = 0, hi = 1, a = u, b = v;

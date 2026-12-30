@@ -7,7 +7,10 @@ class EquationDrawer extends FormulaDrawer {
             gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
         }`;
 
-    compileShader() {
+    compileShader(branch) {
+        // Give each distinct denominator or piece its own key. Comparing the
+        // tuple avoids treating two simultaneous sign changes as cancellation.
+        const keys = Array.from({length:branch?.count || 1},(_,i)=>"key"+i);
         const fragment = `#version 300 es
             precision highp float;
             precision highp int;
@@ -25,13 +28,20 @@ class EquationDrawer extends FormulaDrawer {
                 return (mod(n,2.0) == 0.0 ? 1.0 : -1.0) * pow(-a,n);
             }
 
-            float funcForm(float x, float y) {
-                ${this.formula}
+            struct Region { float ${keys.join(", ")}; };
+
+            float funcForm(float x, float y, out Region region) {
+                region = Region(${keys.map(()=>"0.0").join(", ")});
+                ${branch?.glsl ?? this.formula}
             }
 
             bool valid(float v) { return !(isnan(v) || isinf(v)); }
 
-            float field(vec2 p) { return funcForm(p.x, p.y); }
+            float nearby(vec2 p, Region center) {
+                Region neighbor;
+                float value = funcForm(p.x, p.y, neighbor);
+                return neighbor == center ? value : uintBitsToFloat(0x7fc00000u);
+            }
 
             // Use a one-sided difference at domain boundaries and sharp jumps.
             float slope(float back, float z, float ahead) {
@@ -49,18 +59,18 @@ class EquationDrawer extends FormulaDrawer {
 
             // A steep exponential can vary by orders of magnitude inside one
             // stroke. Refine only the local interval if the tangent estimate fails.
-            float refine(vec2 p, vec2 axis, float z, float endValue) {
+            float refine(vec2 p, vec2 axis, float z, float endValue, Region center) {
                 float lo = 0.0, hi = 1.0, a = z, b = endValue;
                 for (int i = 0; i < 6; ++i) {
                     float mid = (lo + hi) * 0.5;
-                    float v = field(p + mid * axis);
+                    float v = nearby(p + mid * axis,center);
                     if (!valid(v)) return 1.0;
                     if (v == 0.0) return mid;
                     if (sign(v) == sign(z)) { lo = mid; a = v; }
                     else { hi = mid; b = v; }
                 }
                 float fraction = mix(lo,hi,a/(a-b));
-                float error = field(p + fraction * axis);
+                float error = nearby(p + fraction * axis,center);
                 // Bisection also converges on jumps. Accept only an actual
                 // improvement over both endpoint residuals.
                 if (!valid(error) || abs(error) > 0.25 * min(abs(z),abs(endValue))) return 1.0;
@@ -72,12 +82,13 @@ class EquationDrawer extends FormulaDrawer {
                 float reach = halfWidth + 0.5;
                 float h = 1.415 * reach;
                 vec2 offset = h * unitsPerPixel;
-                float z = field(p);
-                float l = field(p - vec2(offset.x, 0.0));
-                float r = field(p + vec2(offset.x, 0.0));
-                float b = field(p - vec2(0.0, offset.y));
-                float t = field(p + vec2(0.0, offset.y));
+                Region center;
+                float z = funcForm(p.x,p.y,center);
                 if (!valid(z)) return 0.0;
+                float l = nearby(p - vec2(offset.x, 0.0),center);
+                float r = nearby(p + vec2(offset.x, 0.0),center);
+                float b = nearby(p - vec2(0.0, offset.y),center);
+                float t = nearby(p + vec2(0.0, offset.y),center);
                 if (z == 0.0) {
                     // A flat zero plateau (including underflow) isn't a contour.
                     return ((valid(l) && l != 0.0) || (valid(r) && r != 0.0) ||
@@ -108,7 +119,7 @@ class EquationDrawer extends FormulaDrawer {
                     vec2 stepToRoot = -(z / scale) * n / dot(n,n);
                     float d = h * length(stepToRoot);
                     if (d < reach) {
-                        float error = field(p + stepToRoot * offset);
+                        float error = nearby(p + stepToRoot * offset,center);
                         float tolerance = (bracket ? 0.35 : 0.01) * abs(z) + 0.0001 * scale;
                         if (valid(error) && abs(error) <= tolerance)
                             return 1.0 - smoothstep(halfWidth - 0.5, reach, d);
@@ -119,7 +130,7 @@ class EquationDrawer extends FormulaDrawer {
                 bool negative = alongX ? crosses(z,l) : crosses(z,b);
                 vec2 axis = alongX ? vec2(offset.x,0.0) : vec2(0.0,offset.y);
                 float endpoint = alongX ? (negative ? l : r) : (negative ? b : t);
-                float d = h * refine(p, negative ? -axis : axis, z, endpoint);
+                float d = h * refine(p, negative ? -axis : axis, z, endpoint, center);
                 return 1.0 - smoothstep(halfWidth - 0.5, reach, d);
             }
 
