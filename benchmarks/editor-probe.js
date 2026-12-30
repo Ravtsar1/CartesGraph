@@ -66,7 +66,9 @@
             let left = w, right = -1, bottom = -1, top = h;
             for (let y = 0, i = 0; y < h; ++y) {
                 for (let x = 0; x < w; ++x, i += 4) {
-                    if (rgba[i] < 145 || rgba[i+1] - rgba[i+2] < 75) continue;
+                    // The grid is nearly gray. A curve can use any bright palette color.
+                    const high = Math.max(rgba[i],rgba[i+1],rgba[i+2]);
+                    if (high < 145 || high - Math.min(rgba[i],rgba[i+1],rgba[i+2]) < 75) continue;
                     left = Math.min(left, x);
                     right = Math.max(right, x);
                     top = Math.min(top, y);
@@ -165,7 +167,7 @@
         await settle();
         check(Math.abs(circle("reset")[2] - resized[2]) < 3, "reset");
         // Sample the actual display, including compositing. Check both the ink and
-        // faint light below the yellow threshold used by bounds().
+        // faint light below the color threshold used by bounds().
         function pixels(source = surface, labels = false) {
             const c = document.createElement("canvas");
             c.width = surface.width;
@@ -177,11 +179,13 @@
         }
         const W = surface.width, H = surface.height, unit = Math.min(W,H)/8;
         function peak(data, x, y, r = d) {
-            let red = 0;
+            let high = 0;
             for (let j = Math.floor(y-r); j <= Math.floor(y+r); j++)
-                for (let i = Math.floor(x-r); i <= Math.floor(x+r); i++)
-                    red = Math.max(red,data[4*(j*W+i)]);
-            return red;
+                for (let i = Math.floor(x-r); i <= Math.floor(x+r); i++) {
+                    const k = 4*(j*W+i);
+                    high = Math.max(high,data[k],data[k+1],data[k+2]);
+                }
+            return high;
         }
         function setControl(name,value,row = first) {
             field(name,row).value = value;
@@ -339,6 +343,8 @@
         id("addEquation").click();
         const second = rows.lastElementChild, line = field("equation",second);
         check(rows.children.length===2 && document.activeElement===line && !line.value,"add and focus a blank row");
+        const secondColor = field("color",second).value;
+        check(field("color").value==="#ffe633" && secondColor==="#59d9ff","initial palette colors");
         const ids = [...document.querySelectorAll("[id]")].map(el=>el.id);
         check(new Set(ids).size===ids.length,"duplicate control IDs");
         edit("y=x",true,line);
@@ -543,13 +549,27 @@
         check(same(pixels(),gridStyled),"dragging down did not restore the original stack");
         field("revert",second).click();
         field("resetStroke",second).click();
-        check(field("color").value==="#14dca0" && field("color",second).value==="#ffe633" &&
+        check(field("color").value==="#14dca0" && field("color",second).value===secondColor &&
             field("opacity",second).value==="100","row-local style reset");
         field("resetStroke").click();
         id("grid").click();
         await settle();
         check(same(pixels(),both),"reset did not restore original rendering");
         report.styles = {overlap,haloRGB,png:true};
+        // Exercise the actual Add button, including wraparound and a reset after moving.
+        for (let i=0; i<10; i++) id("addEquation").click();
+        const batch = [...rows.children];
+        const colors = batch.map(row => field("color",row).value);
+        check(new Set(colors.slice(0,10)).size===10 && colors[10]==="#ffe633" && colors[11]===secondColor,
+            "ten distinct colors must repeat in creation order");
+        report.palette = colors;
+        const eleventh = batch[10];
+        field("moveUp",eleventh).click();
+        setControl("color","#123456",eleventh);
+        field("resetStroke",eleventh).click();
+        check(field("color",eleventh).value===colors[0] && field("color",batch[9]).value===colors[9],
+            "moving or resetting a row changed its palette assignment");
+        for (const row of batch.slice(2)) field("remove",row).click();
         edit("y=-x",false,line);
         field("moveDown").click();
         await new Promise(resolve => setTimeout(resolve,220));
@@ -563,6 +583,9 @@
         check(rows.children.length===1 && same(pixels(),circleAlone),"pending edit survived removal");
         id("addEquation").click();
         const next = rows.lastElementChild;
+        check(field("color",next).value===colors[2],"removing rows interrupted the color cycle");
+        // Match the reference line's style for the pixel comparison below.
+        setControl("color",secondColor,next);
         edit("y=x",true,field("equation",next));
         field("remove").click();
         await settle();

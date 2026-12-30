@@ -1,6 +1,11 @@
 // One stable DOM row owns one revision stream and one last valid plot.
 // Selecting another row never transfers its draft, timer or renderer resources.
 class EquationRow {
+    static palette = Object.freeze([
+        "#ffe633", "#59d9ff", "#ff6475", "#55e288", "#c18aff",
+        "#ff9d42", "#2be2c1", "#ff7acd", "#769bff", "#baef4e"
+    ]);
+
     constructor(id, {renderer, select, remove, shift, changed}) {
         this.layer = new CartesEquation.Layer();
         this.renderer = renderer;
@@ -19,6 +24,9 @@ class EquationRow {
         this.down = find("moveDown");
         this.remove = find("remove");
         this.color = find("color");
+        // The creation ID stays fixed when rows move. Reset style uses this same default.
+        const palette = EquationRow.palette;
+        this.color.defaultValue = palette[(id - 1) % palette.length];
         this.input = find("equation");
         this.feedback = find("feedback");
         this.highlight = find("highlight");

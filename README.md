@@ -20,7 +20,9 @@ Click a name like **Equation 1** to change it. Enter or clicking away saves the 
 
 The editor draws from top to bottom. The bottom row draws last and appears in front, including in PNG exports. Drag the dotted handle or click the arrows to reorder rows. With a row focused, **Alt + ↑** moves it back one step and **Alt + ↓** brings it forward. Each row keeps its formula, style and visibility.
 
-Choose the color square beside an equation to tint its line and glow. Open **Line & glow** to set **Opacity** from 0% to 100%. Try a green circle and a pink line at 50% to see them blend where they cross. **Reset style** restores the selected row to yellow at full opacity with the original width and glow. **Save PNG** includes the visible curves, their styles and the current grid setting.
+New equations cycle through ten colors in creation order. Equations 1 and 11 start yellow. Moving or deleting a row leaves the other colors alone. Layered examples apply their own colors over these defaults.
+
+Choose the color square beside an equation to tint its line and glow. Open **Line & glow** to set **Opacity** from 0% to 100%. Try a green circle and a pink line at 50% to see them blend where they cross. **Reset style** restores the selected row’s assigned color at full opacity with the original width and glow. **Save PNG** includes the visible curves, their styles and the current grid setting.
 
 Try `y =` in the line’s row. Its line stays visible while the row explains the error. Edit the circle, then press Escape in the line’s input to restore the line's last valid equation. Removing the last row gives you a fresh empty input.
 
@@ -32,7 +34,7 @@ To check the original single-equation controls, reload the page first. Edits las
 4. Select **Exponential** (`y = 3^x`), turn off the grid and zoom out. The empty area on the right should stay charcoal even after the graph leaves the top edge.
 5. Open **Line & glow**. Set **Glow** to 0% to isolate the stroke. Raise it to see the halo, adjust its radius independently of line width, or use **Reset style**. Save PNG includes these settings.
 
-The WebGL 2 editor uses the original CartesGraph grid shader on charcoal, yellow curves by default and Inconsolata labels. Open **Functions** to search the [catalog](Simulator/equation/Builtins.js), insert a function around a selection or click **Try** to plot its example.
+The WebGL 2 editor uses the original CartesGraph grid shader on charcoal and Inconsolata labels. Open **Functions** to search the [catalog](Simulator/equation/Builtins.js), insert a function around a selection or click **Try** to plot its example.
 
 | Type this | Result |
 | --- | --- |
