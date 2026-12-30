@@ -150,7 +150,17 @@ const CartesRenderer = (() => {
                     else { hi = mid; b = value; }
                 }
                 fraction = lo + (hi - lo) * (a / (a - b));
-                if (!(Math.abs(at(fraction)) <= tolerance)) { points.push(null); return; }
+                // A root on a grid vertex can round back to the endpoint even
+                // after refinement. Allow a few ulps of pixel position only
+                // when the residual range also shrank, unlike a jump or pole.
+                const range = Math.abs(b - a);
+                const slope = range / ((hi - lo) * step);
+                const roundoff = range < Math.abs(v - u) / 8 && Number.isFinite(slope)
+                    ? 8 * Number.EPSILON * Math.max(width,height) * slope : 0;
+                if (!(Math.abs(at(fraction)) <= Math.max(tolerance,roundoff))) {
+                    points.push(null);
+                    return;
+                }
             }
             points.push([x + dx * fraction, y + dy * fraction]);
         }

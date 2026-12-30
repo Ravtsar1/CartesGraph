@@ -1,0 +1,55 @@
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const vm = require("node:vm");
+const {compile} = require("../Simulator/equation/Equation");
+
+// Record the paths handed to Canvas 2D before antialiasing and glow can hide gaps.
+async function plot(source) {
+    const segments = [];
+    let start;
+    const context = vm.createContext({document: {
+        createElement() {
+            return {style:{}, getContext() {
+                return {
+                    canvas:this, setTransform(){}, clearRect(){}, fillRect(){},
+                    save(){}, restore(){}, drawImage(){}, beginPath(){}, stroke(){},
+                    moveTo(x,y) { start = [x,y]; },
+                    lineTo(x,y) { segments.push([...start,x,y]); }
+                };
+            }};
+        }
+    }});
+    for (const file of ["../Simulator/Coordinate-Handler/CoordinateHandler","../Editor/renderer"]) {
+        vm.runInContext(readFileSync(require.resolve(file),"utf8"),context);
+    }
+    const renderer = await vm.runInContext("CartesRenderer.mount({replaceChildren(){}})",context);
+    renderer.resize(624,464,1);
+    renderer.camera.sideLength = 8;
+    renderer.camera.constrainUnit125();
+    const prepared = renderer.prepare(compile(source));
+    const style = {rgb:[255,230,51],width:2,gain:0,radius:9,opacity:1};
+    renderer.paint([{prepared,style}],false);
+    return segments;
+}
+
+test("a diagonal through sample vertices has no missing segments", async () => {
+    const segments = await plot("y=x+1");
+    // At 58 px per unit the visible line runs from (22,464) to (486,0).
+    const covered = new Set();
+    for (const [x0,y0,x1,y1] of segments) {
+        assert.ok(Math.abs(x0+y0-486)<1e-8 && Math.abs(x1+y1-486)<1e-8);
+        for (let x=Math.round(Math.min(x0,x1)); x<Math.round(Math.max(x0,x1)); x++) covered.add(x);
+    }
+    assert.equal(covered.size,464);
+});
+
+test("jumps and poles still leave the intervening region empty", async () => {
+    for (const source of ["x < 0 ? -1 : 1","y=1/(x-0.01)"]) {
+        const segments = await plot(source);
+        assert.ok(segments.length>0,source);
+        for (const [x0,y0,x1,y1] of segments) {
+            assert.ok(Math.abs((x0+x1)/2-312)>10 || Math.abs((y0+y1)/2-232)>40,source);
+        }
+    }
+});
