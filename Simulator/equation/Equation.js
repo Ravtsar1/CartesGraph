@@ -115,15 +115,19 @@ const CartesEquation = (() => {
         function logarithm(node,argument,base) {
             if (argument.type!=="float" || argument.constant) return node;
             return isolatable(node, target => {
-                // Invert the log on the steep side. Above argument=1 keep
-                // the log to avoid exp overflow. The pieces meet with slope 1.
+                // Use x-exp(y) on the vertical tail and log(x)-y on the
+                // horizontal tail. Extend both along their tangent at (1,0)
+                // outside the safe half. Taking the smaller field keeps even
+                // a many-unit pixel footprint linear across the nearer tail.
+                // exp(-80) is positive in float32 and far below pixel scale.
                 const t = emit("float",target.ref+" * "+literal(base),[target],v=>v*base);
                 const x = argument.ref, y = t.ref;
                 return emit("float",
-                    "min("+x+",1.0) + log(max("+x+",1.0)) - "+
-                    "(exp(clamp("+y+",-80.0,0.0)) + max("+y+",0.0))",
-                    [argument,t], (u,v)=>(u>1 ? 1+Math.log(u) : u) -
-                        (v>0 ? 1+v : Math.exp(Math.max(-80,v))));
+                    "min("+x+" - exp(clamp("+y+",-80.0,0.0)) - max("+y+",0.0), "+
+                    "min("+x+" - 1.0,0.0) + log(max("+x+",1.0)) - "+y+")",
+                    [argument,t], (u,v)=>Math.min(
+                        u - (v>0 ? 1+v : Math.exp(Math.max(-80,v))),
+                        (u>1 ? Math.log(u) : u-1) - v));
             });
         }
 
@@ -172,8 +176,19 @@ const CartesEquation = (() => {
             const code = op==="%" && (a.base==="float" || b.base==="float") ?
                 "mod("+a.ref+","+b.ref+")" : a.ref+" "+op+" "+b.ref;
             const result = emit(type,code,[a,b],calc);
-            if (op==="/" && a.type==="float" && b.type==="float" && a.constant)
-                return reciprocal(result,a,b);
+            if (a.type!=="float" || b.type!=="float" || type!=="float") return result;
+            if (op==="/" && a.constant) return reciprocal(result,a,b);
+            // Preserve a solvable side through a finite shift or nonzero
+            // scale, e.g. y = 2*ln(x) - 3. Never invert a variable factor.
+            const reverse = b.solve && a.constant;
+            const term = reverse ? b : a, k = reverse ? a : b;
+            if (term.solve && k.constant && Number.isFinite(Math.fround(k.run()))) {
+                const inverse = {"+":"-", "-":"+", "*":"/", "/":"*"}[op];
+                if (inverse && (op==="+" || op==="-" || Math.fround(k.run())!==0)) {
+                    return isolatable(result, target => term.solve(reverse && op==="-"
+                        ? combine("-",k,target,at) : combine(inverse,target,k,at)));
+                }
+            }
             return result;
         }
 
@@ -345,7 +360,10 @@ const CartesEquation = (() => {
                 if (kind==="!" && node.type!=="bool") fail(at,"Expected a Boolean.");
                 if (kind==="~" && !["int","uint"].includes(node.base)) fail(at,"Expected an integer.");
                 const fn=kind==="!"?a=>!a:kind==="~"?a=>~a:a=>-a;
+                const operand=node;
                 node=emit(node.type,kind+node.ref,[node],v=>spread(fn,[v]));
+                if (kind==="-" && operand.solve)
+                    node=isolatable(node,target=>operand.solve(combine("-",number(0),target,at)));
             }
             return node;
         }

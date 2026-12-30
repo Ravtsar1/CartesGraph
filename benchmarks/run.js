@@ -148,7 +148,7 @@ async function editor() {
     }
 }
 
-// Track the three open issues in CHECKPOINT-v0.2.md. Allow only those
+// Track the two remaining issues in CHECKPOINT-v0.2.md. Allow only those
 // coordinates to differ. A regression elsewhere still fails the review.
 async function review() {
     const scenes = require("./plot-cases");
@@ -171,9 +171,18 @@ async function review() {
                 }
                 for (const [x,y] of plot.unexpected || []) {
                     const openHole = scene.key==="quotient" && x===1 && y===2;
-                    const invalidLog = variant==="gpu" && scene.key==="log" && x===-1 && y===0;
-                    assert.ok(openHole || invalidLog,where+" unexpected stroke at "+[x,y]);
+                    assert.ok(openHole,where+" unexpected stroke at "+[x,y]);
                 }
+            }
+        }
+        assert.equal(report.tails.length,8);
+        for (const tail of report.tails) {
+            for (const key of ["upper","lower","log"]) {
+                const {min,max,error,gaps} = tail[key];
+                const where = variant+" "+d+"x "+key+" step "+tail.steps+" width "+tail.width;
+                assert.equal(gaps,0,where+" missing rows");
+                assert.ok(min>=tail.width-0.25 && max<=tail.width+0.25,where+" thickness "+min+".."+max);
+                assert.ok(error<=0.3,where+" center drift "+error);
             }
         }
         if (d===1) {

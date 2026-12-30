@@ -72,8 +72,8 @@
 
     async function tails(row,surface,d) {
         report.tails=[];
-        for (const [steps,width] of [[0,2],[6,2],[12,2],[24,2],[12,1],[12,4]]) {
-            frameElement.width = String(steps===6 || steps===24 ? 961 : 960);
+        for (const [steps,width] of [[0,2],[6,2],[12,2],[24,2],[36,2],[42,2],[12,1],[12,4]]) {
+            frameElement.width = String(steps===6 || steps>=24 ? 961 : 960);
             await settle();
             id("home").click();
             for (let i=0; i<steps; i++) id("minus").click();
