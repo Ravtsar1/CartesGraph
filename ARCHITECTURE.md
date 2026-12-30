@@ -73,6 +73,16 @@ The [editor](Editor/index.html) accepts one scalar expression (interpreted as y)
 
 [Editor/renderer.js](Editor/renderer.js) updates CoordinateHandler's grid uniforms without activating the p5 mouse handler. The WebGL 2 pass clears to 18% gray and runs `drawGrid()` using the exact [vertex](Simulator/Coordinate-Handler/default.vert) and [fragment](Simulator/Coordinate-Handler/default.frag) shaders in the examples. [Editor/grid.js](Editor/grid.js) contains a local-file copy, checked for equality by an offline test. Update both when editing those shaders.
 
+### Stroke width near asymptotes
+
+The compiler keeps the original signed residual and GLSL for evaluation. Both editor renderers prefer an optional `contour` field that has the same visible zero set. This lets a stroke extend across a pixel containing a pole or domain boundary without evaluating the original function at the singularity. Glow and line width still use the same style controls.
+
+- For `v = c/u` with finite nonzero constant `c`, draw `v*u - c = 0`. The denominator cannot vanish on this contour. Variable numerators keep the original form because clearing a common zero could fill a hole.
+- For `v = ln(u)`, use `u - exp(v)` along the vertical tail and `ln(u) - v` along the horizontal tail. Extend the exponential above zero and the logarithm below one using their tangents at the join. The smaller of the two residuals selects the appropriate branch. The exponential argument has a lower limit of −80 so the computed root stays positive in float32 even far below the visible pixel scale.
+- The compiler also handles reversed equalities, scalar powers of −1, log bases 2 and 10, and shifts or nonzero scales by constants. General compositions and variable numerators still use ordinary sampling.
+
+The [Chrome probe](benchmarks/plot-probe.js) disables the grid and glow. It measures the width and center of the stroke by integrating antialiased pixel coverage across each row. Run `node benchmarks/run.js --review` to check the upper and lower reciprocal branches and the lower natural-log branch on both renderers.
+
 [EquationDrawer](Editor/EquationDrawer.js) writes anti-aliased contour coverage to an R8 texture. It tests nearby values for a crossing or a possible quadratic contact. The gradient estimates distance only over the stroke footprint. If the tangent estimate fails, the renderer bisects the local sign-changing interval six times and checks the interpolated residual. This preserves steep branches while rejecting jumps that fail to approach zero. This is a local numerical test and can miss fine detail.
 
 [Bloom](Editor/Bloom.js) applies a normalized Gaussian to coverage alone. Its horizontal pass writes a second R8 texture. The vertical pass adds the halo outside the sharp stroke and blends the result onto the existing grid. The default 2 px stroke and 9 px blur radius are in CSS pixels. Zero glow skips both convolutions. The renderer reuses buffers across edits, recreates them for new backing dimensions and restores p5's WebGL state. Only expressions that reference `tex0` need an extra copy of the background.

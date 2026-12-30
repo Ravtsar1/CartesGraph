@@ -565,9 +565,12 @@
             if (d === 1) {
                 const failures = [];
                 report.compiled = 0;
-                for (const {name,example} of CartesEquation.catalog) {
+                const contours = ["y=2*ln(x-1)-3","1-2/(x+3)=y","y=-ln(x)/2","y-3=5/(x+1)",
+                    "ln(x)+1=0","y=x^-1","pow(x,-1)"].map(example=>({name:example,example}));
+                for (const {name,example} of [...CartesEquation.catalog,...contours]) {
                     const env={createShader:(vert,frag)=>({vert,frag})};
-                    const drawer=new EquationDrawer(env,CartesEquation.compile(example).glsl);
+                    const equation=CartesEquation.compile(example);
+                    const drawer=new EquationDrawer(env,(equation.contour ?? equation).glsl);
                     drawer.compileShader();
                     const program=gl.createProgram();
                     for (const [stage,src] of [[gl.VERTEX_SHADER,drawer.shader.vert],[gl.FRAGMENT_SHADER,drawer.shader.frag]]) {

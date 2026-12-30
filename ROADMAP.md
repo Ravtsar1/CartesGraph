@@ -8,9 +8,13 @@ The [editor](Editor/index.html) draws independent one-line equations over the da
 
 The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The December 31 review and January 2 investigation finished on December 30. The January 1 buffer stays free.
 
+### Follow-up on December 30
+
+A [row-by-row test](https://github.com/Ravtsar1/CartesGraph/actions/runs/52679946980) reproduced disappearing tails for `y=1/x` and `y=ln(x)` on both renderers. The editor now uses [equivalent contours](ARCHITECTURE.md#stroke-width-near-asymptotes) for those equations. The [updated browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52680749784) measures width and position from Home through 42 zoom-out steps and checks that the extra negative branch of `log(x)` stays absent.
+
 ### What is still missing
 
-- **Discontinuous plots.** Start the domain work with `y = log(x)`. In the hosted WebGL run, the curve went through `(-1, 0)`. Canvas 2D left that point clear. Check domain validity in the [parser](Simulator/equation/Equation.js) and [shader](Editor/EquationDrawer.js), then retest the square-root endpoint and the excluded point in `(x^2-1)/(x-1)` on both renderers. Keep the existing one-line workflow and continuous controls.
+- **Discontinuous plots.** Extend domain tracking to nested expressions and conditional branches in the [parser](Simulator/equation/Equation.js) and [shader](Editor/EquationDrawer.js). Retest the square-root endpoint and the excluded point in `(x^2-1)/(x-1)` on both renderers. Keep the existing one-line workflow and continuous controls.
 - **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
 ### Language direction

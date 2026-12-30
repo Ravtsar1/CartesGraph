@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const {compile} = require("../Simulator/equation/Equation");
 
 // Record the paths handed to Canvas 2D before antialiasing and glow can hide gaps.
-async function plot(source) {
+async function plot(source, width=624, height=464, steps=0) {
     const segments = [];
     let start;
     const context = vm.createContext({document: {
@@ -24,8 +24,8 @@ async function plot(source) {
         vm.runInContext(readFileSync(require.resolve(file),"utf8"),context);
     }
     const renderer = await vm.runInContext("CartesRenderer.mount({replaceChildren(){}})",context);
-    renderer.resize(624,464,1);
-    renderer.camera.sideLength = 8;
+    renderer.resize(width,height,1);
+    renderer.camera.sideLength = 8*1.25**steps;
     renderer.camera.constrainUnit125();
     const prepared = renderer.prepare(compile(source));
     const style = {rgb:[255,230,51],width:2,gain:0,radius:9,opacity:1};
@@ -50,6 +50,26 @@ test("jumps and poles still leave the intervening region empty", async () => {
         assert.ok(segments.length>0,source);
         for (const [x0,y0,x1,y1] of segments) {
             assert.ok(Math.abs((x0+x1)/2-312)>10 || Math.abs((y0+y1)/2-232)>40,source);
+        }
+    }
+});
+
+test("reciprocal and log tails span every row even on a sample column", async () => {
+    for (const [width,steps] of [[623,12],[624,36]]) {
+        const unit=58.5/1.25**steps;
+        for (const source of ["y=1/x","y=ln(x)"]) {
+            const segments=await plot(source,width,468,steps);
+            const reciprocal=source==="y=1/x";
+            for (const sign of reciprocal ? [-1,1] : [-1]) {
+                for (let k=141.5; k<225; k++) {
+                    const y=sign*k/unit;
+                    const x=width/2+unit*(reciprocal ? 1/y : Math.exp(y));
+                    const row=234-sign*k;
+                    const reaches=segments.some(([a,b,c,d])=>
+                        (row-b)*(row-d)<0 && Math.abs(a+(c-a)*(row-b)/(d-b)-x)<0.1);
+                    assert.ok(reaches,source+" missed row "+row+" at step "+steps);
+                }
+            }
         }
     }
 });
