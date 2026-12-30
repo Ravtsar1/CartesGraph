@@ -18,6 +18,38 @@
         const input = field("equation");
         const host = id("surface"), surface = host.querySelector("canvas");
         const d = report.density;
+
+        // Only instrument this test canvas. Keep handles so a missing deletion
+        // can't be hidden by garbage collection or by a visually correct frame.
+        const gpu = report.engine === "WebGL 2" ? surface.getContext("webgl2") : null;
+        const programs = [], masks = new Map();
+        const live = () => programs.filter(program => gpu.isProgram(program));
+        if (gpu) {
+            const link = gpu.linkProgram, draw = gpu.drawArrays;
+            gpu.linkProgram = function (program) {
+                link.call(this,program);
+                if (this.getProgramParameter(program,this.LINK_STATUS) &&
+                    this.getUniformLocation(program,"unitsPerPixel") !== null) programs.push(program);
+            };
+            gpu.drawArrays = function (mode, firstVertex, count) {
+                if (mode === this.TRIANGLES && count === 3 &&
+                    programs.includes(this.getParameter(this.CURRENT_PROGRAM))) {
+                    const target = this.getParameter(this.DRAW_FRAMEBUFFER_BINDING);
+                    if (target && !masks.has(target)) {
+                        masks.set(target,this.getFramebufferAttachmentParameter(
+                            this.DRAW_FRAMEBUFFER,this.COLOR_ATTACHMENT0,this.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME));
+                    }
+                }
+                draw.call(this,mode,firstVertex,count);
+            };
+        }
+        function labelPixels() {
+            const axes = id("axes");
+            const rgba = axes.getContext("2d").getImageData(0,0,axes.width,axes.height).data;
+            let nonzero = 0;
+            for (let i=3; i<rgba.length; i+=4) if (rgba[i]) nonzero++;
+            return nonzero;
+        }
         function edit(value, enter = true, target = input) {
             target.value = value;
             target.dispatchEvent(new Event("input", {bubbles:true}));
@@ -89,10 +121,13 @@
             }
             return {dark,major,minor};
         }
+        report.labels = labelPixels();
+        check(report.labels > 100,"missing axis label overlay");
         report.grid=gridPixels();
         check(report.grid.dark>1000 && report.grid.major>100 && report.grid.minor>100,"original grid palette missing");
         id("grid").click();
         await settle();
+        check(labelPixels()===0,"grid off left stale labels");
         check(gridPixels().major===0,"grid toggle did not affect render surface");
         field("visible").click();
         check(id("grid").getAttribute("aria-pressed") === "false", "grid");
@@ -100,6 +135,12 @@
         id("split").dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowRight"}));
         await settle();
         const resized = circle("sidebar");
+        check(labelPixels()>100,"missing labels after resize");
+        if (gpu) {
+            check(masks.size>=2,"resize did not recreate mask");
+            const [oldTarget,oldTexture] = masks.entries().next().value;
+            check(!gpu.isFramebuffer(oldTarget) && !gpu.isTexture(oldTexture),"old mask survived resize");
+        }
         check(resized[2] < start[2] - 5 && Math.abs(start[0]-resized[0]) < 3, "resize changed scale");
         id("toggle").click();
         await settle();
@@ -367,6 +408,8 @@
         setControl("color","#f03c64",second);
         setControl("lineWidth",4,second);
         await settle();
+        const beforeReorder = gpu && live();
+        if (gpu) check(beforeReorder.length===2,"stale program after edit");
         const opaque = pixels();
         const circleColor = [20,220,160], lineColor = [240,60,100];
         closeColor(rgb(opaque,0,2),circleColor,"circle color");
@@ -398,6 +441,8 @@
         check(rows.lastElementChild===second && document.activeElement===line && same(pixels(),half),"Alt+Down did not bring the line forward");
         await checkExport(half);
         report.order={bottomCircle:backRGB,bottomLine:overlap};
+        if (gpu) check(live().length===2 && beforeReorder.every(p=>gpu.isProgram(p)),
+            "styling or moving a row replaced a program");
         id("grid").click();
         setControl("opacity",0,second);
         await settle();
@@ -485,6 +530,7 @@
         field("remove",next).click();
         await settle();
         check(rows.children.length===1 && !bounds() && id("download").disabled,"empty graph or stale export");
+        if (gpu) check(live().length===0,"program survived removal of final row");
         report.layers = "independent";
         id("grid").click();
         frameElement.width = "390";
@@ -512,7 +558,9 @@
         await settle();
         circle("reopen");
         if (report.engine === "WebGL 2") {
-            const gl = surface.getContext("webgl2") || surface.getContext("webgl");
+            delete gpu.linkProgram;
+            delete gpu.drawArrays;
+            const gl = gpu;
             check(gl && gl.getError() === gl.NO_ERROR, "WebGL error");
             if (d === 1) {
                 const failures = [];
@@ -536,6 +584,19 @@
                 }
                 check(!failures.length,failures.join(" / "));
             }
+        }
+        // A cached page must keep its state. A real teardown must release it.
+        window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
+        check(rows.children.length===1 && surface.isConnected,"cached page lost editor");
+        if (gpu) check(live().length===1,"expected one remaining live program");
+        window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:false}));
+        check(!rows.children.length && !surface.isConnected,"page teardown left editor nodes");
+        if (gpu) {
+            check(live().length===0,"page teardown left equation programs");
+            for (const [fbo,texture] of masks) {
+                check(!gpu.isFramebuffer(fbo) && !gpu.isTexture(texture),"page teardown left mask");
+            }
+            report.released = {programs:programs.length,masks:masks.size};
         }
         report.complete = true;
     }
