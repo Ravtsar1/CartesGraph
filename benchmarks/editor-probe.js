@@ -95,6 +95,11 @@
         check(input.getAttribute("aria-invalid") === "true" && field("feedback").textContent.includes("Column 7"), "missing error");
         check(field("highlight").querySelector("mark")?.textContent === "=", "error location");
         check(JSON.stringify(bounds()) === JSON.stringify(larger), "invalid edit changed the last valid plot");
+        edit("y=atan(vec2(x),y).x");
+        await settle();
+        check(input.getAttribute("aria-invalid")==="true" && field("feedback").textContent.includes("Column 3"),
+            "invalid overload must point to the function");
+        check(JSON.stringify(bounds())===JSON.stringify(larger),"overload replaced the last valid graph");
         field("revert").click();
         check(input.value === "x^2+y^2=9", "restore");
         edit("x=1");
@@ -566,7 +571,10 @@
                 const failures = [];
                 report.compiled = 0;
                 const contours = ["y=2*ln(x-1)-3","1-2/(x+3)=y","y=-ln(x)/2","y-3=5/(x+1)",
-                    "ln(x)+1=0","y=x^-1","pow(x,-1)"].map(example=>({name:example,example}));
+                    "ln(x)+1=0","y=x^-1","pow(x,-1)","y=1/(1/x)","y=exp(log(x))",
+                    "x>0 && log(x)>0 ? log(x) : 0","x<0 ? -sqrt(-x) : sqrt(x)",
+                    "1/(x-1)+1/(1-x)","x<0 ? (x < -1 ? -2 : -1) : 1/(x-1)"]
+                    .map(example=>({name:example,example}));
                 for (const {name,example} of [...CartesEquation.catalog,...contours]) {
                     const env={createShader:(vert,frag)=>({vert,frag})};
                     const equation=CartesEquation.compile(example);

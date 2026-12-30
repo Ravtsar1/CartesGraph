@@ -73,3 +73,20 @@ test("reciprocal and log tails span every row even on a sample column", async ()
         }
     }
 });
+
+test("two pieces in the same sampling cell never get joined by a diagonal", async () => {
+    for (const width of [623,624]) {
+        const segments=await plot("x<0 ? 0.005 : 0.024",width,468);
+        assert.ok(segments.length>0);
+        for (const [x0,y0,x1,y1] of segments) {
+            assert.ok(Math.abs(y0-y1)<1e-8,"a stroke crossed the jump");
+            assert.equal(x0<width/2,x1<width/2);
+        }
+        const corner=await plot("x<0 ? -x : x",width,468);
+        for (const side of [-1,1]) {
+            const reaches=corner.some(([x,y,u,v])=>x!==u && Math.sign(x+u-width)===side &&
+                Math.min(Math.hypot(x-width/2,y-234),Math.hypot(u-width/2,v-234))<0.5);
+            assert.ok(reaches,"corner lost a branch");
+        }
+    }
+});

@@ -135,6 +135,8 @@ const CartesRenderer = (() => {
         const worldX = x => xMin + x / width * (xMax - xMin);
         const worldY = y => yMax - y / height * (yMax - yMin);
         const sample = (x, y) => prepared.residual(worldX(x),worldY(y));
+        const same = (x,y,u,v) => !prepared.branch ||
+            prepared.branch.matches(worldX(x),worldY(y),worldX(u),worldY(v));
         const previous = new Float64Array(Math.ceil(width / step) + 1);
         for (let i = 0; i < previous.length; i++) previous[i] = sample(i * step, 0);
         // Keep edge pairing intact when an apparent zero is really a jump.
@@ -142,8 +144,7 @@ const CartesRenderer = (() => {
             if ((u < 0) === (v < 0)) return;
             // A change of branch alone does not establish a root. Test the
             // endpoints and every refinement on the same piece of the graph.
-            const matches = t => !prepared.branch || prepared.branch.matches(
-                worldX(x),worldY(y),worldX(x+dx*t),worldY(y+dy*t));
+            const matches = t => same(x,y,x+dx*t,y+dy*t);
             if (!matches(1)) { points.push(null); return; }
             let fraction = u / (u - v);
             const at = t => matches(t) ? sample(x + dx*t, y + dy*t) : NaN;
@@ -161,7 +162,7 @@ const CartesRenderer = (() => {
                 // after refinement. Allow a few ulps of pixel position only
                 // when the residual range also shrank, unlike a jump or pole.
                 const range = Math.abs(b - a);
-                const slope = range / ((hi - lo) * step);
+                const slope = range / ((hi - lo) * (dx+dy));
                 const roundoff = range < Math.abs(v - u) / 8 && Number.isFinite(slope)
                     ? 8 * Number.EPSILON * Math.max(width,height) * slope : 0;
                 if (!(Math.abs(at(fraction)) <= Math.max(tolerance,roundoff))) {
@@ -170,6 +171,37 @@ const CartesRenderer = (() => {
                 }
             }
             points.push([x + dx * fraction, y + dy * fraction]);
+        }
+        function cell(x,y,size,a,b,c,d,depth) {
+            if (!(Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))) return;
+            if (Math.min(a,b,c,d)>=0 || Math.max(a,b,c,d)<0) return;
+            // Two legitimate roots on opposite edges can belong to different
+            // pieces. Refine only mixed cells, then leave the seam unconnected.
+            // Subpixel pieces on either side still meet at continuous corners.
+            if (prepared.branch && (!same(x,y,x+size,y) || !same(x,y,x,y+size) ||
+                !same(x,y,x+size,y+size))) {
+                if (!depth || size<=0.125) return;
+                const r=size/2;
+                const top=sample(x+r,y), bottom=sample(x+r,y+size);
+                const left=sample(x,y+r), right=sample(x+size,y+r), center=sample(x+r,y+r);
+                cell(x,y,r,a,top,center,left,depth-1);
+                cell(x+r,y,r,top,b,right,center,depth-1);
+                cell(x,y+r,r,left,center,bottom,d,depth-1);
+                cell(x+r,y+r,r,center,right,c,bottom,depth-1);
+                return;
+            }
+            const points=[];
+            edge(points,a,b,x,y,size,0);
+            edge(points,b,c,x+size,y,0,size);
+            edge(points,d,c,x,y+size,size,0);
+            edge(points,a,d,x,y,0,size);
+            for (let j=0; j<points.length; j+=2) {
+                const u=points[j],v=points[j+1];
+                if (u && v && same(u[0],u[1],v[0],v[1])) {
+                    ctx.moveTo(...u);
+                    ctx.lineTo(...v);
+                }
+            }
         }
         ctx.save();
         ctx.beginPath();
@@ -185,22 +217,7 @@ const CartesRenderer = (() => {
                 const x = (i - 1) * step;
                 const b = previous[i], c = sample(x + step, y + step);
                 previous[i] = c;
-                if (!(Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))) {
-                    a = b;
-                    d = c;
-                    continue;
-                }
-                const points = [];
-                edge(points,a,b,x,y,step,0);
-                edge(points,b,c,x+step,y,0,step);
-                edge(points,d,c,x,y+step,step,0);
-                edge(points,a,d,x,y,0,step);
-                for (let j = 0; j < points.length; j += 2) {
-                    if (points[j] && points[j+1]) {
-                        ctx.moveTo(...points[j]);
-                        ctx.lineTo(...points[j+1]);
-                    }
-                }
+                cell(x,y,step,a,b,c,d,4);
                 a = b;
                 d = c;
             }
