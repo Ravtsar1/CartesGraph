@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const { execFileSync, spawn } = require("node:child_process");
 const { createServer } = require("node:http");
-const { mkdtemp, readFile, rm } = require("node:fs/promises");
+const { mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
 const { once } = require("node:events");
@@ -15,7 +15,7 @@ const types = { js: "text/javascript", css: "text/css", otf: "font/otf", html: "
 const pages = ["formulaEx", "Example", "scalarEx", "customShader", "multCanvasEx"];
 const original = "7634e9bfd78633b53fb18ac914e7b60edd0c5165";
 
-async function measure(page, variant, density = 1) {
+async function measure(page, variant, density = 1, reviewPlots = false) {
     const editor = page === "editor";
     const entry = editor ? "/Editor/index.html" : "/Examples/" + page + ".html";
     const profile = await mkdtemp(join(tmpdir(), "cartesgraph-"));
@@ -45,7 +45,9 @@ async function measure(page, variant, density = 1) {
                 ? execFileSync("git", ["show", original + ":" + path.slice(1)], { cwd: root })
                 : await readFile(join(root, path));
             if (path === entry && editor) {
-                const probe = '<script src="/benchmarks/editor-probe.js" data-result="' + resultPath + '"></script>';
+                const probe = reviewPlots
+                    ? '<script src="/benchmarks/plot-cases.js"></script><script src="/benchmarks/plot-probe.js" data-result="' + resultPath + '"></script>'
+                    : '<script src="/benchmarks/editor-probe.js" data-result="' + resultPath + '"></script>';
                 body = body.toString().replace("<head>", "<head>" + probe);
                 if (variant === "software") {
                     body = body.replace(/<script src="https:[^"]+"><\/script>/, "");
@@ -77,7 +79,8 @@ async function measure(page, variant, density = 1) {
                 timer = setTimeout(() => reject(Error("No results within 90 s")), 90000);
             })
         ]);
-        console.log("WebGL", variant ? page + "-" + variant : page, JSON.stringify(result));
+        const {preview, ...metrics} = result;
+        console.log("WebGL", variant ? page + "-" + variant : page, JSON.stringify(metrics));
         return result;
     } finally {
         clearTimeout(timer);
@@ -145,8 +148,42 @@ async function editor() {
     }
 }
 
-module.exports = { run, compare, editor };
+// Report known discontinuity defects without treating a visually plausible
+// plot as a pass. Assert that both renderers ran and continuous controls survived.
+async function review() {
+    const scenes = require("./plot-cases");
+    const directory = await mkdtemp(join(tmpdir(),"cartesgraph-review-"));
+    console.log("Plot review", directory);
+    for (const variant of ["gpu","software"]) for (const d of [1,2]) {
+        const report = await measure("editor",variant,d,true);
+        assert.deepEqual(report.errors,[]);
+        assert.equal(report.engine,variant==="software" ? "Canvas 2D" : "WebGL 2");
+        assert.equal(report.density,d);
+        assert.ok(report.complete);
+        assert.equal(report.samples.length,4);
+        for (const sample of report.samples) {
+            for (const scene of scenes) {
+                const plot = sample.plots[scene.key];
+                assert.ok(plot,scene.source);
+                if (scene.control) assert.ok(!plot.missing,scene.key+" missing in "+sample.view);
+            }
+        }
+        if (d===1) {
+            const bytes = Buffer.from(report.preview,"base64");
+            assert.equal(bytes.toString("ascii",8,12),"WEBP");
+            await writeFile(join(directory,variant+".webp"),bytes);
+            // Preserve only the fixed synthetic test scene on ephemeral runners.
+            if (process.env.GITHUB_ACTIONS) {
+                console.log("::group::Plot review "+variant+".webp (base64)");
+                for (const part of report.preview.match(/.{1,2048}/g)) console.log("PLOT-"+variant,part);
+                console.log("::endgroup::");
+            }
+        }
+    }
+}
+
+module.exports = { run, compare, editor, review };
 if (require.main === module) {
-    const task = process.argv.includes("--compare") ? compare : run;
+    const task = process.argv.includes("--review") ? review : process.argv.includes("--compare") ? compare : run;
     task().catch(error => { console.error(error); process.exitCode = 1; });
 }
