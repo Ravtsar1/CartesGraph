@@ -1,5 +1,7 @@
 # Examples
 
+For editable equations, open the [CartesGraph editor](../Editor/index.html) directly and choose a topic under **Examples**. The **Piecewise** topic includes five curves. **Layered graphs** adds two or three styled equations at a time. The **Functions** tab has a runnable example for each built-in.
+
 This folder contains small sketches that demonstrate the main parts of CartesGraph. Each example is an HTML file that loads p5.js, the simulator classes it needs, and a matching JavaScript sketch.
 
 The [custom shader](customShader.js) and [multi-canvas](multCanvasEx.js) sketches load [mandlebrot.frag](mandlebrot.frag) together with the library's vertex shader at `/Simulator/Coordinate-Handler/default.vert`. You can edit this sample or load your own fragment shader.

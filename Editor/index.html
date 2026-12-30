@@ -70,17 +70,14 @@
         <button id="functionsTab" aria-pressed="false" aria-controls="functions">Functions</button>
       </div>
       <section id="examples" aria-label="Example equations">
-        <button data-expression="x^2 + y^2 = 4"><span>Circle</span><code>x² + y² = 4</code></button>
-        <button data-expression="y = 3^x"><span>Exponential</span><code>y = 3ˣ</code></button>
-        <button data-expression="y = x^3 - 3*x"><span>Cubic</span><code>y = x³ − 3x</code></button>
-        <button data-expression="y = sin(x) + 0.5*cos(3*x)"><span>Harmonics</span><code>y = sin(x) + ½ cos(3x)</code></button>
-        <button data-expression="y = 2*exp(-x^2 / 2)"><span>Gaussian</span><code>y = 2 exp(−x² / 2)</code></button>
-        <button data-expression="(x^2 + y^2)^2 = 9 * (x^2 - y^2)"><span>Lemniscate</span><code>(x² + y²)² = 9(x² − y²)</code></button>
-        <button data-expression="length(vec2(x,y)) = 2 + cos(5*atan(y,x))"><span>Polar flower</span><code>r = 2 + cos(5θ)</code></button>
-        <button data-expression="sin(sin(x)*3 + sin(25*sin(x/5)*sin(y/5)) + cos(cos(y)*2)) = 0"><span>CartesGraph original</span><code>sin(3 sin(x) + …) = 0</code></button>
-        <button data-expression="y = x^2 - 2"><span>Parabola</span><code>y = x² − 2</code></button>
-        <button data-expression="x^2/9 + y^2/4 = 1"><span>Ellipse</span><code>x²/9 + y²/4 = 1</code></button>
-        <button data-expression="x^2 - y^2 = 1"><span>Hyperbola</span><code>x² − y² = 1</code></button>
+        <div class="filters">
+          <select id="exampleTopic" aria-label="Example topic" aria-controls="exampleList">
+            <option value="">All topics</option>
+          </select>
+          <input type="search" id="exampleSearch" aria-label="Search examples" aria-controls="exampleList" placeholder="Find an example" autocomplete="off">
+        </div>
+        <div id="exampleList"></div>
+        <p id="noExamples" role="status" hidden>No matching examples. Try another topic or search.</p>
       </section>
       <section id="functions" hidden>
         <input type="search" id="search" aria-label="Search functions" placeholder="Find a function" autocomplete="off">
@@ -119,6 +116,9 @@
       <h2>Enter a curve</h2>
       <p>Type <code>sin(x)</code> for <code>y = sin(x)</code>, or write one equality like <code>x^2 + y^2 = 4</code>. Use <code>*</code> for multiplication. Powers group from the right and bind before a leading minus. Use parentheses for a negative base.</p>
       <p>Angles use radians. Pasted π, τ, ², ³, ×, ÷ and − work too. Constants include <code>pi</code>, <code>tau</code> and <code>e</code>. Try <code>atan(y,x)</code>, <code>x^3</code>, <code>2^x</code> or <code>x &lt; 0 ? -x : sqrt(x)</code>.</p>
+      <h2>Try an example</h2>
+      <p>In <strong>Examples</strong>, choose a topic or search by name or formula. A single curve replaces the selected equation. <strong>Layered graphs</strong> adds new rows and keeps your existing curves.</p>
+      <p>Choose <strong>Piecewise</strong> to try five ways to split a curve. In <code>y = x &lt; 0 ? -1 : 1</code>, negative x gives −1. At x = 0 the second branch takes over. Use parentheses for a nested condition and <code>&amp;&amp;</code> to test both ends of an interval.</p>
       <h2>Functions</h2>
       <p>Open Functions to insert a call or load a complete expression. A curve needs a scalar. Reduce vectors with <code>length</code> or <code>dot</code>, or select a component such as <code>.x</code>.</p>
       <p>Matrix, bit, packing, texture and screen derivative operations use WebGL 2. The available sampler <code>tex0</code> is the background with its grid. This editor accepts expressions only. It does not run shader programs.</p>
@@ -137,6 +137,7 @@
   <script src="Bloom.js"></script>
   <script src="renderer.js"></script>
   <script src="EquationRow.js"></script>
+  <script src="Examples.js"></script>
   <script src="editor.js"></script>
 </body>
 </html>

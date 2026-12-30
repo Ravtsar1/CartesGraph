@@ -8,7 +8,7 @@
   color:var(--text); background:#202020;
 }
 body {margin:0;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-rows:46px minmax(0,1fr) 26px}
-button,input {color:inherit;font:inherit}
+button,input,select {color:inherit;font:inherit}
 button {display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:7px 10px;cursor:pointer}
 button:hover {background:#353535;color:white}
 button:disabled {opacity:.45;cursor:wait}
@@ -82,14 +82,22 @@ label {font-size:13px;color:#d3d3d6}
 .switcher {border-bottom:1px solid var(--line)}
 .switcher button {flex:1;font-size:13px;height:39px;color:var(--muted);border-bottom:2px solid transparent}
 .switcher button[aria-pressed=true] {border-bottom-color:var(--yellow);color:white}
-#examples,#functions {min-height:0;overflow:auto;scrollbar-width:thin}
-#examples button {position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;width:100%;padding:12px 15px;gap:6px;text-align:left;border-bottom:1px solid #303030;font-size:13px;color:#bcbcbe}
-#examples code {color:#f1f1f1;font:16px Inconsolata,Consolas,monospace}
+#exampleList,#functions {min-height:0;overflow:auto;scrollbar-width:thin}
+#examples {display:flex;flex-direction:column;min-height:145px}
+.filters {display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 14px}
+.filters select,.filters input,#search {min-width:0;background:#151515;border:1px solid #434343;border-radius:0;padding:7px 9px}
+.filters select {cursor:pointer;padding-inline:5px;font-size:13px}
+#examples button {flex-wrap:wrap;justify-content:space-between;width:100%;padding:10px 14px;gap:4px 8px;text-align:left;border-bottom:1px solid #303030;font-size:13px;color:#c5c5c8}
+#examples button:disabled {cursor:not-allowed;opacity:.6;background:none}
+#examples code {color:#f1f1f1;font:16px/1.2 Inconsolata,Consolas,monospace;overflow-wrap:anywhere;min-width:0}
+#examples .addRows {color:var(--yellow);font-size:12px}
+#examples .addRows ~ code {flex-basis:100%;padding-left:8px;border-left:2px solid var(--curve)}
 #examples button[aria-pressed=true] {background:#2e2e2e;color:white}
 #examples button[aria-pressed=true] code {color:var(--yellow)}
-#search {width:calc(100% - 28px);margin:13px 14px 0;background:#151515;border:1px solid #434343;border-radius:0;padding:7px 9px}
-#functions p {color:var(--muted);font-size:12px;margin:9px 14px}
-#catalog h2 {font-size:12px;color:#c7c7ce;background:#2b2b2b;padding:6px 14px;margin:12px 0 3px;font-weight:550}
+#search {width:calc(100% - 28px);margin:13px 14px 0}
+#examples p,#functions p {color:var(--muted);font-size:12px;margin:9px 14px}
+#exampleList h2,#catalog h2 {font-size:12px;color:#c7c7ce;background:#2b2b2b;padding:6px 14px;margin:0;font-weight:550}
+#catalog h2 {margin:12px 0 3px}
 #catalog .row {padding:0 6px}
 #catalog button:first-child {font:16px Inconsolata,Consolas,monospace;text-align:left;justify-content:flex-start;flex:1}
 #catalog button:last-child {font-size:12px;color:#cbcbd1}
@@ -135,7 +143,8 @@ dialog code {font:16px Inconsolata,Consolas,monospace;color:#fff398}
   .layerName {font-size:16px}
   .inputWrap {margin-top:1px}
   .equation,.highlight {padding:6px 9px;font-size:18px}
-  #examples,#functions {flex:none;max-height:50vh;min-height:80px}
+  #examples,#functions {flex:none;max-height:50vh;min-height:120px}
+  .filters {padding:8px 12px}
   .switcher button {height:32px}
   #examples button {padding:8px 12px}
   .tools {top:6px;right:6px}

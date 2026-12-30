@@ -4,7 +4,8 @@
     const divider = el("split"), panel = el("sidebar");
     const workspace = el("workspace");
     const show = (id, on) => el(id).setAttribute("aria-pressed", String(on));
-    const examples = [...document.querySelectorAll("[data-expression]")];
+    const examples = new Map();
+    let pressedExample;
     const compact = matchMedia("(max-width:760px)");
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
     const list = el("layers");
@@ -131,8 +132,11 @@
         else if (rows.some(row => row.pending)) status("Editing", "pending");
         else if (!ready) status("Enter equation", "pending");
         else status(rows.some(row => row.visible && row.style.opacity > 0 && row.layer.current) ? "Live" : "Hidden", "ok");
-        for (const button of examples) {
-            button.setAttribute("aria-pressed", String(active?.input.value === button.dataset.expression));
+        const match = examples.get(active?.input.value);
+        if (match !== pressedExample) {
+            pressedExample?.setAttribute("aria-pressed", "false");
+            match?.setAttribute("aria-pressed", "true");
+            pressedExample = match;
         }
         if (redraw) draw();
     }
@@ -278,7 +282,75 @@
         active.load(source);
         active.root.scrollIntoView({block:"nearest"});
     }
-    for (const button of examples) button.onclick = () => loadExample(button.dataset.expression);
+    function appendLayers(layers) {
+        for (const layer of layers) add(false).loadLayer(layer);
+        active.root.scrollIntoView({block:"nearest"});
+    }
+
+    function buildExamples() {
+        const topic = el("exampleTopic"), search = el("exampleSearch"), host = el("exampleList");
+        const groups = [];
+        const normalize = value => value.toLowerCase().replace(/\s+/g, "");
+        function label(parent, tag, text) {
+            const node = document.createElement(tag);
+            node.textContent = text;
+            parent.append(node);
+            return node;
+        }
+        for (const group of CartesExamples) {
+            topic.add(new Option(group.topic, group.topic));
+            const section = document.createElement("section");
+            label(section, "h2", group.topic);
+            const unavailable = group.gpuOnly && renderer.name !== "WebGL 2";
+            if (unavailable) label(section, "p", "These examples require WebGL 2. Canvas 2D is active.");
+            else if (group.hint) label(section, "p", group.hint);
+            const entries = [];
+            for (const item of group.items) {
+                const button = document.createElement("button");
+                button.type = "button";
+                label(button, "span", item.name);
+                if (item.layers) {
+                    label(button, "span", "Add " + item.layers.length + " rows").className = "addRows";
+                    for (const layer of item.layers) {
+                        label(button, "code", layer.source).style.setProperty("--curve", layer.color);
+                    }
+                    button.onclick = () => appendLayers(item.layers);
+                } else {
+                    button.dataset.expression = item.source;
+                    button.setAttribute("aria-pressed", "false");
+                    button.disabled = !!unavailable;
+                    label(button, "code", item.source);
+                    button.onclick = () => loadExample(item.source);
+                    examples.set(item.source, button);
+                }
+                const terms = [group.topic, item.name, item.keywords, item.source];
+                for (const layer of item.layers ?? []) terms.push(layer.name, layer.source);
+                entries.push({button, text:normalize(terms.join(" "))});
+                section.append(button);
+            }
+            host.append(section);
+            groups.push({section, topic:group.topic, entries});
+        }
+        function filter() {
+            const query = normalize(search.value);
+            let found = false;
+            for (const group of groups) {
+                const selected = !topic.value || group.topic === topic.value;
+                let visible = false;
+                for (const {button, text} of group.entries) {
+                    button.hidden = !selected || !text.includes(query);
+                    if (!button.hidden) visible = true;
+                }
+                group.section.hidden = !visible;
+                if (visible) found = true;
+            }
+            el("noExamples").hidden = found;
+            host.scrollTop = 0;
+        }
+        search.oninput = topic.onchange = filter;
+        filter();
+    }
+    buildExamples();
 
     function switchPanel(functions) {
         show("samplesTab", !functions);

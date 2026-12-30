@@ -192,6 +192,17 @@ class EquationRow {
         this.changed(!this.error);
     }
 
+    // Apply gallery styles to a fresh row through the same controls as a user edit.
+    loadLayer(layer) {
+        this.setName(layer.name);
+        this.color.value = layer.color;
+        for (const slider of this.sliders) {
+            slider.value = layer[slider.className] ?? slider.defaultValue;
+        }
+        this.updateStroke();
+        return this.load(layer.source);
+    }
+
     load(source) {
         this.input.value = source;
         this.input.scrollLeft = 0;

@@ -273,10 +273,45 @@
             check(id("status").textContent==="Live" && peak(pixels(),W/2,H/2-unit*46/255,2*d)>145,"background sampler");
         }
         id("grid").click();
-        for (const example of document.querySelectorAll("[data-expression]")) {
+        const gallery = id("exampleList");
+        const visibleExamples = () => [...gallery.querySelectorAll("button")].filter(b => b.getClientRects().length);
+        const filterExamples = (topic, query) => {
+            id("exampleTopic").value = topic;
+            id("exampleTopic").dispatchEvent(new Event("change"));
+            id("exampleSearch").value = query;
+            id("exampleSearch").dispatchEvent(new Event("input"));
+        };
+        filterExamples("Piecewise", "");
+        const pieces = visibleExamples();
+        check(pieces.length === 5 && pieces.every(b => b.dataset.expression.includes("?")), "piecewise topic");
+        filterExamples("Piecewise", "SQRT");
+        check(visibleExamples().length===1 && visibleExamples()[0].dataset.expression.includes("sqrt"), "formula search");
+        filterExamples("Piecewise", "missing");
+        check(!visibleExamples().length && !id("noExamples").hidden,"empty examples result");
+        filterExamples("", "piecewise");
+        check(visibleExamples().length===5 && id("noExamples").hidden,"search by topic");
+        filterExamples("", "");
+        report.examples = {drawn:0, disabled:0, layered:0};
+        const singles = [...gallery.querySelectorAll("[data-expression]")];
+        check(singles.length===CartesExamples.flatMap(g=>g.items).filter(item=>item.source).length,"missing examples");
+        const gpuOnly = CartesExamples.filter(g=>g.gpuOnly).flatMap(g=>g.items.map(item=>item.source));
+        for (const example of singles) {
+            const source = example.dataset.expression;
+            check(example.disabled === (!gpu && gpuOnly.includes(source)), "availability " + source);
+            if (example.disabled) {
+                const before = input.value;
+                example.click();
+                check(before===input.value, "disabled example changed row");
+                report.examples.disabled++;
+                continue;
+            }
+            // Cover the full gallery at 1x, plus each topic and all five pieces at 2x.
+            if (d > 1 && !pieces.includes(example) && example !== example.parentElement.querySelector("button")) continue;
             example.click();
             await settle();
-            check(id("status").textContent === "Live" && bounds(), "example " + example.dataset.expression);
+            check(input.value===source && example.getAttribute("aria-pressed")==="true", "load " + source);
+            check(id("status").textContent === "Live" && bounds(), "example " + source);
+            report.examples.drawn++;
         }
         id("functionsTab").click();
         id("search").value="atan2";
@@ -544,6 +579,34 @@
         document.querySelector("[data-expression]").click();
         await settle();
         circle("phone");
+        check(gallery.clientHeight > 0 && gallery.scrollWidth<=gallery.clientWidth,"phone gallery overflow");
+        const original = rows.firstElementChild;
+        const scenes = CartesExamples.flatMap(g=>g.items).filter(item=>item.layers);
+        filterExamples("Layered graphs", "");
+        check(visibleExamples().length===scenes.length, "missing layered examples");
+        for (const [index, button] of visibleExamples().entries()) {
+            button.click();
+            await settle();
+            const layers = scenes[index].layers;
+            check(rows.children.length===layers.length+1 && rows.firstElementChild===original &&
+                field("equation",original).value==="x^2 + y^2 = 4" && id("status").textContent==="Live","preserve existing scene");
+            const added = [...rows.children].slice(1);
+            for (const [i,row] of added.entries()) {
+                const layer = layers[i];
+                check(field("layerTitle",row).textContent===layer.name && field("equation",row).value===layer.source,
+                    "layer name or order");
+                for (const control of ["color","opacity","lineWidth","glow","radius"]) {
+                    const input = field(control,row);
+                    check(input.value===String(layer[control] ?? input.defaultValue),"layer " + control);
+                }
+            }
+            check(added.at(-1).classList.contains("active"),"front row selection");
+            for (const row of added) field("remove",row).click();
+            await settle();
+            circle("after layered example");
+            report.examples.layered++;
+        }
+        filterExamples("", "");
         id("addEquation").click();
         const phoneRow = rows.lastElementChild;
         edit("y=x",true,field("equation",phoneRow));

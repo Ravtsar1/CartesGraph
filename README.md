@@ -8,7 +8,13 @@ The project is useful for math visualization, simulation sketches, interactive e
 
 Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
 
-To plot two curves, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. The yellow label marks the row that receives a preset or function. Both graphs share one viewport.
+In **Examples**, open **All topics** to choose a group, or search for a name, formula or function. Select a single curve to load it into the row with the yellow label. The [gallery](Editor/Examples.js) includes examples from every function family in the editor. The WebGL 2 group is disabled when the editor runs on Canvas 2D.
+
+- Choose **Piecewise** for two levels, a sine joined to a square root, three regions, a rectangular pulse and an implicit curve joining a half circle to a half ellipse. In the pulse, change `x <= 1` to `x <= 2` to widen it on the right.
+- Compare `x*y - 1` with `x*y - 1 = 0` in **Basics**. Watch the vertical asymptote move from x = 1 to x = 0.
+- Choose **Layered graphs** to append named, styled rows. Try **Wave superposition** and hide the sum to see the two component waves. Existing rows and the current view are preserved.
+
+To plot two curves manually, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. Both graphs share one viewport.
 
 Click a name like **Equation 1** to change it. Enter or clicking away saves the name. Escape cancels. Clear it to restore its original number. Names are for display and do not change the formula.
 
