@@ -34,6 +34,10 @@ The WebGL 2 editor uses the original CartesGraph grid shader on charcoal, yellow
 | `y = -x^4 + 3*x^2` | Powers bind before a leading minus |
 | `2^x` or `x^-3` | Variable and negative exponents |
 | `x < 0 ? -x : sqrt(x)` | Piecewise curve |
+| `x*y - 1 = 0` | The hyperbola with asymptotes on the axes. Omitting `= 0` means `y = x*y - 1` and moves the vertical asymptote to x = 1. |
+| `y = exp(log(x))` | The line y = x only for positive x |
+| `x < 0 ? log(-x) : sqrt(x)` | A logarithm on the left and a square root on the right |
+| `y = ceil(x)` | Horizontal steps with no vertical connectors |
 | `length(vec2(x,y)) = 2 + cos(5*atan(y,x))` | Five lobes in polar coordinates |
 | `y = determinant(mat2(x,1,1,x))` | A scalar from a matrix |
 
@@ -41,7 +45,7 @@ The editor also accepts pasted π, τ, ², ³, ×, ÷ and −, and translates ol
 
 Use radians, explicit multiplication and constants `pi`, `tau` or `e`. Use `log` or `ln` for the natural logarithm. Exponents associate right to left. Negative bases require integer exponents for real powers. Use `cbrt` for real cube roots. See the [grammar and limits](ARCHITECTURE.md#first-equation-parser).
 
-Each row accepts one scalar expression or equality. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions and parameter sliders are outside this editor. The 2D fallback handles a subset. The contour check rejects many false crossings at poles and steps. Very dense curves, domain edges and repeated roots can still lose detail.
+Each row accepts one scalar expression or equality. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions and parameter sliders are outside this editor. The 2D fallback handles a subset. The [domain and branch checks](ARCHITECTURE.md#domains-and-branches) keep undefined inputs out of nested expressions and check which side of a pole or jump each sample belongs to. Very dense curves, domain edges and repeated roots can still lose detail.
 
 For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js path/to/p5/license.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. The build embeds the renderer, grid shaders, Inconsolata, styles, scripts and notices.
 
@@ -142,7 +146,7 @@ The [layout tests](tests/layout.test.js) cover portrait resize, fixed ratios, in
 
 The Chrome benchmark is optional and takes about four minutes. Run `node benchmarks/run.js` with Chrome and access to cdnjs. Set `CHROME_BIN` to the Chrome executable if it is not on your path as `google-chrome`. See the [measurements and reproduction steps](BROWSER-BASELINE.md).
 
-Run `node benchmarks/run.js --review` to compare ten one-line plots on WebGL 2 and Canvas 2D. Chrome runs at 1× and 2×. The command prints a temporary folder containing `gpu.webp` and `software.webp` and reports distances to the nearest stroke. See the [v0.2 visual review](benchmarks/CHECKPOINT-v0.2.md) for known gaps, controls and reproduction steps.
+Run `node benchmarks/run.js --review` to compare 17 one-line plots on WebGL 2 and Canvas 2D. Chrome runs at 1× and 2×. The command prints a temporary folder containing `gpu.webp` and `software.webp` and reports distances to the nearest stroke. See the [v0.2 visual review](benchmarks/CHECKPOINT-v0.2.md) for known gaps, controls and reproduction steps.
 
 The [API draft](API-DRAFT.md) and [roadmap](ROADMAP.md) describe upcoming work. The examples below use the current browser scripts.
 

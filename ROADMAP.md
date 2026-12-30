@@ -12,9 +12,11 @@ The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers 
 
 A [row-by-row test](https://github.com/Ravtsar1/CartesGraph/actions/runs/52679946980) reproduced disappearing tails for `y=1/x` and `y=ln(x)` on both renderers. The editor now uses [equivalent contours](ARCHITECTURE.md#stroke-width-near-asymptotes) for those equations. The [updated browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52680749784) measures width and position from Home through 42 zoom-out steps and checks that the extra negative branch of `log(x)` stays absent.
 
+The January 3–6 review, parser, pole and jump work finished on December 30. The review found that `exp(log(x))` and `1/(1/x)` returned zero at x = 0. The compiler now preserves the inner exclusions and follows only the active conditional branch. The [17-plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52751986052) covered four views per renderer and density, including a shifted pole, a continuous corner, steps and both sides of a circle. A subsequent [Canvas test](tests/software-renderer.test.js) checks jumps smaller than a sampling cell.
+
 ### What is still missing
 
-- **Discontinuous plots.** Extend domain tracking to nested expressions and conditional branches in the [parser](Simulator/equation/Equation.js) and [shader](Editor/EquationDrawer.js). Retest the square-root endpoint and the excluded point in `(x^2-1)/(x-1)` on both renderers. Keep the existing one-line workflow and continuous controls.
+- **Endpoints and holes.** The square root can miss the origin by up to 5.5 CSS pixels in the review. The quotient `(x^2-1)/(x-1)` is undefined at x = 1 but the stroke can cover (1, 2). The January 7 work should distinguish open and closed points at the current zoom.
 - **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
 ### Language direction
@@ -71,16 +73,16 @@ Keep one primary outcome per session within the five-hour daily allowance. Sunda
   - No new feature is due. Leave a short note only if the plan needs to change.
 - [x] 2027-01-02 · **Reproduce discontinuities in one-line graphs** (completed December 30) — Collect small examples using y = 1/x, y = tan(x), y = floor(x), step(0,x), x < 0 ? -1 : 1, sqrt(x) and a removable hole. Compare the current WebGL and Canvas 2D output.
   - Record expected branches, jumps, holes and excluded regions. Save at least one reproducible rendering defect or document which cases already pass.
-- [ ] 2027-01-03 · **Review and catch-up** — Finish one carryover or review the discontinuity examples. Preserve the original one-line equation workflow.
+- [x] 2027-01-03 · **Review and catch-up** (completed December 30) — Finish one carryover or review the discontinuity examples. Preserve the original one-line equation workflow.
   - Pick the first failing example for Monday. If everything is ready, keep the day free.
 
 ### One-line equations · Discontinuities and domains
 
-- [ ] 2027-01-04 · **Parser update for domains and branches** — Keep simple expressions and equalities. Track division, restricted domains and branch choices in the parsed expression so renderers can tell undefined samples from ordinary values. Review function overload errors.
+- [x] 2027-01-04 · **Parser update for domains and branches** (completed December 30) — Keep simple expressions and equalities. Track division, restricted domains and branch choices in the parsed expression so renderers can tell undefined samples from ordinary values. Review function overload errors.
   - Check 1/x, sqrt(x), log(x) and a conditional against known points on both sides of their boundaries. An invalid expression keeps the last valid graph.
-- [ ] 2027-01-05 · **Plot poles without false lines** — Teach the WebGL contour pass to reject spurious crossings at poles. Use validity and local samples. Preserve steep continuous curves.
+- [x] 2027-01-05 · **Plot poles without false lines** (completed December 30) — Teach the WebGL contour pass to reject spurious crossings at poles. Use validity and local samples. Preserve steep continuous curves.
   - Check y = 1/x and y = tan(x) at two zoom levels. No connecting line should appear at the asymptotes. Keep y = 100*x and both branches of x^2 + y^2 = 4.
-- [ ] 2027-01-06 · **Plot step functions and piecewise jumps** — Separate branches at jumps for floor, ceil, sign, step and the existing conditional syntax. Keep simple cases expressible on one line.
+- [x] 2027-01-06 · **Plot step functions and piecewise jumps** (completed December 30) — Separate branches at jumps for floor, ceil, sign, step and the existing conditional syntax. Keep simple cases expressible on one line.
   - Check y = floor(x) and x < 0 ? -1 : 1. The horizontal pieces remain visible with no vertical bridge. A continuous absolute-value corner stays joined.
 - [ ] 2027-01-07 · **Domain boundaries and removable holes** — Respect excluded points in square roots, logarithms and quotients. Define how open and closed endpoints are displayed and which holes can be resolved at the current scale.
   - Test y = sqrt(x), y = log(x) and y = (x^2 - 1)/(x - 1). Show the right domain, preserve the gap at x = 1 and record any sampling limit.

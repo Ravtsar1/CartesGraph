@@ -73,6 +73,14 @@ The [editor](Editor/index.html) accepts one scalar expression (interpreted as y)
 
 [Editor/renderer.js](Editor/renderer.js) updates CoordinateHandler's grid uniforms without activating the p5 mouse handler. The WebGL 2 pass clears to 18% gray and runs `drawGrid()` using the exact [vertex](Simulator/Coordinate-Handler/default.vert) and [fragment](Simulator/Coordinate-Handler/default.frag) shaders in the examples. [Editor/grid.js](Editor/grid.js) contains a local-file copy, checked for equality by an offline test. Update both when editing those shaders.
 
+### Domains and branches
+
+The compiler attaches a validity check to restricted operations such as division, roots, logarithms and inverse trigonometric functions. The checks travel with the expression, so `exp(log(x))` excludes x = 0 even though exponentiating negative infinity normally gives zero. A conditional requires a valid condition and only the chosen arm. Logical operators apply the same short-circuit rule. Invalid input produces a nonfinite residual. The shader checks the operands before computing a restricted operation and keeps its validity flag separate from the numeric value.
+
+A branch key identifies a piece of a scalar expression. Each denominator contributes its sign, tangent contributes its period index and a conditional contributes its selected arm. Steps such as `floor`, `ceil`, `sign` and `step` contribute their output. Unselected arms do not affect the comparison. WebGL compares all keys at the pixel, its neighbors and each candidate root. Canvas 2D refines mixed cells up to four levels and skips segments that cross branch boundaries. The smooth rendering fields below retain the domain checks for their inputs while replacing the singular outer operation.
+
+This is a local sampling method. Multiple breaks can lie between two samples with identical keys. A single excluded point can still fall inside a stroke, and the sampler may stop short of an endpoint. See the [domain tests](tests/domain.test.js) and [plot coordinates](benchmarks/plot-cases.js).
+
 ### Stroke width near asymptotes
 
 The compiler keeps the original signed residual and GLSL for evaluation. Both editor renderers prefer an optional `contour` field that has the same visible zero set. This lets a stroke extend across a pixel containing a pole or domain boundary without evaluating the original function at the singularity. Glow and line width still use the same style controls.
