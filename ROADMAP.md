@@ -2,16 +2,15 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 29 December 2026
+## Current handoff · 30 December 2026
 
-The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
+The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Rename a row or drag it to reorder the graph. The bottom row draws last and appears in front. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
 
-The [December 29 styling checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52552564954) passed 32 tests. WebGL at 1× and 2× and Canvas 2D preserved the grid and the other curve outside the changed line. The tests checked color at a 50% overlap, transparent glow at 0%, per-row reset and PNG pixels against the live preview with and without the grid. The 126 catalog examples compiled and the four zoom checks for `y = 3^x` passed. The separate demo benchmark ran in the [earlier full suite](https://github.com/Ravtsar1/CartesGraph/actions/runs/52502268324).
+The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The December 31 review and January 2 investigation finished on December 30. The January 1 buffer stays free.
 
 ### What is still missing
 
-- **v0.2 review.** December 31 covers the visual review, original examples and any blocking issue.
-- **Discontinuous plots.** The [parser](Simulator/equation/Equation.js) already accepts conditionals and calls such as `floor` and `step`. The [contour shader](Editor/EquationDrawer.js) samples neighboring values. Jumps, poles and invalid regions can still produce false lines or missing pieces. Check the GPU and [software fallback](Editor/renderer.js) separately. A steep continuous line must survive the fix.
+- **Discontinuous plots.** Start the domain work with `y = log(x)`. In the hosted WebGL run, the curve went through `(-1, 0)`. Canvas 2D left that point clear. Check domain validity in the [parser](Simulator/equation/Equation.js) and [shader](Editor/EquationDrawer.js), then retest the square-root endpoint and the excluded point in `(x^2-1)/(x-1)` on both renderers. Keep the existing one-line workflow and continuous controls.
 - **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
 ### Language direction
@@ -59,14 +58,14 @@ Keep one primary outcome per session within the five-hour daily allowance. Sunda
   - Draw a circle and a line together. Toggle, edit and remove either without changing the other. An invalid or stale edit affects only its own row.
 - [x] 2026-12-30 · **Layer color and opacity** (completed December 29) — Bind color and opacity to each layer, keep yellow as the default and use the same settings in PNG export.
   - Style the line and circle differently. Check that changing one leaves the other and the grid intact in both preview and PNG.
-- [ ] 2026-12-31 · **v0.2 checkpoint and buffer** — Retest edits, visibility, styling, overlays, resize, cleanup and the five original examples. Use remaining time for one blocking issue.
+- [x] 2026-12-31 · **v0.2 checkpoint and buffer** (completed December 30) — Retest edits, visibility, styling, overlays, resize, cleanup and the five original examples. Use remaining time for one blocking issue.
   - Run the automated suite and one visual review. Log outstanding defects and decide whether independent layers are ready. Carry unresolved work to the buffer.
 
 ### New Year · Recovery and reproduction
 
 - [ ] 2027-01-01 · **New Year buffer** — Keep the day free. If the December checkpoint found a blocker, record its reproduction steps or finish one small fix.
   - No new feature is due. Leave a short note only if the plan needs to change.
-- [ ] 2027-01-02 · **Reproduce discontinuities in one-line graphs** — Collect small examples using y = 1/x, y = tan(x), y = floor(x), step(0,x), x < 0 ? -1 : 1, sqrt(x) and a removable hole. Compare the current WebGL and Canvas 2D output.
+- [x] 2027-01-02 · **Reproduce discontinuities in one-line graphs** (completed December 30) — Collect small examples using y = 1/x, y = tan(x), y = floor(x), step(0,x), x < 0 ? -1 : 1, sqrt(x) and a removable hole. Compare the current WebGL and Canvas 2D output.
   - Record expected branches, jumps, holes and excluded regions. Save at least one reproducible rendering defect or document which cases already pass.
 - [ ] 2027-01-03 · **Review and catch-up** — Finish one carryover or review the discontinuity examples. Preserve the original one-line equation workflow.
   - Pick the first failing example for Monday. If everything is ready, keep the day free.

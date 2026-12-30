@@ -142,6 +142,8 @@ The [layout tests](tests/layout.test.js) cover portrait resize, fixed ratios, in
 
 The Chrome benchmark is optional and takes about four minutes. Run `node benchmarks/run.js` with Chrome and access to cdnjs. Set `CHROME_BIN` to the Chrome executable if it is not on your path as `google-chrome`. See the [measurements and reproduction steps](BROWSER-BASELINE.md).
 
+Run `node benchmarks/run.js --review` to compare ten one-line plots on WebGL 2 and Canvas 2D. Chrome runs at 1× and 2×. The command prints a temporary folder containing `gpu.webp` and `software.webp` and reports distances to the nearest stroke. See the [v0.2 visual review](benchmarks/CHECKPOINT-v0.2.md) for known gaps, controls and reproduction steps.
+
 The [API draft](API-DRAFT.md) and [roadmap](ROADMAP.md) describe upcoming work. The examples below use the current browser scripts.
 
 ## Development Setup

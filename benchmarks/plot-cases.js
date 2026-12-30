@@ -20,8 +20,8 @@ const plotCases = [
     {key:"quotient", source:"y=(x^2-1)/(x-1)", focus:[1,2],
         ink:[[0,1],[0.75,1.75],[1.25,2.25]], clear:[[1,2]]},
     {key:"solid line", source:"y=x+1", focus:[1,2],
-        ink:[[0.75,1.75],[1,2],[1.25,2.25]], clear:[], control:true},
+        ink:[[0.75,1.75],[1,2],[1.25,2.25]], clear:[]},
     {key:"steep line", source:"y=100*x", focus:[0,0],
-        ink:[[-0.02,-2],[0,0],[0.02,2]], clear:[], control:true}
+        ink:[[-0.02,-2],[0,0],[0.02,2]], clear:[]}
 ];
 if (typeof module !== "undefined") module.exports = plotCases;
