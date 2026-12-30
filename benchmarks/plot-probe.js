@@ -44,6 +44,59 @@
         return best>limit ? null : Number((best/d).toFixed(2));
     }
 
+    // Integrate the yellow stroke across each row. This counts antialiased
+    // edges fractionally and ignores the gray background. Compare its centroid
+    // with the exact x at that row, including tails much closer than 1 px to zero.
+    function profile(rgba,w,h,unit,sign,inverse) {
+        const d = devicePixelRatio;
+        let min=Infinity, max=0, error=0, gaps=0;
+        for (let k=Math.ceil(0.30*h); k<Math.floor(0.48*h); k++) {
+            const j = sign>0 ? h/2-k-1 : h/2+k;
+            const y = (h/2-j-0.5)/unit;
+            const cx = w/2 + unit*inverse(y);
+            let area=0, moment=0;
+            for (let i=Math.floor(cx)-6*d; i<=Math.floor(cx)+6*d; i++) {
+                const n=4*(j*w+i);
+                const weight = Math.max(0,rgba[n]-rgba[n+2])/204;
+                area+=weight;
+                moment+=(i+0.5-cx)*weight;
+            }
+            if (area<0.25*d) gaps++;
+            else error=Math.max(error,Math.abs(moment/area)/d);
+            min=Math.min(min,area/d);
+            max=Math.max(max,area/d);
+        }
+        const round = x => Math.round(x*100)/100;
+        return {min:round(min),max:round(max),error:round(error),gaps};
+    }
+
+    async function tails(row,surface,d) {
+        report.tails=[];
+        for (const [steps,width] of [[0,2],[6,2],[12,2],[24,2],[12,1],[12,4]]) {
+            frameElement.width = String(steps===6 || steps===24 ? 961 : 960);
+            await settle();
+            id("home").click();
+            for (let i=0; i<steps; i++) id("minus").click();
+            set(row,"lineWidth",width);
+            await settle();
+            const w=surface.width,h=surface.height,unit=Math.min(w,h)/(8*1.25**steps);
+            const read=canvas(w,h);
+            const pixels=async source=>{
+                edit(row,source);
+                await settle();
+                if (id("status").textContent!=="Live") throw Error("Rejected "+source);
+                read.drawImage(surface,0,0);
+                return read.getImageData(0,0,w,h).data;
+            };
+            const reciprocal=await pixels("y=1/x");
+            const log=await pixels("y=ln(x)");
+            report.tails.push({steps,width,
+                upper:profile(reciprocal,w,h,unit,1,y=>1/y),
+                lower:profile(reciprocal,w,h,unit,-1,y=>1/y),
+                log:profile(log,w,h,unit,-1,Math.exp)});
+        }
+    }
+
     async function run() {
         for (let i=0; i<150 && id("status").textContent==="Starting"; i++) await frame();
         await document.fonts.ready;
@@ -111,6 +164,7 @@
                 }
             }
         }
+        await tails(first,surface,d);
         if (report.engine==="WebGL 2" && surface.getContext("webgl2").getError()) throw Error("WebGL error");
         if (sheet) report.preview = sheet.canvas.toDataURL("image/webp",0.92).split(",")[1];
         report.complete = true;
