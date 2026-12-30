@@ -42,7 +42,7 @@ const CartesRenderer = (() => {
                         const disposeBlur = link(blurShader);
                         const bloom = CartesBloom.create(gl, blurShader._glProgram);
                         function prepare(equation) {
-                            const drawer = new EquationDrawer(p, equation.glsl);
+                            const drawer = new EquationDrawer(p, (equation.contour ?? equation).glsl);
                             drawer.compileShader();
                             const dispose = link(drawer.shader);
                             const samplesGrid = gl.getUniformLocation(drawer.shader._glProgram, "tex0") !== null;
@@ -106,7 +106,7 @@ const CartesRenderer = (() => {
             },
             prepare(equation) {
                 if (equation.gpuOnly) throw Error("This function requires WebGL 2.");
-                return {...equation, dispose() {}};
+                return {...(equation.contour ?? equation), dispose() {}};
             },
             paint(layers, grid) {
                 const {width, height} = size;

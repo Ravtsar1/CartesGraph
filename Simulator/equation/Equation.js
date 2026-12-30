@@ -90,6 +90,43 @@ const CartesEquation = (() => {
             fail(at,"Expected a number. Select a component or use length(), dot() or float().");
         }
 
+        // A plot needs only the zero set. Keep the ordinary residual for
+        // evaluating values and domains, and lower eligible scalar relations
+        // to a smooth field separately. Each temporary has one consumer.
+        function isolatable(node, solve) {
+            const declaration = lines.length - 1;
+            node.solve = target => {
+                lines[declaration] = ""; // omit the singular operation in the plot
+                return solve(target);
+            };
+            return node;
+        }
+
+        function reciprocal(node,numerator,denominator) {
+            // Never clear a variable or zero numerator. Both may have a
+            // common zero with the denominator and fill a removable hole.
+            if (node.type!=="float" || !numerator.constant || denominator.constant ||
+                !Number.isFinite(Math.fround(numerator.run())) || Math.fround(numerator.run())===0) return node;
+            return isolatable(node, target => emit("float",
+                target.ref+" * "+denominator.ref+" - "+numerator.ref,
+                [target,denominator,numerator], (v,x,c)=>v*x-c));
+        }
+
+        function logarithm(node,argument,base) {
+            if (argument.type!=="float" || argument.constant) return node;
+            return isolatable(node, target => {
+                // Invert the log on the steep side. Above argument=1 keep
+                // the log to avoid exp overflow. The pieces meet with slope 1.
+                const t = emit("float",target.ref+" * "+literal(base),[target],v=>v*base);
+                const x = argument.ref, y = t.ref;
+                return emit("float",
+                    "min("+x+",1.0) + log(max("+x+",1.0)) - "+
+                    "(exp(clamp("+y+",-80.0,0.0)) + max("+y+",0.0))",
+                    [argument,t], (u,v)=>(u>1 ? 1+Math.log(u) : u) -
+                        (v>0 ? 1+v : Math.exp(Math.max(-80,v))));
+            });
+        }
+
         function power(a,b,at) {
             if (a.matrix || b.matrix || a.base!=="float" || b.base!=="float" || (b.vector && b.n!==a.n)) {
                 fail(at,"Use numeric powers with matching components.");
@@ -109,7 +146,8 @@ const CartesEquation = (() => {
                 return "cgPower("+base+","+n+")";
             };
             const code = a.vector ? a.type+"("+Array.from("xyzw".slice(0,a.n),c=>expr("."+c)).join(",")+")" : expr("");
-            return emit(a.type,code,[a,b],(x,y)=>spread(Math.pow,[x,y]),false);
+            const result = emit(a.type,code,[a,b],(x,y)=>spread(Math.pow,[x,y]),false);
+            return exponent===-1 ? reciprocal(result,number(1),a) : result;
         }
 
         function combine(op,a,b,at) {
@@ -133,7 +171,10 @@ const CartesEquation = (() => {
             }
             const code = op==="%" && (a.base==="float" || b.base==="float") ?
                 "mod("+a.ref+","+b.ref+")" : a.ref+" "+op+" "+b.ref;
-            return emit(type,code,[a,b],calc);
+            const result = emit(type,code,[a,b],calc);
+            if (op==="/" && a.type==="float" && b.type==="float" && a.constant)
+                return reciprocal(result,a,b);
+            return result;
         }
 
         function call(token, args) {
@@ -226,8 +267,12 @@ const CartesEquation = (() => {
             else arity(1);
             if (info.category==="Logic" && !a.vector) invalid();
             if (name==="cross" && (a.type!=="vec3" || b.type!=="vec3")) invalid();
-            if (name==="ln") return invoke(a.type,x=>spread(Math.log,[x]),"log");
-            if (name==="log10") return emit(a.type,"log("+a.ref+") / log(10.0)",args,x=>spread(Math.log10,[x]));
+            if (name==="ln" || name==="log")
+                return logarithm(invoke(a.type,x=>spread(Math.log,[x]),"log"),a,1);
+            if (name==="log2")
+                return logarithm(invoke(a.type,x=>spread(Math.log2,[x])),a,Math.LN2);
+            if (name==="log10")
+                return logarithm(emit(a.type,"log("+a.ref+") / log(10.0)",args,x=>spread(Math.log10,[x])),a,Math.LN10);
             if (name==="cbrt") return emit(a.type,"sign("+a.ref+") * pow(abs("+a.ref+"),"+a.type+"(1.0/3.0))",args,x=>spread(Math.cbrt,[x]));
             if (Object.hasOwn(geometric,name)) {
                 const type = ["length","distance","dot"].includes(name) ? "float" :
@@ -333,8 +378,14 @@ const CartesEquation = (() => {
         const right=numeric(equality ? expression() : first,at);
         if (!take("end")) fail(peek().at,peek().kind==="="?"Use exactly one equals sign.":"Unexpected token.");
         const result=combine("-",left,right,at);
-        lines.push("return "+result.ref+";");
-        return {glsl:lines.join("\n"), residual:result.run, gpuOnly};
+        const body = node => [...lines.filter(Boolean),"return "+node.ref+";"].join("\n");
+        const equation = {glsl:body(result), residual:result.run, gpuOnly};
+        if (!gpuOnly && !!left.solve !== !!right.solve) {
+            lines.pop(); // replace the final subtraction in the rendering field
+            const field = left.solve ? left.solve(right) : right.solve(left);
+            equation.contour = {glsl:body(field),residual:field.run};
+        }
+        return equation;
     }
 
     // Issue a revision as soon as text changes, before debouncing preparation.
