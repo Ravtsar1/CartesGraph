@@ -55,7 +55,7 @@ const CartesRenderer = (() => {
                                 if (p.pixelDensity() !== density) p.pixelDensity(density);
                                 p.resizeCanvas(w, h, true);
                             },
-                            paint(layers, grid) {
+                            paint(layers, grid, markers = true) {
                                 drawFrame = () => {
                                     p.clear();
                                     p.background(0.18 * 255);
@@ -65,8 +65,8 @@ const CartesRenderer = (() => {
                                     }
                                     bloom.beginFrame(layers.some(({prepared}) => prepared.samplesGrid));
                                     for (const {prepared, style} of layers) {
-                                        const ends = CartesEndpoints.find(prepared.profile,camera.getMinMaxVal(),
-                                            p.width,p.height,style.width);
+                                        const ends = markers ? CartesEndpoints.find(prepared.profile,camera.getMinMaxVal(),
+                                            p.width,p.height,style.width) : [];
                                         prepared.drawer.drawOn(camera, bloom, style, ends);
                                     }
                                 };
@@ -111,7 +111,7 @@ const CartesRenderer = (() => {
                 if (equation.gpuOnly) throw Error("This function requires WebGL 2.");
                 return {...(equation.contour ?? equation), profile:equation.profile, dispose() {}};
             },
-            paint(layers, grid) {
+            paint(layers, grid, markers = true) {
                 const {width, height} = size;
                 ctx.fillStyle = "#2e2e2e";
                 ctx.fillRect(0, 0, width, height);
@@ -121,7 +121,7 @@ const CartesRenderer = (() => {
                 ctx.save();
                 for (const {prepared, style} of layers) {
                     scratch.clearRect(0, 0, width, height);
-                    strokeCurve(scratch, camera, prepared, style, width, height);
+                    strokeCurve(scratch, camera, prepared, style, width, height, markers);
                     ctx.globalAlpha = style.opacity;
                     ctx.drawImage(scratch.canvas, 0, 0, width, height);
                 }
@@ -131,7 +131,7 @@ const CartesRenderer = (() => {
         };
     }
 
-    function strokeCurve(ctx, camera, prepared, style, width, height) {
+    function strokeCurve(ctx, camera, prepared, style, width, height, markers) {
         const [xMin, xMax, yMin, yMax] = camera.getMinMaxVal();
         const step = Math.max(2, Math.ceil(Math.sqrt(width * height / 110000)));
         const worldX = x => xMin + x / width * (xMax - xMin);
@@ -227,7 +227,7 @@ const CartesRenderer = (() => {
         ctx.stroke();
         // Only punch through this equation's scratch layer. The grid and
         // lower curves remain visible through an open point, even with glow.
-        if (prepared.profile) {
+        if (markers && prepared.profile) {
             ctx.shadowColor = "transparent";
             ctx.fillStyle = ctx.strokeStyle;
             for (const {x,y,open,radius} of CartesEndpoints.find(prepared.profile,

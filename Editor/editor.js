@@ -14,7 +14,7 @@
     let active, cancelReorder, nextId = 1;
     let disposed = false, contextLost = false;
     let width = 0, height = 0, density = 1;
-    let grid = true, frame = 0;
+    let grid = true, markers = true, frame = 0;
     let renderer;
 
     function notice(text) {
@@ -22,6 +22,33 @@
         el("notice").hidden = !text;
     }
     el("help").onclick = () => el("guide").showModal();
+    const markerTools = el("markerTools"), tip = el("markerTip");
+    const markerButton = el("markers"), domainGuide = el("domainGuide");
+    markerButton.onclick = () => { markers = !markers; show("markers", markers); draw(); };
+    markerTools.onpointerenter = markerTools.onfocusin = () => { tip.hidden = false; };
+    markerTools.onpointerleave = e => {
+        if (e.pointerType !== "touch" && !markerTools.matches(":has(:focus-visible)")) tip.hidden = true;
+    };
+    markerTools.onfocusout = e => {
+        if (!markerTools.contains(e.relatedTarget)) tip.hidden = true;
+    };
+    document.addEventListener("pointerdown", e => {
+        if (!markerTools.contains(e.target)) tip.hidden = true;
+    });
+    document.addEventListener("keydown", e => {
+        if (e.key !== "Escape" || tip.hidden) return;
+        if (tip.contains(document.activeElement)) markerButton.focus();
+        tip.hidden = true;
+    });
+    document.addEventListener("click", e => {
+        const link = e.target.closest('a[href="#domainGuide"]');
+        if (!link) return;
+        e.preventDefault();
+        if (tip.contains(link)) markerButton.focus();
+        tip.hidden = true;
+        domainGuide.showModal();
+        domainGuide.scrollTop = 0;
+    });
     el("toggle").onclick = () => {
         const closed = workspace.classList.toggle("closed");
         el("toggle").setAttribute("aria-expanded", String(!closed));
@@ -84,7 +111,7 @@
         if (!width || !height || disposed || contextLost) return;
         const layers = rows.filter(row => row.visible && row.style.opacity > 0 && row.layer.current)
             .map(row => ({prepared: row.layer.current.prepared, style: row.style}));
-        renderer.paint(layers, grid);
+        renderer.paint(layers, grid, markers);
         CartesRenderer.decorate(axes, camera, density, grid);
     }
     function draw() {

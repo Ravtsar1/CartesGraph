@@ -199,6 +199,66 @@
                 }
             }
         }
+        // Test both kinds of marker on the same jump. Measure local ink
+        // instead of relying on the exact antialiasing of a single pixel.
+        {
+            id("home").click();
+            edit(first,"y=x<0?-1:1");
+            await settle();
+            const w=surface.width, h=surface.height, unit=Math.min(w,h)/8;
+            const read=canvas(w,h);
+            const snapshot=()=>{
+                read.drawImage(surface,0,0);
+                return read.getImageData(0,0,w,h).data;
+            };
+            function ink(data,y) {
+                let total=0;
+                for (let j=Math.round(h/2-y*unit)-7*d;j<Math.round(h/2-y*unit)+7*d;j++)
+                    for (let i=Math.floor(w/2)-7*d;i<Math.floor(w/2)+7*d;i++) {
+                        const index=4*(j*w+i);
+                        if (data[index]>145 && data[index+1]-data[index+2]>75) total++;
+                    }
+                return total/(d*d);
+            }
+            const on=snapshot(), toggle=id("markers");
+            id("markerTools").dispatchEvent(new PointerEvent("pointerenter"));
+            const tip=id("markerTip");
+            if (!tip.getClientRects().length || !tip.textContent.includes("unreliable")) throw Error("missing marker warning");
+            tip.querySelector("a").click();
+            if (!id("domainGuide").open || toggle.getAttribute("aria-pressed")!=="true") throw Error("marker guide");
+            id("domainGuide").close();
+            toggle.focus();
+            toggle.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+            if (!tip.hidden) throw Error("Escape did not dismiss marker hint");
+            toggle.click();
+            await settle();
+            const off=snapshot();
+            if (toggle.getAttribute("aria-pressed")!=="false" || id("grid").getAttribute("aria-pressed")!=="false")
+                throw Error("marker switch state");
+            for (const y of [-1,1]) {
+                if (ink(on,y)-ink(off,y)<10 || (nearest(off,w,h,unit,[y,y])??Infinity)>2)
+                    throw Error("marker toggle failed at "+y+" ("+ink(on,y)+", "+ink(off,y)+")");
+            }
+            await checkPNG("markers hidden",surface,read,off);
+            toggle.click();
+            await settle();
+            if (snapshot().some((v,i)=>v!==on[i])) throw Error("toggle did not restore preview");
+            edit(first,"y=sin(2*pi*x)/sin(pi*x)");
+            await settle();
+            const periodic=snapshot();
+            if (first.querySelector(".domainInfo").hidden || first.querySelector(".domainText").textContent!=="x ∉ ℤ")
+                throw Error("domain result");
+            for (let k=-5;k<=5;k++) {
+                const distance=nearest(periodic,w,h,unit,[k,k%2?-2:2]);
+                if (!(distance>=2.5 && distance<=5)) throw Error("missing sine hole at "+k);
+            }
+            edit(first,"y=sin(1/x)");
+            await settle();
+            if (!first.querySelector(".domainText").textContent.includes("Limit unresolved")) throw Error("missing limit warning");
+            edit(first,"y=");
+            await settle();
+            if (!first.querySelector(".domainInfo").hidden) throw Error("stale domain result");
+        }
         // Check that the hollow center follows a pan and reveals the layer
         // behind it, even with maximum width and glow on the foreground.
         id("home").click();

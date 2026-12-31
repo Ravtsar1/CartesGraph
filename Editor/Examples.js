@@ -40,6 +40,10 @@ const CartesExamples = (() => {
         {topic:"Domains and poles", hint:"A filled dot belongs to the graph. A hollow circle marks an excluded point. Compare the hole with the complete line.", items:[
             curve("Square root", "y = sqrt(x)", "closed endpoint"),
             curve("Removable hole", "y = (x^2 - 1)/(x - 1)", "open circle quotient"),
+            curve("Repeating holes", "y = sin(2*pi*x)/sin(pi*x)", "excluded integers"),
+            curve("Shifted sinc hole", "y = sin(abs(x-1))/abs(x-1)", "open circle"),
+            curve("Oscillating near zero", "y = sin(1/x)", "unresolved limit"),
+            curve("Unresolved denominator", "y = 1/(x + sin(x))", "symbolic limits"),
             curve("Complete line", "y = x + 1", "continuous"),
             curve("Reciprocal", "y = 1/x", "asymptote"),
             curve("Natural logarithm", "y = ln(x)", "asymptote"),

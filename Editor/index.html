@@ -55,6 +55,11 @@
           </div>
           <div class="feedback" aria-live="polite"></div>
           <button class="revert" hidden>Restore previous equation</button>
+          <details class="domainInfo" hidden>
+            <summary>Domain <span class="domainText"></span></summary>
+            <p class="domainDetail"></p>
+            <a href="#domainGuide">Domain documentation</a>
+          </details>
           <details class="stroke">
             <summary>Line &amp; glow<span class="opacityHint"></span></summary>
             <label>Opacity<input class="opacity" type="range" min="0" max="100" step="1" value="100"><output>100%</output></label>
@@ -96,6 +101,16 @@
           <button id="home" aria-label="Reset view" title="Reset view (0)"><svg><use href="#homeIcon"/></svg></button>
         </div>
         <button id="grid" aria-label="Grid" title="Toggle grid" aria-pressed="true"><svg><use href="#gridIcon"/></svg></button>
+        <div id="markerTools">
+          <button id="markers" aria-pressed="true" aria-label="Endpoint markers" aria-describedby="markerWarning">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="14" r="3.2" fill="currentColor"/><circle cx="15" cy="6" r="3.3"/></svg>
+          </button>
+          <div id="markerTip" hidden>
+            <strong>Endpoint markers</strong>
+            <p id="markerWarning">Filled dots and hollow circles may be missing or unreliable for complicated functions.</p>
+            <a href="#domainGuide">Domain documentation</a>
+          </div>
+        </div>
       </div>
       <div id="notice" role="alert" hidden></div>
     </section>
@@ -118,7 +133,7 @@
       <p>Angles use radians. Pasted π, τ, ², ³, ×, ÷ and − work too. Constants include <code>pi</code>, <code>tau</code> and <code>e</code>. Try <code>atan(y,x)</code>, <code>x^3</code>, <code>2^x</code> or <code>x &lt; 0 ? -x : sqrt(x)</code>.</p>
       <h2>Try an example</h2>
       <p>Under <strong>Domains and poles</strong>, try <strong>Removable hole</strong>. The hollow circle at (1, 2) means the quotient has no value there. Compare <strong>Complete line</strong> at the same point. The filled dot on <strong>Square root</strong> means (0, 0) belongs to the curve.</p>
-      <p>Markers are estimates for explicit curves. Closely spaced boundaries may be hidden at this scale. Zoom in to separate them.</p>
+      <p>Use the two-circle button below the grid to toggle both kinds of marker. Expand <strong>Domain</strong> on a row to see what the parser could establish. <a href="#domainGuide">Domain documentation</a></p>
       <p>In <strong>Examples</strong>, choose a topic or search by name or formula. A single curve replaces the selected equation. <strong>Layered graphs</strong> adds new rows and keeps your existing curves.</p>
       <p>Choose <strong>Piecewise</strong> to try five ways to split a curve. In <code>y = x &lt; 0 ? -1 : 1</code>, negative x gives −1. At x = 0 the second branch takes over. Use parentheses for a nested condition and <code>&amp;&amp;</code> to test both ends of an interval.</p>
       <h2>Functions</h2>
@@ -129,10 +144,45 @@
       <p>Drag to pan and scroll to zoom. With the graph focused, use arrows, +, − or 0 to reset. Drag the divider to resize the panel. Press Escape in the equation field to restore the last valid curve.</p>
     </form>
   </dialog>
+  <dialog id="domainGuide" aria-labelledby="domainTitle">
+    <form method="dialog">
+      <div class="row"><h1 id="domainTitle">Domains and endpoint markers</h1><button class="close" aria-label="Close domain documentation">×</button></div>
+      <p>A <strong>filled dot</strong> belongs to the curve. A <strong>hollow circle</strong> shows a finite value the curve approaches but leaves out. A pole runs off to infinity, so it gets no circle.</p>
+      <p>At a jump, one input can have both symbols. For <code>y = x &lt; 0 ? -1 : 1</code>, the circle at (0, −1) shows the left limit. The dot at (0, 1) gives the actual value.</p>
+      <h2>Read the Domain line under your equation</h2>
+      <dl>
+        <dt>An input set</dt><dd>The parser established which real inputs are allowed by the original formula. For <code>(x^2-1)/(x-1)</code>, the factor cancels in the limit, but x = 1 stays excluded.</dd>
+        <dt>Limit unresolved</dt><dd>The input set is known. At least one limit could not be established. For <code>sin(1/x)</code>, zero is excluded and the values oscillate without settling.</dd>
+        <dt>Unresolved</dt><dd>The parser cannot establish the whole domain. For example, it cannot solve the zeros of <code>x + sin(x)</code> in a denominator. It skips markers for that equation.</dd>
+        <dt>Implicit relation or WebGL only</dt><dd>These plots have no symbolic endpoint analysis. Use a scalar <code>y = f(x)</code> or <code>x = f(y)</code> when possible.</dd>
+      </dl>
+      <h2>Which rules can I rely on?</h2>
+      <p>Rules apply to the whole expression. The parser keeps each restriction, splits the input line at known boundaries and checks the signs on each side. It uses the selected branch of a conditional. It never searches the plotted pixels for holes.</p>
+      <table>
+        <thead><tr><th>Expression</th><th>Rule for real inputs</th></tr></thead>
+        <tbody>
+          <tr><td>Division</td><td>Exclude zeros of supported denominators, even after cancellation.</td></tr>
+          <tr><td><code>sqrt(u)</code></td><td>u ≥ 0. Try <code>sqrt(4-x^2)</code> for two filled endpoints.</td></tr>
+          <tr><td><code>ln</code>, <code>log</code>, <code>log2</code>, <code>log10</code>, <code>inversesqrt</code></td><td>u &gt; 0. The boundary of <code>ln(x)</code> has no finite limit.</td></tr>
+          <tr><td><code>asin</code>, <code>acos</code>, <code>atanh</code>, <code>acosh</code></td><td>−1 ≤ u ≤ 1 for asin and acos. Strict bounds for atanh. u ≥ 1 for acosh.</td></tr>
+          <tr><td><code>^</code>, <code>pow</code></td><td>Negative integer powers exclude zero. Fractional powers need u ≥ 0, or u &gt; 0 with a negative exponent. Use <code>cbrt</code> for a real cube root.</td></tr>
+          <tr><td><code>sin</code>, <code>cos</code>, <code>abs</code>, <code>exp</code>, <code>cbrt</code></td><td>Keep the argument’s domain. Solving for zeros inside a denominator needs a separate rule.</td></tr>
+          <tr><td><code>?:</code>, <code>sign</code>, <code>step</code></td><td>Supported polynomial comparisons determine the included branch at a jump.</td></tr>
+          <tr><td><code>floor(x)</code>, <code>ceil(x)</code>, <code>trunc(x)</code>, <code>fract(x)</code>, <code>tan(x)</code></td><td>Special rules for the direct forms. Tangent excludes π/2 + kπ for every integer k.</td></tr>
+        </tbody>
+      </table>
+      <h2>When a marker is missing</h2>
+      <p>Most boundary tests need a linear or quadratic polynomial with rational coefficients and rational real roots. Some factored expressions and exact identities also work. Try <strong>Repeating holes</strong> under <strong>Domains and poles</strong>. The symbol ℤ means all integers.</p>
+      <p>Nested functions, irrational boundaries, general trigonometric equations and shader operations can exceed these rules. Missing markers never prove continuity. Zoom in if symbols overlap or more than 24 fit on screen.</p>
+      <p>Curve pixels and marker positions use finite precision. Very close boundaries, steep slopes and rapid oscillations can look misleading. The two-circle button toggles markers in the plot and saved PNG without changing the equation.</p>
+      <p><a href="https://github.com/Ravtsar1/CartesGraph/blob/development/DOMAINS.md" target="_blank" rel="noopener noreferrer">Full function list and worked examples on GitHub ↗</a></p>
+    </form>
+  </dialog>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
   <script src="../Simulator/Coordinate-Handler/CoordinateHandler.js"></script>
   <script src="../Simulator/formula-drawer/FormulaDrawer.js"></script>
   <script src="../Simulator/equation/Builtins.js"></script>
+  <script src="../Simulator/equation/Domain.js"></script>
   <script src="../Simulator/equation/Equation.js"></script>
   <script src="grid.js"></script>
   <script src="EquationDrawer.js"></script>

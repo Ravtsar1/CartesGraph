@@ -29,6 +29,9 @@ class EquationRow {
         this.color.defaultValue = palette[(id - 1) % palette.length];
         this.input = find("equation");
         this.feedback = find("feedback");
+        this.domainInfo = find("domainInfo");
+        this.domainText = find("domainText");
+        this.domainDetail = find("domainDetail");
         this.highlight = find("highlight");
         this.revert = find("revert");
         this.eye = find("visible");
@@ -157,6 +160,14 @@ class EquationRow {
         this.root.classList.toggle("bad", !!error);
         this.input.setAttribute("aria-invalid", String(!!error));
         this.revert.hidden = !(error && this.layer.current);
+        const current = this.layer.current, report = current?.domain;
+        this.domainInfo.hidden = !report || !!error || this.pending || current.source !== this.input.value;
+        if (!this.domainInfo.hidden) {
+            const partial = report.markers === "partial";
+            this.domainText.textContent = report.text + (partial ? " · Limit unresolved" : "");
+            this.domainText.classList.toggle("uncertain", report.status !== "solved" || partial);
+            this.domainDetail.textContent = report.detail;
+        }
         this.highlight.replaceChildren();
         if (Number.isInteger(error?.at)) {
             const token = document.createElement("mark");

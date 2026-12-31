@@ -1,6 +1,7 @@
 // A typed expression compiler. No raw editor text is ever emitted as shader code.
 const CartesEquation = (() => {
     const builtins = typeof CartesBuiltins !== "undefined" ? CartesBuiltins : require("./Builtins");
+    const domain = typeof CartesDomain !== "undefined" ? CartesDomain : require("./Domain");
     const {catalog, scalar, geometric, spread, typeInfo, vectorOf, mat} = builtins;
     class EquationError extends Error {
         constructor(message, at) {
@@ -69,14 +70,11 @@ const CartesEquation = (() => {
         const tokens = tokenize(source);
         let index = 0, depth = 0, gpuOnly = false;
         const lines = [];
-        // Keep scalar boundary operands for explicit graphs. They locate candidate
-        // endpoints only. The original guarded expression decides membership.
-        const boundaries = [];
-        function boundary(a, b, integers = false) {
-            if (a.type !== "float" || (b && b.type !== "float") || (a.constant && (!b || b.constant))) return;
-            // Look for zeros before even powers erase a sign change.
-            if (!b && !integers && a.zeroBase) a=a.zeroBase;
-            boundaries.push({sample:b ? (x,y)=>a.run(x,y)-b.run(x,y) : a.run, integers});
+        // Preserve the operation and literal spelling before GLSL lowering.
+        // The domain pass needs the original divisions and the exact pi symbol.
+        function syntax(node, op, ...inputs) {
+            node.tree = {op,args:inputs.map(a=>a.tree)};
+            return node;
         }
         const peek = () => tokens[index];
         const take = kind => peek().kind === kind && tokens[index++];
@@ -178,7 +176,6 @@ const CartesEquation = (() => {
                 return guard(node,"all(notEqual("+b.ref+","+b.type+"(0)))",
                     (x,y)=>b.run(x,y).every(v=>v!==0));
             }
-            boundary(b);
             guard(node,b.ref+" != "+zero,(x,y)=>b.run(x,y)!==0);
             return piece(node,"sign(float("+b.ref+"))",(x,y)=>Math.sign(b.run(x,y)));
         }
@@ -237,7 +234,6 @@ const CartesEquation = (() => {
             }
             if (exponent===2) {
                 const squared=emit(a.type,a.ref+" * "+a.ref,[a],v=>spread(x=>x*x,[v]));
-                squared.zeroBase=a.zeroBase ?? a;
                 return squared;
             }
             if (exponent===1) return a;
@@ -254,7 +250,6 @@ const CartesEquation = (() => {
                         const base=a.run(x,y), exponent=b.run(x,y);
                         return (base!==0 || exponent>=0) && (base>=0 || Number.isInteger(exponent));
                     });
-                if (!Number.isInteger(exponent) || exponent<0) boundary(a);
                 if (exponent<0) piece(result,"sign("+a.ref+")",(x,y)=>Math.sign(a.run(x,y)));
             }
             return exponent===-1 ? reciprocal(result,number(1),a) : result;
@@ -270,7 +265,6 @@ const CartesEquation = (() => {
                 (!["==","!=","||","&&"].includes(op) || a.type!==b.type))
                 fail(at,"Use float() to convert a Boolean to a number.");
             if (cmp && (a.n!==1 || b.n!==1)) fail(at,"Use a vector comparison function.");
-            if (cmp) boundary(a,b);
             if (a.type==="sampler2D" || b.type==="sampler2D") fail(at,"Use tex0 in a texture function.");
             if (a.n!==1 && b.n!==1 && a.n!==b.n && !(a.matrix || b.matrix)) fail(at,"Vector lengths must match.");
             let type = cmp ? "bool" : a.n>1 ? a.type : b.type;
@@ -321,11 +315,6 @@ const CartesEquation = (() => {
             const [a,b,c] = args;
             const refs = args.map(v=>v.ref);
             function checked(result) {
-                if (["sqrt","inversesqrt","log","ln","log2","log10","sign"].includes(name)) boundary(a);
-                if (["asin","acos","atanh","acosh"].includes(name)) boundary(a,number(1));
-                if (["asin","acos","atanh"].includes(name)) boundary(a,number(-1));
-                if (["floor","ceil","trunc","fract"].includes(name)) boundary(a,null,true);
-                if (name==="step") boundary(a,b);
                 if (domains.has(name)) {
                     const [code,test]=domains.get(name);
                     const terms=a.vector ? [..."xyzw".slice(0,a.n)].map(s=>code(a.ref+"."+s)) : [code(a.ref)];
@@ -471,7 +460,7 @@ const CartesEquation = (() => {
         function primary() {
             const t=peek();
             let v;
-            if (take("number")) v=number(Number(t.value));
+            if (take("number")) v=syntax(number(Number(t.value)),t.value);
             else if (take("(")) {
                 v=nest(t.at,()=>expression());
                 expect(")","Expected a closing parenthesis.");
@@ -486,7 +475,7 @@ const CartesEquation = (() => {
                         }
                         return values;
                     });
-                    v=call(t,args);
+                    v=syntax(call(t,args),id,...args);
                 } else if (id==="x" || id==="y") v=variable(id);
                 else if (constants.has(id)) v=number(constants.get(id));
                 else if (id==="true" || id==="false") v=atom("bool",id,()=>id==="true",true);
@@ -495,6 +484,7 @@ const CartesEquation = (() => {
                     gpuOnly=true;
                     v=atom(id==="resolution"?"vec2":"vec4",id==="resolution"?"vec2(windowWidth,windowHeight)":"gl_FragCoord",()=>NaN);
                 } else fail(t.at,"Unknown name. Use x, y, pi, tau, e or a listed function.");
+                if (!v.tree) syntax(v,id);
             } else fail(t.at,"Expected a number, coordinate or function.");
             while (true) {
                 if (take(".")) {
@@ -503,12 +493,14 @@ const CartesEquation = (() => {
                     if (!v.vector || !set || sw.value.length>4) fail(sw.at,"Invalid vector components.");
                     const pick=Array.from(sw.value,c=>set.indexOf(c));
                     v=emit(vectorOf(v.base,pick.length),v.ref+"."+sw.value,[v],a=>pick.length===1?a[pick[0]]:pick.map(i=>a[i]));
+                    syntax(v,"component");
                 } else if (take("[")) {
                     const sub=expect("number","Use a constant component index.");
                     const i=Number(sub.value);
                     if (v.n===1 || !Number.isInteger(i) || i>=v.n) fail(sub.at,"Index out of bounds.");
                     expect("]","Expected a closing bracket.");
                     v=emit(v.matrix?"vec"+v.rows:v.base,v.ref+"["+i+"]",[v],arr=>arr[i]);
+                    syntax(v,"component");
                 } else break;
             }
             return v;
@@ -518,7 +510,10 @@ const CartesEquation = (() => {
             const signs=[];
             while (["+","-","!","~"].includes(peek().kind)) signs.push(tokens[index++]);
             let node=primary();
-            if (take("^")) node=power(node,unary(),tokens[index-1].at);
+            if (take("^")) {
+                const exponent=unary();
+                node=syntax(power(node,exponent,tokens[index-1].at),"^",node,exponent);
+            }
             while (signs.length) {
                 const {kind,at}=signs.pop();
                 if (kind==="+") continue;
@@ -527,6 +522,7 @@ const CartesEquation = (() => {
                 const fn=kind==="!"?a=>!a:kind==="~"?a=>~a:a=>-a;
                 const operand=node;
                 node=emit(node.type,kind+node.ref,[node],v=>spread(fn,[v]));
+                syntax(node,kind,operand);
                 if (kind==="-" && operand.solve)
                     node=isolatable(node,target=>operand.solve(combine("-",number(0),target,at)));
             }
@@ -538,7 +534,8 @@ const CartesEquation = (() => {
             while (priorities.has(peek().kind) && priorities.get(peek().kind)>=min) {
                 const {kind}=tokens[index++];
                 const at=peek().at;
-                left=combine(kind,left,expression(priorities.get(kind)+1),at);
+                const right=expression(priorities.get(kind)+1);
+                left=syntax(combine(kind,left,right,at),kind,left,right);
             }
             if (min===0 && take("?")) {
                 const at=peek().at;
@@ -550,6 +547,7 @@ const CartesEquation = (() => {
                 const condition=left;
                 left=emit(yes.type,condition.ref+" ? "+yes.ref+" : "+no.ref,[condition,yes,no],(q,a,b)=>q?a:b);
                 left.run=(x,y)=>(condition.run(x,y) ? yes : no).run(x,y);
+                syntax(left,"?:",condition,yes,no);
                 left.rules=selected(condition,yes,no);
                 piece(left,"float("+condition.ref+")",condition.run);
             }
@@ -566,20 +564,10 @@ const CartesEquation = (() => {
         if (!take("end")) fail(peek().at,peek().kind==="="?"Use exactly one equals sign.":"Unexpected token.");
         const result=combine("-",left,right,at);
         const equation = {...compileField(result),gpuOnly};
-        if (!gpuOnly && boundaries.length) {
-            for (const [output,input] of [[left,right],[right,left]]) {
-                if (!["x","y"].includes(output.ref) || input[output.ref]) continue;
-                const horizontal = output.ref==="y";
-                const along = fn => horizontal ? t=>fn(t,0) : t=>fn(0,t);
-                const sign = output===left ? -1 : 1;
-                equation.profile = {
-                    horizontal,
-                    value:along((x,y)=>sign*equation.residual(x,y)),
-                    boundaries:boundaries.map(({sample,integers})=>({sample:along(sample),integers}))
-                };
-                break;
-            }
-        }
+        const explicit=[[left,right],[right,left]].find(([out,input])=>
+            ["x","y"].includes(out.ref) && !input[out.ref]);
+        equation.domain=domain.analyze(explicit?.[1].tree,explicit?.[0].ref,gpuOnly);
+        equation.profile=equation.domain.profile;
         if (!gpuOnly && !!left.solve !== !!right.solve) {
             lines.pop(); // replace the final subtraction in the rendering field
             const field = left.solve ? left.solve(right) : right.solve(left);
@@ -601,9 +589,10 @@ const CartesEquation = (() => {
         async replace(revision, source, prepare) {
             const stale = () => this.disposed || revision !== this.revision;
             if (stale()) return false;
-            let prepared;
+            let prepared, equation;
             try {
-                prepared = await prepare(compile(source));
+                equation = compile(source);
+                prepared = await prepare(equation);
             } catch (error) {
                 if (stale()) return false;
                 throw error;
@@ -613,7 +602,7 @@ const CartesEquation = (() => {
                 return false;
             }
             const previous = this.current;
-            this.current = {source, prepared};
+            this.current = {source, prepared, domain:equation.domain};
             previous?.prepared.dispose();
             return true;
         }

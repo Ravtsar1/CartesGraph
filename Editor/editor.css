@@ -69,6 +69,14 @@ label {font-size:13px;color:#d3d3d6}
 .layer.bad .equation {border-color:var(--red)}
 .feedback:not(:empty) {margin-top:10px;color:var(--muted);font-size:13px}
 .layer.bad .feedback,#status[data-state=error] {color:var(--red)}
+.domainInfo {font-size:13px;margin-top:7px;color:var(--muted);overflow-wrap:anywhere}
+.domainInfo summary {cursor:pointer}
+.domainInfo[open] summary,.domainInfo summary:hover {color:var(--text)}
+.domainText {margin-left:5px;color:#dedede;font-variant-numeric:tabular-nums}
+.domainText.uncertain {color:#e6be82}
+.domainInfo p {margin:5px 0}
+.domainInfo + .stroke {margin-top:4px}
+.domainInfo[hidden] + .stroke {margin-top:9px}
 .stroke {margin-top:9px;color:var(--muted);font-size:13px}
 .stroke summary {cursor:pointer}
 .opacityHint {float:right;font-variant-numeric:tabular-nums}
@@ -114,13 +122,35 @@ label {font-size:13px;color:#d3d3d6}
 #axes {pointer-events:none}
 .tools {position:absolute;top:10px;right:10px;background:#191919f5;border:1px solid #090909}
 .tools button {width:36px;height:36px;padding:0;color:#dfdfe1}
-.tools button+button,#grid {border-top:1px solid #383838}
+.tools button+button,#grid,#markers {border-top:1px solid #383838}
+#markers[aria-pressed=true] {color:var(--yellow)}
+#markerTools {position:relative}
+#plot {container-type:size}
+#markerTip {position:absolute;right:100%;bottom:0;background:#1a1a1a;border:1px solid #484848;padding:10px 13px;
+  width:min(260px,100cqw - 60px);font-size:13px;line-height:1.45;max-height:calc(100cqh - 18px);overflow:auto}
+#markerTip p {color:#ccc;margin:4px 0 7px}
+a {color:#fff198;text-underline-offset:3px}
+a:hover {color:white}
+@container (height < 202px) {
+  .tools {top:5px;right:5px}
+  .tools button {height:min(34px,20cqh - 3px)}
+  #markerTip {padding:5px 9px;line-height:1.25}
+}
 #notice {position:absolute;bottom:29px;left:50%;transform:translateX(-50%);background:#201b19;color:#ffc7b7;padding:7px 14px;font-size:13px;max-width:80%;text-align:center}
 footer {background:#181818;border-top:1px solid #101010;justify-content:space-between;font:14px Inconsolata,Consolas,monospace;color:#bdbdc2;padding:0 14px;gap:8px}
 #engine {padding-right:14px;border-right:1px solid #484848}
 #status {padding-left:14px}
 #position {white-space:pre}
 dialog {width:min(485px,94vw);border:1px solid #616161;padding:20px 23px;background:#242424;color:var(--text)}
+#domainGuide {width:min(660px,94vw);max-height:86dvh;overflow-y:auto;padding-top:0;overflow-wrap:anywhere}
+#domainGuide .row {position:sticky;top:0;background:#242424;padding:15px 0 10px;justify-content:space-between;border-bottom:1px solid #484848}
+#domainGuide dl {margin:0}
+#domainGuide dt {font-weight:550;margin-top:9px}
+#domainGuide dd {margin:2px 0;color:#ccc;line-height:1.5}
+#domainGuide table {width:100%;border-collapse:collapse;text-align:left}
+#domainGuide th,#domainGuide td {vertical-align:top;padding:8px 8px 8px 0;border-bottom:1px solid #444}
+#domainGuide td:first-child {width:36%}
+#domainGuide td:last-child {color:#ccc}
 dialog::backdrop {background:#0009}
 h1 {font-weight:550;font-size:19px;margin:0}
 dialog h2 {font-weight:550;font-size:15px;margin:18px 0 5px}

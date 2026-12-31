@@ -160,7 +160,7 @@ async function review() {
         assert.equal(report.density,d);
         assert.ok(report.complete);
         assert.equal(report.samples.length,4);
-        assert.equal(report.exports.length,6);
+        assert.equal(report.exports.length,7);
         for (const sample of report.samples) {
             for (const scene of scenes) {
                 const plot = sample.plots[scene.key];
