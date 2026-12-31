@@ -92,3 +92,10 @@ test("unsupported boundaries and uncertain limits never turn into guessed symbol
     assert.deepEqual(solved("atan(1/x)","x ≠ 0","partial"),[]);
     assert.ok(Number.isFinite(compile("1/(x+sin(x))").residual(1,1)));
 });
+
+test("the domain reference accounts for every name in the function catalog",()=>{
+    const docs=require("node:fs").readFileSync(require.resolve("../DOMAINS.md"),"utf8");
+    const names=new Set(Array.from(docs.matchAll(/`([a-zA-Z0-9]+)(?:\(x\))?`/g),match=>match[1]));
+    for (const {name} of require("../Simulator/equation/Equation").catalog)
+        assert.ok(names.has(name),"Missing domain coverage entry for "+name);
+});

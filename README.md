@@ -50,7 +50,9 @@ The WebGL 2 editor uses the original CartesGraph grid shader on charcoal and Inc
 | `length(vec2(x,y)) = 2 + cos(5*atan(y,x))` | Five lobes in polar coordinates |
 | `y = determinant(mat2(x,1,1,x))` | A scalar from a matrix |
 
-A filled dot indicates an included endpoint. An open circle shows a finite value the curve approaches but does not take there. Vertical tails such as `ln(x)` have no finite endpoint to mark. The [endpoint finder](ARCHITECTURE.md#finite-endpoints) estimates points for explicit curves using scalar math available in both renderers. It hides overlapping markers and sets of more than 24 per equation. Zoom in to separate nearby endpoints.
+A filled dot marks an included point. A hollow circle marks an excluded finite limit. Poles have no finite endpoint. Use the **two-circle button below the grid** to show or hide both symbols in the graph and exported PNG. Hover over the button or focus it with Tab for a warning and a separate documentation link.
+
+Expand **Domain** on an equation to see which inputs the parser can establish symbolically. **Limit unresolved** means membership is known but a limit calculation is missing. **Unresolved** means the parser could not establish the full domain. A missing marker never proves continuity. See [Domains and endpoint markers](DOMAINS.md) for the supported functions, examples and display limits.
 
 The editor also accepts pasted π, τ, ², ³, ×, ÷ and −, and translates older p5 calls such as `texture2D(tex0,vec2(x,y)).r` into GLSL ES 3.00.
 

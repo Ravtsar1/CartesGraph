@@ -1,6 +1,6 @@
 # CartesGraph architecture
 
-**28 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
+**31 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
 
 ## Rendering decision
 
@@ -83,13 +83,13 @@ Multiple breaks can lie between samples with identical keys. See the [domain tes
 
 ### Finite endpoints
 
-The original guarded evaluator decides whether a point belongs to a graph. When the compiler can isolate a square root, it renders `sqrt(u) = v` with the contour `u - v*v = 0` restricted to `v >= 0`. This keeps the vertical tangent visible up to the boundary. The original evaluation at a negative input stays undefined.
+For an explicit scalar relation such as `y=f(x)` or `x=f(y)`, the compiler preserves a syntax tree before lowering the expression to GLSL. [Domain.js](Simulator/equation/Domain.js) returns an input set or an unresolved reason, a separate marker status, and optional graph coordinates or an integer-indexed family. [EquationRow](Editor/EquationRow.js) shows this report only for the current successful revision. See the [rules and limits](DOMAINS.md).
 
-For an explicit relation such as `y=f(x)` or `x=f(y)`, the compiler retains scalar boundary operands from domain checks, divisors and branch comparisons. [Endpoints.js](Editor/Endpoints.js) searches the visible interval at roughly two CSS pixels per sample, capped at 1,024 intervals. It refines sign changes and evaluates the original expression at each candidate and on both sides. Shrinking differences between successively closer samples indicate a possible finite limit. An included endpoint gets a filled dot. A distinct, excluded finite limit gets a ring of radius 4.5 CSS pixels. A continuous join needs neither.
+The solver builds a sign chart from rational boundary roots, including even multiplicities. It checks the original operands and the selected branch at each boundary and on either side. The first nonzero term of each polynomial determines the order and leading coefficient of a rational limit. Specific identities handle additional cases. Unsupported domains get no markers. If only a limit is unknown, that boundary is skipped. Neither samples near a boundary nor an epsilon test decide membership.
 
-WebGL applies the markers during compositing, after the blur. Canvas 2D clears only the current layer's transparent scratch canvas inside each ring. The grid and other curves underneath remain visible. Marker sizes stay fixed in CSS pixels during zoom and are scaled for export.
+The guarded evaluator still checks individual samples. When the compiler can isolate a square root, it renders `sqrt(u) = v` with the contour `u - v*v = 0` restricted to `v >= 0`. This keeps the vertical tangent visible. The original evaluation at a negative input stays undefined.
 
-The estimate skips overlapping markers, more than 24 visible markers or more than 48 boundary candidates per equation. Unresolved oscillations, multiple roots in one interval and boundaries without sign changes can defeat sampling. General implicit relations and GPU-only expressions retain ordinary contour sampling. See [endpoint tests](tests/endpoints.test.js).
+[Endpoints.js](Editor/Endpoints.js) projects symbolic results to CSS pixels. It omits overlapping symbols and suppresses the row's markers above 24 visible symbols or 48 candidate integers. Finite positions use floating-point arithmetic. WebGL applies markers after the blur. Canvas 2D clears only the current layer's scratch canvas inside each ring, so the grid and earlier curves can show through. The toolbar toggle controls both renderers and PNG exports without altering the domain report or stroke. See the [symbolic](tests/symbolic.test.js), [projection](tests/endpoints.test.js) and [browser](benchmarks/plot-probe.js) tests.
 
 ### Stroke width near asymptotes
 
