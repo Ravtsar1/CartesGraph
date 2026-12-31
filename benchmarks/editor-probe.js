@@ -17,6 +17,8 @@
         const licenses = id("guide").querySelector("#licenses");
         licenses.querySelector("summary").click();
         check(id("guide").open && licenses.open && licenses.offsetHeight > 0, "Licenses not visible");
+        check(licenses.textContent.includes("PolyForm Perimeter License 1.0.1"), "Missing editor license");
+        check(licenses.textContent.includes("MIT License"), "Missing library license");
         check(licenses.textContent.includes("LGPL 2.1"), "Missing p5.js notice");
         licenses.open = false;
         id("guide").close();

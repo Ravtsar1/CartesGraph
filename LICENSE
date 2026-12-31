@@ -1,19 +1,26 @@
 CartesGraph licensing guide
 
-Choose the terms for the files you use. This repository contains both a
-reusable library and an editor. They have different permissions.
+Editor
 
-* Simulator/ contains the MIT-licensed library. The same MIT license applies
-  to the project's own developer examples in Examples/, tests, benchmarks,
-  documentation and tooling outside Editor/. See Simulator/LICENSE.txt.
-* Editor/ contains the source-available application. See Editor/LICENSE.txt
-  for permissions and conditions on commercial redistribution and hosting.
-  This includes the editor portions of a standalone HTML build.
-* Third-party material, including the Inconsolata font and p5.js, keeps its
-  own terms wherever it appears. See THIRD_PARTY_NOTICES.md.
+CartesGraph's own application code and assets under Editor/ are offered
+under the PolyForm Perimeter License 1.0.1. See Editor/LICENSE.txt for
+the unmodified terms and Editor/NOTICE.txt for the required notice.
+The same terms cover the editor portion of web and standalone builds.
 
-The editor terms apply prospectively to new editor work beginning with
-the licensing split after e389d4ed55d7bd707d16d0865e08121bed4b7716.
-Earlier MIT grants remain in effect for the code they cover. Moving a file
-or combining components in one download does not change their licenses.
-Keep the relevant license texts and notices when distributing a copy.
+Library and other project files
+
+All other original CartesGraph material, including Simulator/, Examples/,
+tests, benchmarks, documentation and tools outside Editor/, is offered
+under the MIT License. The full text and copyright notice appear in
+Simulator/LICENSE.txt.
+
+Third-party material
+
+Third-party components keep their own licenses wherever they are used.
+See THIRD_PARTY_NOTICES.md for p5.js, Inconsolata and other dependencies.
+
+Version history
+
+This guide covers this revision. Earlier grants, including the MIT and
+CartesGraph Editor License 1.0 grants, remain available for the versions
+and material they cover. Bundling files does not change their licenses.

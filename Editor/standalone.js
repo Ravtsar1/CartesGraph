@@ -18,7 +18,7 @@ function bundle(p5, license, {localP5 = false} = {}) {
     const css = read("editor.css").replace("../Simulator/assets/Inconsolata.otf", "data:font/otf;base64,"+font);
     const runtime = localP5 ? "Local p5.js replacement" : "p5.js 1.9.3, unmodified";
     const notices = [
-        read("../LICENSE"), read("LICENSE.txt"), read("../Simulator/LICENSE.txt"),
+        read("../LICENSE"), read("NOTICE.txt"), read("LICENSE.txt"), read("../Simulator/LICENSE.txt"),
         "Inconsolata\nCopyright 2006 Raph Levien.\n" + read("../Simulator/assets/SIL Open Font License.txt"),
         runtime + "\n" + license
     ].join("\n\n").replaceAll("&", "&amp;").replaceAll("<", "&lt;");

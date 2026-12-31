@@ -28,7 +28,14 @@ test("the Help panel links to the correct license for each component", () => {
     assert.ok(texts.includes(lgpl));
     assert.ok(texts.includes(read("Simulator/assets/SIL Open Font License.txt")));
     assert.match(read("Simulator/LICENSE.txt"), /^MIT License/);
-    assert.match(read("Editor/LICENSE.txt"), /CartesGraph Editor License/);
+    const terms = read("Editor/LICENSE.txt");
+    const notice = read("Editor/NOTICE.txt");
+    assert.ok(texts.includes(notice));
+    assert.match(links, /PolyForm Perimeter License 1\.0\.1/);
+    assert.match(terms, /^# PolyForm Perimeter License 1\.0\.1\n/);
+    assert.match(terms, /^## Noncompete$/m);
+    assert.match(notice, /^Required Notice: Copyright \(c\) 2026 Ravady Adra Kautsar$/m);
+    assert.ok(terms.includes("https://polyformproject.org/licenses/perimeter/1.0.1"));
 });
 
 test("offline copies embed the license texts and mark local p5 builds", () => {
@@ -42,7 +49,7 @@ test("offline copies embed the license texts and mark local p5 builds", () => {
     assert.doesNotMatch(panels[0], /href="[^"]+\.txt"|1\.9\.3, unmodified/);
     assert.match(panels[0], /Local p5\.js replacement/);
     const text = panels[0].replaceAll("&lt;","<").replaceAll("&amp;","&");
-    for (const path of ["LICENSE","Editor/LICENSE.txt","Simulator/LICENSE.txt",
+    for (const path of ["LICENSE","Editor/NOTICE.txt","Editor/LICENSE.txt","Simulator/LICENSE.txt",
         "licenses/p5-LGPL-2.1.txt","Simulator/assets/SIL Open Font License.txt"]) {
         assert.ok(text.includes(read(path)),path);
     }

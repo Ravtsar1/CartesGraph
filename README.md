@@ -4,7 +4,7 @@ CartesGraph is an interactive WebGL plotting toolkit built with p5.js. It gives 
 
 The project is useful for math visualization, simulation sketches, interactive equation demos, and shader experiments.
 
-Use the [MIT library](Simulator/LICENSE.txt) to build your own application, including a commercial one. The [editor](Editor/LICENSE.txt) has separate terms for selling or monetizing a copy. See the [license guide](LICENSE).
+The [editor](Editor/LICENSE.txt) uses PolyForm Perimeter 1.0.1. The [library and other original project files](Simulator/LICENSE.txt) use MIT. Third-party components retain their own licenses. See the [license guide](LICENSE).
 
 ## Try the equation editor
 
@@ -97,6 +97,7 @@ CartesGraph/
 |   |-- editor.js
 |   |-- EquationRow.js
 |   |-- LICENSE.txt
+|   |-- NOTICE.txt
 |   |-- Examples.js
 |   `-- standalone.js
 |-- Examples/
@@ -431,11 +432,12 @@ If performance drops, reduce shader loop counts, lower the number of canvases, s
 
 | What you want to do | Terms |
 | --- | --- |
-| Build a commercial product with the parser, shaders or renderer | [MIT](Simulator/LICENSE.txt). Keep the MIT copyright and permission notice. |
-| Use the editor for work or teaching, or share an unmonetized copy | [CartesGraph Editor License](Editor/LICENSE.txt). Keep the applicable notices. |
-| Sell or run an ad-supported copy of the editor | Provide a meaningful new capability or get separate written permission. Branding, hosting and payment changes alone do not qualify. |
-| Distribute a web or offline build | Include the relevant notices and follow the [third-party distribution instructions](THIRD_PARTY_NOTICES.md). |
+| Use the editor at work, in class or for personal projects | [PolyForm Perimeter 1.0.1](Editor/LICENSE.txt) permits these uses, subject to its terms. |
+| Offer a product built with the editor | The license excludes providing a competing product to others, even for free. Adding features or changing the interface does not by itself resolve competition. |
+| Share a permitted editor copy or modification | Include the [terms](Editor/LICENSE.txt) or [official URL](https://polyformproject.org/licenses/perimeter/1.0.1) and pass on the [required notice](Editor/NOTICE.txt). |
+| Build your own application using the library alone | [MIT](Simulator/LICENSE.txt) allows commercial use. Preserve the MIT copyright and permission notice. |
+| Distribute a web or offline build | Preserve each component's notices and follow the [third-party distribution instructions](THIRD_PARTY_NOTICES.md). |
 
-The editor terms cover new editor work after [the MIT baseline](https://github.com/Ravtsar1/CartesGraph/commit/e389d4ed55d7bd707d16d0865e08121bed4b7716). They preserve earlier MIT grants. You retain your rights in your own graphs and project files.
+The [license guide](LICENSE) covers this revision. Earlier permissions still apply to the material licensed under them. See the [previous editor terms](https://github.com/Ravtsar1/CartesGraph/blob/a3324bbc05b59a94d48df97baa1dd0f49f89fbaa/Editor/LICENSE.txt) and [earlier MIT release](https://github.com/Ravtsar1/CartesGraph/blob/e389d4ed55d7bd707d16d0865e08121bed4b7716/LICENSE). You retain your rights in your own graphs and project files.
 
 Keep reusable rendering and math code in `Simulator/`. Put application UI, project workflows and editor-specific controls in `Editor/`. Submit contributions under the terms of their destination. Identify any third-party code or assets and include their notices.
