@@ -4,23 +4,28 @@ Build a GPU-accelerated editor for implicit relations, interactive controls and 
 
 ## Current handoff · 31 December 2026
 
+[January schedule](#january-2027-schedule) · [Daily plan](#daily-plan) · [Completed work](#completed-work) · [Domain reference](DOMAINS.md)
+
 The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Rename a row or drag it to reorder the graph. The bottom row draws last and appears in front. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
 
-The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The December 31 review and January 2 investigation finished on December 30. The January 1 buffer stays free.
+The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The v0.2 review and discontinuity investigation finished on December 30. The January 1 buffer stays free.
 
 ### Follow-up on December 30
 
 A [row-by-row test](https://github.com/Ravtsar1/CartesGraph/actions/runs/52679946980) reproduced disappearing tails for `y=1/x` and `y=ln(x)` on both renderers. The editor now uses [equivalent contours](ARCHITECTURE.md#stroke-width-near-asymptotes) for those equations. The [updated browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52680749784) measures width and position from Home through 42 zoom-out steps and checks that the extra negative branch of `log(x)` stays absent.
 
-The January 3–6 review, parser, pole and jump work finished on December 30. The review found that `exp(log(x))` and `1/(1/x)` returned zero at x = 0. The compiler now preserves the inner exclusions and follows only the active conditional branch. The [17-plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52751986052) covered four views per renderer and density, including a shifted pole, a continuous corner, steps and both sides of a circle. A subsequent [Canvas test](tests/software-renderer.test.js) checks jumps smaller than a sampling cell.
+The original January 3–6 review, parser, pole and jump work finished on December 30. The review found that `exp(log(x))` and `1/(1/x)` returned zero at x = 0. The compiler now preserves the inner exclusions and follows only the active conditional branch. The [17-plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52751986052) covered four views per renderer and density, including a shifted pole, a continuous corner, steps and both sides of a circle. A subsequent [Canvas test](tests/software-renderer.test.js) checks jumps smaller than a sampling cell.
 
 ### December 31 results
 
-The January 7 and 8 tasks finished early. Under **Examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs matched their respective previews, including a panned graph with another layer behind the ring.
+The original January 7 and 8 tasks finished early. Under **Examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs in that run matched their respective previews, including a panned graph with another layer behind the ring.
+
+The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAINS.md) and two-circle toggle are now in the editor. The [latest plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906155873) checked both marker settings. All 28 PNG comparisons matched their previews across WebGL 2 and Canvas 2D at 1× and 2×. The [editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906442145) covered the gallery and interactive editing. The portable file includes 65 examples and 126 function names. Catalog coverage records which symbolic rules exist and where they stop.
 
 ### What is still missing
 
-- **Sampling limits.** [Finite endpoints](ARCHITECTURE.md#finite-endpoints) currently cover explicit scalar curves. Dense, oscillating and general implicit boundaries still need attention. The next regression pass should include repeated roots and more panning checks.
+- **Composed expressions.** Direct `fract(x)` has a rule. The gallery sawtooth, square wave and triangle wave still need symbolic rules that work through surrounding operations. [Domain.js](Simulator/equation/Domain.js) currently tries a polynomial comparison for `step` and `sign`. It lacks scalar `mod` and `%` domain rules. See the January checks below.
+- **Plot verification.** Repeated roots have symbolic tests. The next pass adds repeated-root pixel checks and broader panning coverage. Dense oscillations, extreme zoom and arbitrary implicit boundaries remain limited.
 - **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
 ### Language direction
@@ -37,23 +42,301 @@ return distanceSquared - radius^2
 
 Add bounded loops only after local scope, branch handling and error locations are tested. Limit total work across nested loops. A one-line Mandelbrot or Julia shortcut should use the same evaluator as the editable program. Record iteration and zoom limits. Keep project files declarative and validate imported source before rendering.
 
-### Schedule changes
+## January 2027 schedule
 
-The December 21–24 editor work landed on December 28. Preserve the completed milestones and move only outstanding work. Dates below are Jakarta calendar dates.
+**Next session · Saturday, January 2**
 
-| Original plan | Revised target |
-| --- | --- |
-| Dec 25–27 · Layers, styles, v0.2 review | Dec 29–31 |
-| Dec 28–Jan 3 · Variables and animation | Jan 11–17 |
-| Jan 4–31 · Controls through release review | Feb 1–28 |
+Open the gallery sawtooth and square wave. In [Domain.js](Simulator/equation/Domain.js), separate the proof that an input is allowed from the work of locating jumps. Use the same logic for nested functions, conditional expressions and modulo. Keep symbolic reasoning as the source of domain and marker claims.
 
-January 1–10 covers recovery and discontinuous plots. January 18–31 covers optional programs and fractals. February 28 is a readiness decision. Publishing requires separate authorization.
+**January 1 stays free.** The 51 outstanding items from the January 9–February 28 plan and six new parser tasks now fit into 19 planned sessions. The v1.0 readiness decision moves from February 28 to **January 20**. This is a planning target. Publication, deployment and a merge into `main` remain separate decisions.
+
+| January dates in Jakarta | Outcome | Review |
+| --- | --- | --- |
+| 2–4 | Domain membership, jumps, rounding, nested functions and modulo | Recheck the gallery, plot pixels and exported images |
+| 5–6 | Shared parameters, sliders and animation | v0.3 |
+| 7–8 | Optional multiline Program layers | Compare with one-line equations |
+| 9–11 | Bounded iteration, Mandelbrot, Julia and one-line presets | Reference counts, zoom and frame times |
+| 12–13 | Custom controls and a working demo | v0.4 |
+| 14–15 | Project files, recovery, presentation and sharing | v0.5 |
+| 16–17 | JavaScript SDK, iframe and p5 integration | v0.6 |
+| 18–20 | Performance, accuracy, browser coverage and release candidate | v1.0 go or no-go |
+
+The **CartesGraph Development** calendar follows this plan. Numbered events on the same date are ordered parts of a single session. Each day has one outcome and a **five-hour maximum for the whole day**, including verification and notes. Estimates are time budgets. Finish early when the checks pass. On Sundays, prioritize testing and resolving one blocker.
+
+At the end of each session, check off verified steps here and record the tests, remaining limitations and next starting point. If a prerequisite fails, use the available review time and move dependent work in both places. Keep unverified work open.
+
+### What the domain review must demonstrate
+
+The current [function reference](DOMAINS.md) describes shipped support. These are **planned checks** for the next solver revision. Test the original formula at the boundary and the limits of the complete expression on both sides. Do not infer membership from sampled pixels. Use positive, zero and negative integer indices where applicable.
+
+| Input | Expected domain | Expected behavior |
+| --- | --- | --- |
+| `2*fract(x)-1` | All real x | At each integer k, include (k, −1) and exclude (k, 1). |
+| `step(0.5,fract(x))` | All real x | Include 0 at each integer reset and 1 at each half-integer threshold. The other level is open. |
+| `2*step(0,sin(pi*x))-1` | All real x | Include (k, 1) and exclude (k, −1) at every integer k. |
+| `sign(sin(pi*x))` | All real x | Include 0 at the integers with two distinct excluded limits, −1 and 1. |
+| `mod(x,2)` and `x%2` | All real x | Match the same floor-based remainder rule on negative inputs. Include 0 and exclude 2 at every even integer. |
+| `abs(mod(x,4)-2)-1` | All real x | Both one-sided limits equal the included value at each reset. Draw no jump markers. |
+| `mod(x,x-1)` | x ≠ 1 | Keep the excluded input even if the full set of resets cannot be solved. |
+| `fract(1/x)` | x ≠ 0 | Report the known domain separately from unresolved jumps accumulating near zero. |
+| `floor(x)+fract(x)` | All real x | The result equals x. Keep the line continuous across integer inputs. |
 
 ## Daily plan
 
-Keep one primary outcome per session within the five-hour daily allowance. Sundays are for checking progress and resolving a blocker. If a prerequisite slips, move dependent work together in the calendar and this file. Record which checks ran, which failed and what to try next.
+All dates below use Asia/Jakarta. The calendar lists the same steps, time estimates and stopping points.
 
-### Completed work
+### 2027-01-01 · New Year buffer
+
+Keep this date free. No new work is due.
+
+### 2027-01-02 · Symbolic domains and composed jumps
+
+**Start** · Inspect the current domain report for `2*fract(x)-1`. The solver handles only the direct `fract(x)` form today.
+
+- [ ] **Separate domains from jumps** · 75 min · Track input membership, one-sided limits and jump locations independently. Preserve restrictions from each original operand and evaluate only the selected branch. Keep an unresolved marker calculation local to the affected boundary.
+  - Report all real x for `step(0,sin(pi*x))`, `2*fract(x)-1` and `mod(x,2)`. Keep x ≠ 0 for `fract(1/x)` and `mod(1,x)`. If the jump set is unknown, show that uncertainty separately.
+- [ ] **Compose symbolic boundary rules** · 100 min · Let inner operations supply candidate boundaries. Carry the left limit, actual value and right limit through the whole expression. Support affine shifts, scaling including negative slopes, and changes of output such as abs. Only mark genuine jumps, holes and endpoints.
+  - Show a filled point at (k,−1) and a ring at (k,1) for `2*fract(x)-1` at every visible integer k. Verify that `floor(x)+fract(x)` has no jump and a reversed input swaps the correct sides.
+- [ ] **Generalize fractional parts and rounding** · 95 min · Handle integer and half-integer thresholds of affine inputs for floor, ceil, trunc, fract, modf, round and roundEven. Distinguish floor-based fract from signed modf. Respect exact equality, negative inputs and ties. Document any renderer-dependent tie cases.
+  - Check `2*fract(3*x-1)-1`, `ceil(-2*x)`, trunc(x) at zero, modf(-1.25) and positive and negative half ties. Suppress unproven markers while retaining the known domain.
+
+**Stop** · Membership stays visible even when a nested jump cannot be located. Verify the transformed sawtooth and a continuous cancellation. Budget 270 minutes in total.
+
+### 2027-01-03 · Review discontinuities and add missing tests
+
+**Start** · Compare the new rules with the gallery and the existing 19-plot baseline.
+
+- [ ] **Check periodic and nested examples** · 60 min · Use the gallery sawtooth, staircase, square wave and triangle wave as fixtures. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
+  - Record which checks pass and which require the upcoming threshold or modulo rules. Verify against hand-derived values around negative, zero and positive boundaries. Keep an unsupported nested case as a control.
+- [ ] **Extend discontinuity regression tests** · 90 min · Extend the existing 19-plot review with repeated roots, a panned boundary and the new gallery fixtures. Reuse the implicit circle and steep line as controls. Check for false bridges and missing valid branches under zoom, resize and fractional pans.
+  - The checks distinguish membership, endpoint symbols and curve pixels. Confirm the baseline still passes and record new failing inputs for the next session without weakening existing expectations.
+
+**Stop** · Save a short list of reproducible cases for Monday. Use the remaining time for one blocker or rest. Budget 150 minutes in total.
+
+### 2027-01-04 · Modulo, thresholds and plotting accuracy
+
+**Start** · Use Sunday’s failing cases to extend the shared boundary logic.
+
+- [ ] **Solve scalar mod and %** · 95 min · Share a floor-based remainder rule for `mod(u,v)` and floating-point u % v. Preserve both operand domains and exclude v = 0. Solve resets symbolically for affine inputs with a nonzero constant modulus. Use branch checks in both renderers to avoid false connecting strokes.
+  - Check `mod(x,2)`, `x%2`, `mod(-x,2)`, `mod(x,-2)` and `mod(x,x-1)`. The variable divisor excludes 1 even if resets are unresolved. The triangle `abs(mod(x,4)-2)-1` stays continuous across each reset.
+- [ ] **Combine thresholds and periodic inputs** · 95 min · Share threshold rules across step, sign, comparisons and piecewise branches. Cover affine inputs, supported sin and cos identities and nested fractional parts. Include both resets and crossings. Use symbolic identities at exact multiples of π. Carry unresolved cases explicitly without sampling for markers.
+  - For `2*step(0,sin(pi*x))-1`, verify filled (k,1) and hollow (k,−1) at integers. Test `sign(sin(pi*x))`, a shifted cosine, `step(0.5,fract(x))` and its equivalent conditional at and between boundaries.
+- [ ] **Plotting accuracy checkpoint** · 90 min · Review poles, jumps, holes, restricted domains and continuous controls. Rerun the new examples in WebGL 2 and Canvas 2D at 1× and 2×. Verify both marker settings and PNG parity. Update the Domain line, offline guide, DOMAINS.md and examples to match the tested rules.
+  - Record results, supported input forms, unresolved limits and any remaining renderer differences. Keep ordinary one-line graphs working. Carry any blocking failure forward before variables.
+
+**Stop** · Verify actual marker locations, continuous joins, toggles and exported images. List any cases still beyond the rules. Budget 280 minutes in total.
+
+### 2027-01-05 · Create a parameter and its slider
+
+**Start** · Try `x^2 + y^2 = r^2` in the editor and follow r from parsing into the controls.
+
+- [ ] **Variable state model** · 80 min · Define named finite parameters, scope, update notifications and validation. Reserve coordinates, built-in names and constants. Separate values from expression structure.
+  - Create and update r in code without rewriting the equation. Reject duplicate or reserved names and non-finite values.
+- [ ] **Detect undefined parameters** · 75 min · Distinguish missing parameters from coordinates, functions and mistakes in identifiers. Make suggestions explicit.
+  - Entering `x^2 + y^2 = r^2` offers to create r. A misspelled function produces a useful error.
+- [ ] **Slider UI and bindings** · 105 min · Bind a configurable slider and numeric display to a named variable. Validate the default, minimum, maximum and step.
+  - Adjust r using mouse and keyboard, then check the displayed value and invalid ranges.
+
+**Stop** · Offer to create r, validate its range and adjust it with a mouse or keyboard. Budget 260 minutes in total.
+
+### 2027-01-06 · Animate shared variables · v0.3
+
+**Start** · Connect the slider to affected layers and count shader compilations.
+
+- [ ] **Reactive GPU updates** · 85 min · Connect numeric changes to shader uniforms. Refresh only affected layers. Count compilations during ordinary updates.
+  - Moving the slider changes the circle without recompiling on each step. Record the measured compilation count.
+- [ ] **Variable validation and catch-up** · 45 min · Test shared parameters, invalid inputs, duplicate names, removal and multiple layer bindings. Keep this as a light review.
+  - Two layers can share a parameter. A rejected value preserves the last valid state and graph.
+- [ ] **Animation controls** · 95 min · Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path.
+  - Animate `y = sin(x + t)`. Pause, change speed and reset without creating an extra draw loop.
+- [ ] **v0.3 checkpoint and buffer** · 45 min · Check interactive parameters, animation and the original graph examples. Fix the most important outstanding issue.
+  - Record slider responsiveness, compilation behavior and remaining blockers before beginning multiline programs.
+
+**Stop** · Demonstrate the circle slider and `y = sin(x+t)` with playback, then record the v0.3 result. Budget 270 minutes in total.
+
+### 2027-01-07 · Compile the first multiline graph
+
+**Start** · Use the single-line circle as the reference for an optional Program layer.
+
+- [ ] **Design optional Program mode** · 55 min · Keep Equation as the default one-line input on every layer. Sketch an optional multiline Program editor with its own draft. Define how a program returns a curve or a per-pixel value. Reuse the expression grammar.
+  - Document equivalent one-line and multiline circle examples, a fractal sketch and expected errors. Switching modes must preserve the original text.
+- [ ] **Parse multiline statements and local values** · 105 min · Extend the shared parser with line breaks, local bindings, assignments and a return expression. Retain source locations and reuse the built-in functions.
+  - Parse a three-line calculation with a local value. Report undefined names and malformed statements at the correct line and column.
+- [ ] **Compile a program into a curve** · 105 min · Translate validated statements into typed operations and a scalar residual. Keep local names separate from graph parameters. Match the reference evaluator to the GPU output.
+  - The multiline circle and `x^2 + y^2 = 4` have the same sampled values and visible branches. Changing a bound parameter updates both.
+
+**Stop** · Show matching circle values and branches in both forms, with useful errors for invalid local values. Budget 265 minutes in total.
+
+### 2027-01-08 · Mix Equation and Program layers
+
+**Start** · Add scoped branches and a per-layer editor to the shared expression parser.
+
+- [ ] **Program branches and scope** · 75 min · Add if and else with explicit block scope. Reuse the one-line conditional and the rules for undefined regions.
+  - A piecewise program and its one-line equivalent draw the same disconnected branches. Reject incompatible types, missing returns and leaked local names.
+- [ ] **Integrate the multiline editor** · 90 min · Add an optional Program choice per layer with a multiline text area, line numbers, Run and error locations. Keep ordinary equation editing live.
+  - Switch between Equation and Program without losing either draft. An invalid program keeps its last successful output and other layers visible.
+- [ ] **Program validation and resource limits** · 65 min · Limit source size, nesting, generated operations and compile effort. Reject unknown statements and any unbounded execution. Test rapid edits and cleanup.
+  - Reject oversized and invalid programs with a clear location. One-line expressions still work and old GPU resources are released.
+- [ ] **Program mode checkpoint and buffer** · 45 min · Test single-line and multiline layers together, including sliders, resizing and syntax recovery. Fix a blocker or leave the remaining time free.
+  - Demonstrate equivalent plots in both modes. Record the accepted grammar and any restrictions before introducing iteration.
+
+**Stop** · Verify preserved drafts, bounded work, error recovery and equivalent piecewise output before adding loops. Budget 275 minutes in total.
+
+### 2027-01-09 · Draw an editable Mandelbrot set
+
+**Start** · Use the validated Program layer and the original Mandelbrot shader as a reference.
+
+- [ ] **Bounded iteration for fractals** · 95 min · Add a counted loop with a validated upper bound, local state and early exit. Enforce a total iteration budget across nested loops.
+  - Compare a short recurrence with a reference calculation. Reject unbounded or excessive loops before compiling. A failed edit keeps the last frame.
+- [ ] **Render per-pixel fields and escape counts** · 90 min · Add a scalar field output and palette alongside implicit contours. Evaluate a field once per pixel where possible. Define a distinct interior value for fractals.
+  - Render a radial field and a small escape-count test. Check that field colors, the shader grid and an ordinary curve can coexist.
+- [ ] **Mandelbrot in the editor** · 90 min · Port the existing custom shader example to an editable bounded program. Start z at zero, update z = z² + c and color by escape iteration. Keep the existing demo as a reference.
+  - Check that c = 0 and c = -1 stay bounded under the test limit and c = 2 escapes. Compare several counts with a CPU reference, then pan and zoom.
+
+**Stop** · Show the field beside an ordinary equation and compare key escape counts with the CPU calculation. Budget 275 minutes in total.
+
+### 2027-01-10 · Review fractal accuracy and speed
+
+**Start** · Repeat the same Mandelbrot view at increasing iteration counts and zoom levels.
+
+- [ ] **Check fractal precision and performance** · 150 min · Profile iteration cost, deep zoom, resizing and export on the Mandelbrot program. Compare CPU reference samples with field colors. Record the available renderer, a practical preview limit and the fallback behavior.
+  - Record frame times and the first visible precision limits. Recheck pan and zoom with a lower iteration budget. Carry these reference settings into the Julia checks.
+
+**Stop** · Record usable preview settings and the limits of the tested renderer. Keep the rest of Sunday free. Budget 150 minutes in total.
+
+### 2027-01-11 · Interactive Julia sets and one-line shortcuts
+
+**Start** · Bind two parameters to the shared bounded fractal evaluator.
+
+- [ ] **Julia sets with interactive parameters** · 105 min · Use the pixel as the initial z and bind the real and imaginary parts of c to two sliders. Reuse the same iteration and color path.
+  - Two different c values yield different Julia sets. Check reference pixels and confirm that moving a slider reuses the program.
+- [ ] **One-line fractal shortcuts** · 85 min · Offer compact Mandelbrot and Julia calls or presets in Equation mode backed by the same bounded program. Show the multiline version for editing without overwriting the one-liner.
+  - Load a fractal from one line and compare escape counts with the full program. Invalid limits produce an error. Ordinary equations stay unchanged.
+- [ ] **Fractal and language checkpoint** · 70 min · Retest one-line equations, discontinuities, multiline programs, Mandelbrot and Julia. Recheck Julia at the measured precision and iteration limits. Reserve time for one numerical or performance issue.
+  - Record what passed, including known gaps and any deferred features. Begin the custom control work once the shared language is stable.
+
+**Stop** · Match the shortcuts to full programs and record the language and fractal checkpoint. Budget 260 minutes in total.
+
+### 2027-01-12 · Build controls for a shared graph
+
+**Start** · Use a graph with an Equation and a Program sharing a parameter.
+
+- [ ] **Custom control schema** · 80 min · Define declarative control types and layout. Keep control configuration independent of the renderer and shared across Equation and Program layers.
+  - Validate a minimal control description and reject invalid targets.
+- [ ] **Control-to-variable binding** · 90 min · Let a creator bind a slider to a named variable shared by one-line equations and programs.
+  - Changing an authored slider updates only the layers that use its variable.
+- [ ] **Custom buttons and actions** · 80 min · Implement reset, set, play and pause as predefined actions. Keep program execution within the plotting language.
+  - A configured button resets a parameter or playback without affecting other projects.
+
+**Stop** · A configured slider and reset or playback button update the intended layers. Budget 250 minutes in total.
+
+### 2027-01-13 · Finish a configurable demo · v0.4
+
+**Start** · Add the remaining control types to one physics or mathematics demo.
+
+- [ ] **Checkboxes and numerical inputs** · 70 min · Bind a checkbox and a numeric field to validated values.
+  - Test both controls in one example. Reject invalid input without changing the last valid state.
+- [ ] **Dropdowns and labels** · 60 min · Configure option lists, labels and allowed values.
+  - A dropdown updates a bound value and its visible label.
+- [ ] **Control layout and demo** · 85 min · Order controls and preview one physics or mathematics demo.
+  - A creator can rearrange controls, preview the graph and change its parameters.
+- [ ] **v0.4 checkpoint and buffer** · 45 min · Test control bindings, validation and state changes. Fix one blocker and defer cosmetic changes.
+  - Record the working demo and the remaining control limitations.
+
+**Stop** · Reorder and use the controls, reject invalid edits and record the v0.4 result. Budget 260 minutes in total.
+
+### 2027-01-14 · Save and recover mixed projects
+
+**Start** · Use the controls demo to specify a versioned project with both source modes.
+
+- [ ] **Versioned project format** · 75 min · Design a versioned JSON schema for both source modes, active mode, variables, iteration limits, palettes, bounds, styling and authored controls.
+  - Document a project containing a one-line equation and a multiline program with shared parameters.
+- [ ] **Import and export projects** · 105 min · Revalidate source and budgets on import. Export a mixed project and reload it. Reject unsupported versions or malformed data.
+  - A project round-trips with both layer types and controls. A failed import preserves the open project.
+- [ ] **Local save and autosave** · 85 min · Add local save, autosave and recovery by project identity.
+  - Reopen a saved project after reload. A storage failure or name collision cannot erase another project.
+
+**Stop** · Reload both drafts and all settings. Test failed imports, autosave recovery and collisions. Budget 265 minutes in total.
+
+### 2027-01-15 · Present and share projects · v0.5
+
+**Start** · Open the saved mixed project in a read-only presentation with its authored controls.
+
+- [ ] **Editor and presentation modes** · 70 min · Hide editing tools while keeping the graph and creator-authored controls. Share state across the two views.
+  - Switch views without losing the graph, active program or parameters.
+- [ ] **Presentation fullscreen** · 60 min · Test a responsive fullscreen graph with controls, keyboard navigation and exit.
+  - Exiting presentation restores the editor and current graph state.
+- [ ] **Sharing and viewer handoff** · 75 min · Define a portable sharing path for validated projects. Keep hosting and public sharing separate.
+  - Reopen a shared example locally or document what the viewer still needs.
+- [ ] **v0.5 checkpoint and buffer** · 55 min · Retest import, export, recovery, presentation and project compatibility.
+  - Record the supported versions, resolve a blocker and update the SDK handoff.
+
+**Stop** · Exit fullscreen with state intact and reopen the portable example. Record the v0.5 handoff. Budget 260 minutes in total.
+
+### 2027-01-16 · Embed the shared graph engine
+
+**Start** · Use the portable example and API draft to define a minimal independent viewer.
+
+- [ ] **Stable JavaScript API** · 65 min · Document the shared graph lifecycle, versioning and minimal API for adding a layer and setting variables.
+  - External JavaScript can mount a graph, update it and dispose of it cleanly.
+- [ ] **Library build and packaging** · 70 min · Produce a reusable core module without editor UI dependencies.
+  - A separate test page loads the module and plots a curve.
+- [ ] **Embeddable viewer and iframe** · 70 min · Build a viewer for validated project input with configurable dimensions. Recheck source limits when embedding.
+  - An iframe in a separate HTML page can resize and display a saved project.
+- [ ] **External program integration** · 65 min · Use the public API from an external JavaScript or p5 sketch. Test host-owned drawing, an overlay, multiple instances and cleanup.
+  - Resize, change a parameter and dispose of the graph without stopping the host.
+
+**Stop** · Mount, update, resize and dispose of the viewer in an iframe and external host without interrupting p5 drawing. Budget 270 minutes in total.
+
+### 2027-01-17 · Review integrations and SDK · v0.6
+
+**Start** · Check the external host example and attempt a minimal custom element around the viewer.
+
+- [ ] **Web component adapter** · 50 min · Prototype a custom element around the graph viewer. Define attributes and lifecycle.
+  - Mount and remove a minimal cartes-graph component or document the prototype's remaining blocker.
+- [ ] **SDK documentation and examples** · 55 min · Write installation and integration steps with a runnable example and configuration limits.
+  - A new developer can reproduce one complete integration.
+- [ ] **v0.6 checkpoint and buffer** · 55 min · Check the shared core, editor, iframe and SDK against the baseline. Review remaining regressions.
+  - Update the release checklist and resolve the highest priority integration blocker.
+
+**Stop** · Record the integration result and any prototype limitation. Leave unused Sunday time free. Budget 160 minutes in total.
+
+### 2027-01-18 · Measure speed and verify the mathematics
+
+**Start** · Repeat the original benchmarks on the same available machine before changing performance-sensitive code.
+
+- [ ] **GPU benchmark comparison** · 80 min · Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
+  - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
+- [ ] **Targeted rendering optimization** · 85 min · Fix one measured bottleneck with a small change. Keep mathematical behavior stable.
+  - Repeat affected measurements and document the result. Defer major redesigns.
+- [ ] **Mathematical correctness tests** · 105 min · Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
+  - Record a regression summary with reproducible failures, any unresolved domains, and known rendering limits.
+
+**Stop** · Compare timings before and after any measured fix. Recheck domains, jumps, implicit curves and fractal counts. Budget 270 minutes in total.
+
+### 2027-01-19 · Prepare the release candidate
+
+**Start** · Run the available browser and mobile checks against the candidate feature set.
+
+- [ ] **Browser and layout verification** · 85 min · Check available browsers, fallback behavior, keyboard navigation, mobile layout and resizing.
+  - Record a compatibility matrix and fix the most important layout or input defect.
+- [ ] **Gallery and release documentation** · 80 min · Prepare a gallery of equations, discontinuous examples, a programmable fractal and a physics demo. Document supported syntax and limits.
+  - Check all gallery links and run the getting-started example.
+- [ ] **Release candidate and staging check** · 100 min · Build the release candidate and inspect assets, console output and the offline edition. Use staging only if available and authorized.
+  - Record a verified build and either a staging result or an explicit blocker.
+
+**Stop** · Validate the offline build, gallery and documentation. Record a staging result only if authorized, otherwise note the gap. Budget 265 minutes in total.
+
+### 2027-01-20 · Decide v1.0 readiness
+
+**Start** · Read the verified build notes, compatibility results, benchmark comparison and remaining issues.
+
+- [ ] **v1.0 readiness review** · 150 min · Review the release candidate, numerical accuracy, program limits, performance, compatibility, documentation and open issues. Keep the final day available for a blocking fix and a repeat of the affected checks.
+  - Record a go or no-go decision, evidence and release notes or a revised plan. Publishing, deploying and merging into main require a separate decision.
+
+**Stop** · Record the decision and evidence. If blocked, name the next fix and retest. Keep publication separate. Budget 150 minutes in total.
+
+## Completed work
 
 - [x] 2026-12-17 · Repository audit & architecture
 - [x] 2026-12-18 · Define reusable core boundary
@@ -71,155 +354,30 @@ Keep one primary outcome per session within the five-hour daily allowance. Sunda
 - [x] 2026-12-31 · **v0.2 checkpoint and buffer** (completed December 30) — Retest edits, visibility, styling, overlays, resize, cleanup and the five original examples. Use remaining time for one blocking issue.
   - Run the automated suite and one visual review. Log outstanding defects and decide whether independent layers are ready. Carry unresolved work to the buffer.
 
-### New Year · Recovery and reproduction
+### Plotting work completed ahead of schedule
 
-- [ ] 2027-01-01 · **New Year buffer** — Keep the day free. If the December checkpoint found a blocker, record its reproduction steps or finish one small fix.
-  - No new feature is due. Leave a short note only if the plan needs to change.
-- [x] 2027-01-02 · **Reproduce discontinuities in one-line graphs** (completed December 30) — Collect small examples using y = 1/x, y = tan(x), y = floor(x), step(0,x), x < 0 ? -1 : 1, sqrt(x) and a removable hole. Compare the current WebGL and Canvas 2D output.
+- [x] 2026-12-30 · **Reproduce discontinuities in one-line graphs** (previously January 2) — Collect small examples using y = 1/x, y = tan(x), y = floor(x), step(0,x), x < 0 ? -1 : 1, sqrt(x) and a removable hole. Compare the current WebGL and Canvas 2D output.
   - Record expected branches, jumps, holes and excluded regions. Save at least one reproducible rendering defect or document which cases already pass.
-- [x] 2027-01-03 · **Review and catch-up** (completed December 30) — Finish one carryover or review the discontinuity examples. Preserve the original one-line equation workflow.
-  - Pick the first failing example for Monday. If everything is ready, keep the day free.
+- [x] 2026-12-30 · **Review and catch-up** (previously January 3) — Finish one carryover or review the discontinuity examples. Preserve the original one-line equation workflow.
+  - Recorded loss of exclusions in nested expressions and prioritized the branch checks.
 
-### One-line equations · Discontinuities and domains
-
-- [x] 2027-01-04 · **Parser update for domains and branches** (completed December 30) — Keep simple expressions and equalities. Track division, restricted domains and branch choices in the parsed expression so renderers can tell undefined samples from ordinary values. Review function overload errors.
+- [x] 2026-12-30 · **Parser update for domains and branches** (previously January 4) — Keep simple expressions and equalities. Track division, restricted domains and branch choices in the parsed expression so renderers can tell undefined samples from ordinary values. Review function overload errors.
   - Check 1/x, sqrt(x), log(x) and a conditional against known points on both sides of their boundaries. An invalid expression keeps the last valid graph.
-- [x] 2027-01-05 · **Plot poles without false lines** (completed December 30) — Teach the WebGL contour pass to reject spurious crossings at poles. Use validity and local samples. Preserve steep continuous curves.
+- [x] 2026-12-30 · **Plot poles without false lines** (previously January 5) — Teach the WebGL contour pass to reject spurious crossings at poles. Use validity and local samples. Preserve steep continuous curves.
   - Check y = 1/x and y = tan(x) at two zoom levels. No connecting line should appear at the asymptotes. Keep y = 100*x and both branches of x^2 + y^2 = 4.
-- [x] 2027-01-06 · **Plot step functions and piecewise jumps** (completed December 30) — Separate branches at jumps for floor, ceil, sign, step and the existing conditional syntax. Keep simple cases expressible on one line.
+- [x] 2026-12-30 · **Plot step functions and piecewise jumps** (previously January 6) — Separate branches at jumps for floor, ceil, sign, step and the existing conditional syntax. Keep simple cases expressible on one line.
   - Check y = floor(x) and x < 0 ? -1 : 1. The horizontal pieces remain visible with no vertical bridge. A continuous absolute-value corner stays joined.
-- [x] 2027-01-07 · **Domain boundaries and removable holes** (completed December 31) — Respect excluded points in square roots, logarithms and quotients. Define how open and closed endpoints are displayed and which holes can be resolved at the current scale.
+- [x] 2026-12-31 · **Domain boundaries and removable holes** (previously January 7) — Respect excluded points in square roots, logarithms and quotients. Define how open and closed endpoints are displayed and which holes can be resolved at the current scale.
   - Test y = sqrt(x), y = log(x) and y = (x^2 - 1)/(x - 1). Show the right domain, preserve the gap at x = 1 and record any sampling limit.
-- [x] 2027-01-08 · **Match the fallback and exported graphs** (completed December 31) — Apply branch and domain checks to the software sampler for supported expressions. Keep export consistent with the displayed renderer.
+- [x] 2026-12-31 · **Match the fallback and exported graphs** (previously January 8) — Apply branch and domain checks to the software sampler for supported expressions. Keep export consistent with the displayed renderer.
   - Compare a pole, a jump and a continuous control at 1× and 2×. Inspect the exported PNG and document any fallback differences.
-- [ ] 2027-01-09 · **Discontinuity regression tests** — Automate pixel checks near known breaks during pan, zoom and resize. Include an implicit curve, a steep line and a repeated root as controls.
-  - The test suite detects a false bridge or a missing valid branch. Record edge cases that still need work.
-- [ ] 2027-01-10 · **Plotting accuracy checkpoint and buffer** — Review the reference graphs and fix at most one blocker. Defer further syntax expansion if the new renderer regresses ordinary equations.
-  - Record pass or fail for poles, jumps, restricted domains, holes and continuous controls. Keep a list of remaining mathematical limitations.
 
-### v0.3 · Variables and animation
-
-- [ ] 2027-01-11 · **Variable state model** — Define named finite parameters, scope, update notifications and validation. Reserve coordinates, built-in names and constants. Separate values from expression structure.
-  - Create and update r in code without rewriting the equation. Reject duplicate or reserved names and non-finite values.
-- [ ] 2027-01-12 · **Detect undefined parameters** — Distinguish missing parameters from coordinates, functions and mistakes in identifiers. Make suggestions explicit.
-  - Entering x^2 + y^2 = r^2 offers to create r. A misspelled function produces a useful error.
-- [ ] 2027-01-13 · **Slider UI and bindings** — Bind a configurable slider and numeric display to a named variable. Validate the default, minimum, maximum and step.
-  - Adjust r using mouse and keyboard, then check the displayed value and invalid ranges.
-- [ ] 2027-01-14 · **Reactive GPU updates** — Connect numeric changes to shader uniforms. Refresh only affected layers. Count compilations during ordinary updates.
-  - Moving the slider changes the circle without recompiling on each step. Record the measured compilation count.
-- [ ] 2027-01-15 · **Variable validation and catch-up** — Test shared parameters, invalid inputs, duplicate names, removal and multiple layer bindings. Keep this as a light review.
-  - Two layers can share a parameter. A rejected value preserves the last valid state and graph.
-- [ ] 2027-01-16 · **Animation controls** — Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path.
-  - Animate y = sin(x + t). Pause, change speed and reset without creating an extra draw loop.
-- [ ] 2027-01-17 · **v0.3 checkpoint and buffer** — Check interactive parameters, animation and the original graph examples. Fix the most important outstanding issue.
-  - Record slider responsiveness, compilation behavior and remaining blockers before beginning multiline programs.
-
-### Language · Optional multiline programs
-
-- [ ] 2027-01-18 · **Design optional Program mode** — Keep Equation as the default one-line input on every layer. Sketch an optional multiline Program editor with its own draft. Define how a program returns a curve or a per-pixel value. Reuse the expression grammar.
-  - Document equivalent one-line and multiline circle examples, a fractal sketch and expected errors. Switching modes must preserve the original text.
-- [ ] 2027-01-19 · **Parse multiline statements and local values** — Extend the shared parser with line breaks, local bindings, assignments and a return expression. Retain source locations and reuse the built-in functions.
-  - Parse a three-line calculation with a local value. Report undefined names and malformed statements at the correct line and column.
-- [ ] 2027-01-20 · **Compile a program into a curve** — Translate validated statements into typed operations and a scalar residual. Keep local names separate from graph parameters. Match the reference evaluator to the GPU output.
-  - The multiline circle and x^2 + y^2 = 4 have the same sampled values and visible branches. Changing a bound parameter updates both.
-- [ ] 2027-01-21 · **Program branches and scope** — Add if and else with explicit block scope. Reuse the one-line conditional and the rules for undefined regions.
-  - A piecewise program and its one-line equivalent draw the same disconnected branches. Reject incompatible types, missing returns and leaked local names.
-- [ ] 2027-01-22 · **Integrate the multiline editor** — Add an optional Program choice per layer with a multiline text area, line numbers, Run and error locations. Keep ordinary equation editing live.
-  - Switch between Equation and Program without losing either draft. An invalid program keeps its last successful output and other layers visible.
-- [ ] 2027-01-23 · **Program validation and resource limits** — Limit source size, nesting, generated operations and compile effort. Reject unknown statements and any unbounded execution. Test rapid edits and cleanup.
-  - Reject oversized and invalid programs with a clear location. One-line expressions still work and old GPU resources are released.
-- [ ] 2027-01-24 · **Program mode checkpoint and buffer** — Test single-line and multiline layers together, including sliders, resizing and syntax recovery. Fix a blocker or leave the remaining time free.
-  - Demonstrate equivalent plots in both modes. Record the accepted grammar and any restrictions before introducing iteration.
-
-### Language · Iteration and fractals
-
-- [ ] 2027-01-25 · **Bounded iteration for fractals** — Add a counted loop with a validated upper bound, local state and early exit. Enforce a total iteration budget across nested loops.
-  - Compare a short recurrence with a reference calculation. Reject unbounded or excessive loops before compiling. A failed edit keeps the last frame.
-- [ ] 2027-01-26 · **Render per-pixel fields and escape counts** — Add a scalar field output and palette alongside implicit contours. Evaluate a field once per pixel where possible. Define a distinct interior value for fractals.
-  - Render a radial field and a small escape-count test. Check that field colors, the shader grid and an ordinary curve can coexist.
-- [ ] 2027-01-27 · **Mandelbrot in the editor** — Port the existing custom shader example to an editable bounded program. Start z at zero, update z = z² + c and color by escape iteration. Keep the existing demo as a reference.
-  - Check that c = 0 and c = -1 stay bounded under the test limit and c = 2 escapes. Compare several counts with a CPU reference, then pan and zoom.
-- [ ] 2027-01-28 · **Julia sets with interactive parameters** — Use the pixel as the initial z and bind the real and imaginary parts of c to two sliders. Reuse the same iteration and color path.
-  - Two different c values yield different Julia sets. Check reference pixels and confirm that moving a slider reuses the program.
-- [ ] 2027-01-29 · **One-line fractal shortcuts** — Offer compact Mandelbrot and Julia calls or presets in Equation mode backed by the same bounded program. Show the multiline version for editing without overwriting the one-liner.
-  - Load a fractal from one line and compare escape counts with the full program. Invalid limits produce an error. Ordinary equations stay unchanged.
-- [ ] 2027-01-30 · **Fractal precision and performance** — Profile iteration cost, deep zoom, resize and export. Set a practical preview limit and document hardware and fallback constraints.
-  - Record frame times and precision limits on the available renderer. Check that reducing the iteration count keeps navigation usable.
-- [ ] 2027-01-31 · **Fractal and language checkpoint** — Retest one-line equations, discontinuities, multiline programs, Mandelbrot and Julia. Reserve time for one numerical or performance issue.
-  - Record what passed, including known gaps and any deferred features. Begin the custom control work once the shared language is stable.
-
-### v0.4 · Custom UI builder
-
-- [ ] 2027-02-01 · **Custom control schema** — Define declarative control types and layout. Keep control configuration independent of the renderer and shared across Equation and Program layers.
-  - Validate a minimal control description and reject invalid targets.
-- [ ] 2027-02-02 · **Control-to-variable binding** — Let a creator bind a slider to a named variable shared by one-line equations and programs.
-  - Changing an authored slider updates only the layers that use its variable.
-- [ ] 2027-02-03 · **Custom buttons and actions** — Implement reset, set, play and pause as predefined actions. Keep program execution within the plotting language.
-  - A configured button resets a parameter or playback without affecting other projects.
-- [ ] 2027-02-04 · **Checkboxes and numerical inputs** — Bind a checkbox and a numeric field to validated values.
-  - Test both controls in one example. Reject invalid input without changing the last valid state.
-- [ ] 2027-02-05 · **Dropdowns and labels** — Configure option lists, labels and allowed values.
-  - A dropdown updates a bound value and its visible label.
-- [ ] 2027-02-06 · **Control layout and demo** — Order controls and preview one physics or mathematics demo.
-  - A creator can rearrange controls, preview the graph and change its parameters.
-- [ ] 2027-02-07 · **v0.4 checkpoint and buffer** — Test control bindings, validation and state changes. Fix one blocker and defer cosmetic changes.
-  - Record the working demo and the remaining control limitations.
-
-### v0.5 · Presentation and projects
-
-- [ ] 2027-02-08 · **Editor and presentation modes** — Hide editing tools while keeping the graph and creator-authored controls. Share state across the two views.
-  - Switch views without losing the graph, active program or parameters.
-- [ ] 2027-02-09 · **Versioned project format** — Design a versioned JSON schema for both source modes, active mode, variables, iteration limits, palettes, bounds, styling and authored controls.
-  - Document a project containing a one-line equation and a multiline program with shared parameters.
-- [ ] 2027-02-10 · **Import and export projects** — Revalidate source and budgets on import. Export a mixed project and reload it. Reject unsupported versions or malformed data.
-  - A project round-trips with both layer types and controls. A failed import preserves the open project.
-- [ ] 2027-02-11 · **Local save and autosave** — Add local save, autosave and recovery by project identity.
-  - Reopen a saved project after reload. A storage failure or name collision cannot erase another project.
-- [ ] 2027-02-12 · **Presentation fullscreen** — Test a responsive fullscreen graph with controls, keyboard navigation and exit.
-  - Exiting presentation restores the editor and current graph state.
-- [ ] 2027-02-13 · **Sharing and viewer handoff** — Define a portable sharing path for validated projects. Keep hosting and public sharing separate.
-  - Reopen a shared example locally or document what the viewer still needs.
-- [ ] 2027-02-14 · **v0.5 checkpoint and buffer** — Retest import, export, recovery, presentation and project compatibility.
-  - Record the supported versions, resolve a blocker and update the SDK handoff.
-
-### v0.6 · Embedding and SDK
-
-- [ ] 2027-02-15 · **Stable JavaScript API** — Document the shared graph lifecycle, versioning and minimal API for adding a layer and setting variables.
-  - External JavaScript can mount a graph, update it and dispose of it cleanly.
-- [ ] 2027-02-16 · **Library build and packaging** — Produce a reusable core module without editor UI dependencies.
-  - A separate test page loads the module and plots a curve.
-- [ ] 2027-02-17 · **Embeddable viewer and iframe** — Build a viewer for validated project input with configurable dimensions. Recheck source limits when embedding.
-  - An iframe in a separate HTML page can resize and display a saved project.
-- [ ] 2027-02-18 · **External program integration** — Drive a graph from an external JavaScript or p5 demonstration via the public API.
-  - Resize, change a parameter and dispose of the graph without stopping the host.
-- [ ] 2027-02-19 · **Web component adapter** — Prototype a custom element around the graph viewer. Define attributes and lifecycle.
-  - Mount and remove a minimal cartes-graph component or document the prototype's remaining blocker.
-- [ ] 2027-02-20 · **SDK documentation and examples** — Write installation and integration steps with a runnable example and configuration limits.
-  - A new developer can reproduce one complete integration.
-- [ ] 2027-02-21 · **v0.6 checkpoint and buffer** — Check the shared core, editor, iframe and SDK against the baseline. Review remaining regressions.
-  - Update the release checklist and resolve the highest priority integration blocker.
-
-### v1.0 · Release readiness
-
-- [ ] 2027-02-22 · **GPU benchmark comparison** — Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
-  - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
-- [ ] 2027-02-23 · **Targeted rendering optimization** — Fix one measured bottleneck with a small change. Keep mathematical behavior stable.
-  - Repeat affected measurements and document the result. Defer major redesigns.
-- [ ] 2027-02-24 · **Mathematical correctness tests** — Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
-  - Publish a regression summary with reproducible failures and known rendering limits.
-- [ ] 2027-02-25 · **Browser and layout verification** — Check available browsers, fallback behavior, keyboard navigation, mobile layout and resizing.
-  - Record a compatibility matrix and fix the most important layout or input defect.
-- [ ] 2027-02-26 · **Gallery and release documentation** — Prepare a gallery of equations, discontinuous examples, a programmable fractal and a physics demo. Document supported syntax and limits.
-  - Check all gallery links and run the getting-started example.
-- [ ] 2027-02-27 · **Release candidate and staging check** — Build the release candidate and inspect assets, console output and the offline edition. Use staging only if available and authorized.
-  - Record a verified build and either a staging result or an explicit blocker.
-- [ ] 2027-02-28 · **v1.0 readiness review** — Review the release checklist, numerical accuracy, program limits, performance, compatibility, docs and outstanding blockers. Keep publication a separate decision.
-  - Record a go or no-go decision with release notes or a revised plan. Do not publish automatically.
+- [x] 2026-12-31 · **Symbolic domain reports and marker visibility** — Documented the limits of all 126 catalog entries, added the offline warning and guide, tested hidden and visible markers, and expanded the gallery.
 
 ## Decisions still open
 
 - How should missing parameters be suggested without colliding with built-in names or local variables?
-- Which isolated holes and endpoints should be marked explicitly, and when is a plot too coarse to resolve them?
+- How should the editor explain unresolved jump families or overlapping markers separately from the known domain?
 - What spelling should the multiline statements and field outputs use? How should the preview signal that a work limit was reached?
 - Which devices, iteration counts, zoom depths and frame-time targets should define acceptable interactive performance?
 - How should existing sketches opt in to a library build while retaining their current script tags?
