@@ -123,6 +123,12 @@
   <dialog id="guide" aria-labelledby="guideTitle">
     <form method="dialog">
       <div class="row"><h1 id="guideTitle">Using CartesGraph</h1><button aria-label="Close help" class="close">×</button></div>
+      <details id="licenses">
+        <summary>Licenses</summary>
+        <p>The <a href="LICENSE.txt" target="_blank" rel="noopener">editor terms</a> cover new editor work. The <a href="../Simulator/LICENSE.txt" target="_blank" rel="noopener">library is MIT licensed</a>. You retain your rights in your projects.</p>
+        <p>This editor uses <a href="https://github.com/processing/p5.js/tree/v1.9.3" target="_blank" rel="noopener noreferrer">p5.js 1.9.3</a> under <a href="../licenses/p5-LGPL-2.1.txt" target="_blank" rel="noopener">LGPL 2.1</a>.</p>
+        <p>Inconsolata, copyright 2006 Raph Levien, uses the <a href="../Simulator/assets/SIL%20Open%20Font%20License.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</p>
+      </details>
       <h2>Graph several equations</h2>
       <p>Choose <strong>Add equation</strong> and type <code>y = x</code> to draw a line over the circle. Select a row to send examples and functions to it. The active row has a yellow label.</p>
       <p>The first equation is yellow. New rows cycle through ten colors, starting over at yellow on row 11. Click the color square to change a curve’s line and glow. Open <strong>Line &amp; glow</strong> to adjust opacity, width and glow. <strong>Reset style</strong> restores that row’s assigned color and default settings.</p>
@@ -184,11 +190,11 @@
   <script src="../Simulator/equation/Builtins.js"></script>
   <script src="../Simulator/equation/Domain.js"></script>
   <script src="../Simulator/equation/Equation.js"></script>
-  <script src="grid.js"></script>
-  <script src="EquationDrawer.js"></script>
-  <script src="Endpoints.js"></script>
-  <script src="Bloom.js"></script>
-  <script src="renderer.js"></script>
+  <script src="../Simulator/renderer/grid.js"></script>
+  <script src="../Simulator/renderer/EquationDrawer.js"></script>
+  <script src="../Simulator/renderer/Endpoints.js"></script>
+  <script src="../Simulator/renderer/Bloom.js"></script>
+  <script src="../Simulator/renderer/renderer.js"></script>
   <script src="EquationRow.js"></script>
   <script src="Examples.js"></script>
   <script src="editor.js"></script>

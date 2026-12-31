@@ -20,7 +20,7 @@ async function plot(source, width=624, height=464, steps=0) {
             }};
         }
     }});
-    for (const file of ["../Simulator/Coordinate-Handler/CoordinateHandler","../Editor/Endpoints","../Editor/renderer"]) {
+    for (const file of ["../Simulator/Coordinate-Handler/CoordinateHandler","../Simulator/renderer/Endpoints","../Simulator/renderer/renderer"]) {
         vm.runInContext(readFileSync(require.resolve(file),"utf8"),context);
     }
     const renderer = await vm.runInContext("CartesRenderer.mount({replaceChildren(){}})",context);

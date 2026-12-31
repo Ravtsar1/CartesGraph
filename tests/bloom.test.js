@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {kernel} = require("../Editor/Bloom");
+const {kernel} = require("../Simulator/renderer/Bloom");
 
 test("linear sampling reconstructs a bounded, normalized Gaussian at both densities", () => {
     for (const density of [1,2]) for (let radius = 3; radius <= 18; radius++) {

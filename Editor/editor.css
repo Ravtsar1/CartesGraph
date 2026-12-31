@@ -151,6 +151,9 @@ dialog {width:min(485px,94vw);border:1px solid #616161;padding:20px 23px;backgro
 #domainGuide th,#domainGuide td {vertical-align:top;padding:8px 8px 8px 0;border-bottom:1px solid #444}
 #domainGuide td:first-child {width:36%}
 #domainGuide td:last-child {color:#ccc}
+#licenses summary {cursor:pointer;color:#fff198}
+#licenses pre {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+#licenses[open] {max-height:45vh;overflow:auto;padding-right:6px}
 dialog::backdrop {background:#0009}
 h1 {font-weight:550;font-size:19px;margin:0}
 dialog h2 {font-weight:550;font-size:15px;margin:18px 0 5px}

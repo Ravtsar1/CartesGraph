@@ -1,7 +1,7 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {compile} = require("../Simulator/equation/Equation");
-const {find} = require("../Editor/Endpoints");
+const {find} = require("../Simulator/renderer/Endpoints");
 
 function solved(source, text, markers="solved") {
     const d=compile(source).domain;

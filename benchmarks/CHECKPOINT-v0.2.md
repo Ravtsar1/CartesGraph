@@ -24,7 +24,7 @@ These are the editor canvases at 1× from the Home view in hosted Chrome 159 on 
 
 With a 624 × 464 canvas at Home, `y=x+1` crosses sample vertices at 58 pixels per unit. Floating-point rounding could leave a tiny nonzero residual at an endpoint. The old crossing test rejected a valid segment when interpolation rounded back to that same endpoint. The path covered only 268 of 464 horizontal pixel intervals.
 
-The [software renderer](../Editor/renderer.js) now allows for rounding after six refinements if the difference between the two residuals has also shrunk by more than a factor of eight. The [path test](../tests/software-renderer.test.js) covers all 464 intervals and checks that the space between branches stays empty for a jump and a shifted pole.
+The [software renderer](../Simulator/renderer/renderer.js) now allows for rounding after six refinements if the difference between the two residuals has also shrunk by more than a factor of eight. The [path test](../tests/software-renderer.test.js) covers all 464 intervals and checks that the space between branches stays empty for a jump and a shifted pole.
 
 ## Ten one-line plots
 

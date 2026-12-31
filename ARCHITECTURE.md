@@ -2,6 +2,14 @@
 
 **31 December 2026** · [Core boundary](#core-boundary) · [Public API draft](API-DRAFT.md) · [First refactor](#first-refactor) · [Roadmap](ROADMAP.md)
 
+## Library and editor
+
+`Simulator/` contains the MIT parser, domain analysis, camera and rendering code. `Simulator/renderer/` groups the editor-independent WebGL and Canvas 2D adapters, shader strings, coverage, glow and endpoint drawing. The browser loads these scripts in dependency order. They can use p5.js and canvas elements without reading the editor's UI. Keep imports one way, from the application to the library.
+
+`Editor/` owns the document, DOM controls, layer list, gallery and export workflow. Keep its license separate when bundling. [Licensing guide](LICENSE) · [Distribution notes](THIRD_PARTY_NOTICES.md)
+
+The modules still ship in one repository. Before extracting a package, verify mounting, updates and disposal from an independent page, test a pinned package in both editor builds and preserve the shader and font assets. The [API draft](API-DRAFT.md) describes a proposed interface.
+
 ## Rendering decision
 
 **Keep p5.js as the default renderer and support arbitrary p5.js drawing over the graph.** A sketch author should be able to use the full p5 instance to draw a marker, a trail or an entire simulation without adding a new shape type to CartesGraph.
@@ -71,7 +79,7 @@ Both drawers call `CoordinateHandler.setLayerUniforms` before filtering. In p5.j
 
 The [editor](Editor/index.html) accepts one scalar expression (interpreted as y) or an equality. [CartesEquation](Simulator/equation/Equation.js) parses both sides, computes a signed residual and emits GLSL only from validated nodes. Its Layer invalidates earlier revisions immediately, even before the input debounce expires. A failed parse or link keeps the previous program and the input error location. The adapter releases discarded WebGL programs and shaders. Existing developer-written GLSL continues to use the original drawers.
 
-[Editor/renderer.js](Editor/renderer.js) updates CoordinateHandler's grid uniforms without activating the p5 mouse handler. The WebGL 2 pass clears to 18% gray and runs `drawGrid()` using the exact [vertex](Simulator/Coordinate-Handler/default.vert) and [fragment](Simulator/Coordinate-Handler/default.frag) shaders in the examples. [Editor/grid.js](Editor/grid.js) contains a local-file copy, checked for equality by an offline test. Update both when editing those shaders.
+[Simulator/renderer/renderer.js](Simulator/renderer/renderer.js) updates CoordinateHandler's grid uniforms without activating the p5 mouse handler. The WebGL 2 pass clears to 18% gray and runs `drawGrid()` using the exact [vertex](Simulator/Coordinate-Handler/default.vert) and [fragment](Simulator/Coordinate-Handler/default.frag) shaders in the examples. [Simulator/renderer/grid.js](Simulator/renderer/grid.js) contains a local-file copy, checked for equality by an offline test. Update both when editing those shaders.
 
 ### Domains and branches
 
@@ -89,7 +97,7 @@ The solver builds a sign chart from rational boundary roots, including even mult
 
 The guarded evaluator still checks individual samples. When the compiler can isolate a square root, it renders `sqrt(u) = v` with the contour `u - v*v = 0` restricted to `v >= 0`. This keeps the vertical tangent visible. The original evaluation at a negative input stays undefined.
 
-[Endpoints.js](Editor/Endpoints.js) projects symbolic results to CSS pixels. It omits overlapping symbols and suppresses the row's markers above 24 visible symbols or 48 candidate integers. Finite positions use floating-point arithmetic. WebGL applies markers after the blur. Canvas 2D clears only the current layer's scratch canvas inside each ring, so the grid and earlier curves can show through. The toolbar toggle controls both renderers and PNG exports without altering the domain report or stroke. See the [symbolic](tests/symbolic.test.js), [projection](tests/endpoints.test.js) and [browser](benchmarks/plot-probe.js) tests.
+[Endpoints.js](Simulator/renderer/Endpoints.js) projects symbolic results to CSS pixels. It omits overlapping symbols and suppresses the row's markers above 24 visible symbols or 48 candidate integers. Finite positions use floating-point arithmetic. WebGL applies markers after the blur. Canvas 2D clears only the current layer's scratch canvas inside each ring, so the grid and earlier curves can show through. The toolbar toggle controls both renderers and PNG exports without altering the domain report or stroke. See the [symbolic](tests/symbolic.test.js), [projection](tests/endpoints.test.js) and [browser](benchmarks/plot-probe.js) tests.
 
 ### Stroke width near asymptotes
 
@@ -101,9 +109,9 @@ The compiler keeps the original signed residual and GLSL for evaluation. Both ed
 
 The [Chrome probe](benchmarks/plot-probe.js) disables the grid and glow. It measures the width and center of the stroke by integrating antialiased pixel coverage across each row. Run `node benchmarks/run.js --review` to check the upper and lower reciprocal branches and the lower natural-log branch on both renderers.
 
-[EquationDrawer](Editor/EquationDrawer.js) writes anti-aliased contour coverage to an R8 texture. It tests nearby values for a crossing or a possible quadratic contact. The gradient estimates distance only over the stroke footprint. If the tangent estimate fails, the renderer bisects the local sign-changing interval six times and checks the interpolated residual. This preserves steep branches while rejecting jumps that fail to approach zero. This is a local numerical test and can miss fine detail.
+[EquationDrawer](Simulator/renderer/EquationDrawer.js) writes anti-aliased contour coverage to an R8 texture. It tests nearby values for a crossing or a possible quadratic contact. The gradient estimates distance only over the stroke footprint. If the tangent estimate fails, the renderer bisects the local sign-changing interval six times and checks the interpolated residual. This preserves steep branches while rejecting jumps that fail to approach zero. This is a local numerical test and can miss fine detail.
 
-[Bloom](Editor/Bloom.js) applies a normalized Gaussian to coverage alone. Its horizontal pass writes a second R8 texture. The vertical pass adds the halo outside the sharp stroke and blends the result onto the existing grid. The default 2 px stroke and 9 px blur radius are in CSS pixels. Zero glow skips both convolutions. The renderer reuses buffers across edits, recreates them for new backing dimensions and restores p5's WebGL state. Only expressions that reference `tex0` need an extra copy of the background.
+[Bloom](Simulator/renderer/Bloom.js) applies a normalized Gaussian to coverage alone. Its horizontal pass writes a second R8 texture. The vertical pass adds the halo outside the sharp stroke and blends the result onto the existing grid. The default 2 px stroke and 9 px blur radius are in CSS pixels. Zero glow skips both convolutions. The renderer reuses buffers across edits, recreates them for new backing dimensions and restores p5's WebGL state. Only expressions that reference `tex0` need an extra copy of the background.
 
 The edge numerals use a transparent Canvas 2D overlay. If p5 or WebGL 2 is unavailable, the software renderer tiles its grid and validates interpolated crossings before stroking the path with a Canvas shadow. The shadow is an approximation of the WebGL blur. The footer identifies the active renderer.
 

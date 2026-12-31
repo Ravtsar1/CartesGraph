@@ -1,0 +1,57 @@
+CartesGraph Editor License 1.0
+Copyright (c) 2026 Ravady Adra Kautsar
+
+Scope
+
+This source-available license covers the CartesGraph application code and
+assets in Editor/ offered under these terms, including their copies in a
+hosted or downloadable build. It does not change existing MIT grants,
+the MIT license of the separate library, or third-party terms. It makes
+no claim to your own equations, projects or exported images.
+
+Permissions
+
+Each copyright holder grants you a worldwide, nonexclusive, royalty-free
+license for the copyright term to use, study, reproduce, modify, display,
+distribute and host the covered work, subject to the conditions below.
+Personal use, classroom use, internal business use and free, unmonetized
+sharing or hosting are permitted. You may charge for teaching or for work
+you create using the editor. You may build and sell your own application
+using only the MIT library under its own terms.
+
+Commercial copies and services
+
+You may sell, rent, distribute for compensation or monetize access to a
+copy of the editor, including through a paid download, subscription,
+advertising or sponsorship, only if you provide a meaningful new function
+or obtain separate written permission from the applicable rights holders.
+This condition also covers offering the editor as the primary benefit of
+a paid bundle or an ad-supported site, even when access is free.
+
+A meaningful new function gives users a substantive new capability beyond
+the editor version you used. It must be available to them in the product
+you offer. A working differential equation solver, interactive 3D plots
+or a new physics simulation workflow would qualify. A different name,
+logo, theme, layout, translation, packaging, hosting, ads, payment system,
+bug fixes or a token change, alone or combined only with one another,
+do not qualify. You may keep your own additions proprietary, subject to
+the rights and conditions applicable to the original components.
+
+Notices and other rights
+
+Preserve the applicable copyright notices and this license in copies or
+substantial portions. For hosted copies make them accessible to users.
+Identify modified versions as changed. Do not imply official endorsement.
+Recipients receive these permissions directly from the rights holders.
+
+Nothing here restricts independent implementations, rights under other
+licenses, legally protected uses, modification for your own use, or reverse
+engineering to debug such modifications. You may replace the LGPL library
+with a compatible version. This license grants no trademark rights.
+
+Warranty
+
+To the extent permitted by law, the work is provided as is, without any
+warranty, including merchantability, fitness for a particular purpose or
+noninfringement. To the extent permitted by law, authors and copyright
+holders are not liable for claims, losses or damages arising from its use.

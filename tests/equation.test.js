@@ -120,7 +120,7 @@ test("function catalog, accessors and injected identifiers are bounded", () => {
 
 test("the file-compatible grid matches the two original shader files byte for byte", () => {
     const {read} = require("./p5-fixture");
-    const grid = require("node:vm").runInNewContext(read("Editor/grid.js")+"\nCartesGrid");
+    const grid = require("node:vm").runInNewContext(read("Simulator/renderer/grid.js")+"\nCartesGrid");
     assert.equal(grid.vertex,read("Simulator/Coordinate-Handler/default.vert").replaceAll("\r",""));
     assert.equal(grid.fragment,read("Simulator/Coordinate-Handler/default.frag").replaceAll("\r",""));
 });

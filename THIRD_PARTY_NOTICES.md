@@ -1,35 +1,29 @@
-# Third-Party Notices
+# CartesGraph distribution notes
 
-This project includes third-party assets and dependencies with their own licenses.
+See the [license guide](LICENSE) for the terms covering our code. Keep each component's notices with it. In the editor, open **Help → Licenses**.
 
-## Inconsolata Font
+## p5.js 1.9.3
 
-The bundled font file is:
+The WebGL editor and the five JavaScript demos load [p5.js 1.9.3](https://github.com/processing/p5.js/tree/v1.9.3) from cdnjs. The standard offline build embeds the unmodified minified runtime. p5.js and its use are covered by the [GNU Lesser General Public License 2.1](licenses/p5-LGPL-2.1.txt).
 
-```text
-Simulator/assets/Inconsolata.otf
+For a release, provide the notices and LGPL text. Offer the exact library sources, including their upstream notices and build scripts, and the matching CartesGraph build inputs alongside the download. An upstream link identifies the source version. Check the actual distribution package against LGPL sections 4 and 6 before publishing.
+
+### Replace p5.js locally
+
+For a checkout, point the p5.js script tag in [Editor/index.html](Editor/index.html) at a compatible local build. For an offline rebuild, start with a fresh checkout and leave that tag unchanged. From the repository root run
+
+```sh
+node Editor/standalone.js path/to/compatible-p5.js licenses/p5-LGPL-2.1.txt LocalCartesGraph.html --local-p5
 ```
 
-Inconsolata is licensed under the SIL Open Font License, Version 1.1.
+Use a JavaScript browser build compatible with the 1.9.3 interface. Only use code you trust. The local option marks the replacement in Help and skips the stock file checksum. The standard build still requires the exact original file. If redistributing changes to p5.js, identify them and their dates, supply the corresponding modified sources and preserve the upstream terms. Users can modify their copy and debug those modifications.
 
-Copyright 2006 Raph Levien.
+## Inconsolata
 
-The full font license text is included at:
+Copyright 2006 Raph Levien. [Inconsolata.otf](Simulator/assets/Inconsolata.otf) and its embedded copy use the [SIL Open Font License 1.1](Simulator/assets/SIL%20Open%20Font%20License.txt). Keep the copyright and font license with the font.
 
-```text
-Simulator/assets/SIL Open Font License.txt
-```
+## Developer examples and tools
 
-The font is not licensed under this project's MIT License. It remains under the SIL Open Font License.
-
-## p5.js Type Definitions
-
-This project uses `@types/p5` as a development dependency for editor type information.
-
-The dependency is installed locally with:
-
-```bash
-npm install
-```
-
-Its license information is provided by the package installed from npm.
+- The five HTML demos in `Examples/` also load p5.sound from cdnjs. The [p5.js-sound project](https://github.com/processing/p5.js-sound/blob/main/LICENSE) uses MIT, copyright 2014–2015 The Processing Foundation. Preserve those notices if bundling the add-on. The editor does not load it.
+- The `hsv2rgb` helper in [mandlebrot.frag](Examples/mandlebrot.frag) matches the function [published by Sam Hocevar](https://stackoverflow.com/a/17897228) under WTFPL.
+- [@types/p5 1.7.7](https://www.npmjs.com/package/@types/p5/v/1.7.7) is an MIT development dependency for type information. It is not shipped in the editor. Keep its package notices if distributing it.

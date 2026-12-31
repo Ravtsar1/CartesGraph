@@ -1,7 +1,7 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {compile} = require("../Simulator/equation/Equation");
-const {find} = require("../Editor/Endpoints");
+const {find} = require("../Simulator/renderer/Endpoints");
 
 function ends(source, width=623, scale=58.5, cx=0, cy=0) {
     const height=468;

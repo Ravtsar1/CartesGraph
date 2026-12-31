@@ -87,7 +87,7 @@ These functions may be useful for drawing. Their presence can leave the domain u
 2. The [domain solver](Simulator/equation/Domain.js) collects restrictions. For ordinary boundary comparisons it solves linear and quadratic polynomials with rational coefficients. Real roots must be rational. Negative discriminants and repeated roots are handled directly. For example, `sqrt(4-x^2)` is solved, while `sqrt(2-x^2)` would need irrational endpoints and is unresolved.
 3. At each boundary, the first nonzero polynomial term determines the sign on either side. The solver checks the exact boundary separately, including the active branch. This catches the double root in `1/(x-1)^2` even though the denominator never changes sign.
 4. For a rational limit, the orders of the numerator and denominator at the boundary determine whether the quotient tends to zero, a finite ratio or infinity. For `(x^2-1)/(x-1)` both orders are one, and the leading coefficients give 2. The original division still excludes the input. Only a finite excluded limit earns a ring.
-5. The [display code](Editor/Endpoints.js) projects the results to pixels. Panning changes which symbols are visible. It does not search for a hole using nearby samples.
+5. The [display code](Simulator/renderer/Endpoints.js) projects the results to pixels. Panning changes which symbols are visible. It does not search for a hole using nearby samples.
 
 ## Remaining limits
 

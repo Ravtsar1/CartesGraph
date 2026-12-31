@@ -13,6 +13,13 @@
         for (let i = 0; i < 120 && id("status").textContent === "Starting"; i++) await frame();
         await settle();
         report.engine = id("engine").textContent;
+        id("help").click();
+        const licenses = id("guide").querySelector("#licenses");
+        licenses.querySelector("summary").click();
+        check(id("guide").open && licenses.open && licenses.offsetHeight > 0, "Licenses not visible");
+        check(licenses.textContent.includes("LGPL 2.1"), "Missing p5.js notice");
+        licenses.open = false;
+        id("guide").close();
         const first = id("layers").firstElementChild;
         const field = (name, row = first) => row.querySelector("." + name);
         const input = field("equation");

@@ -4,6 +4,8 @@ CartesGraph is an interactive WebGL plotting toolkit built with p5.js. It gives 
 
 The project is useful for math visualization, simulation sketches, interactive equation demos, and shader experiments.
 
+Use the [MIT library](Simulator/LICENSE.txt) to build your own application, including a commercial one. The [editor](Editor/LICENSE.txt) has separate terms for selling or monetizing a copy. See the [license guide](LICENSE).
+
 ## Try the equation editor
 
 Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
@@ -60,7 +62,7 @@ Use radians, explicit multiplication and constants `pi`, `tau` or `e`. Use `log`
 
 Each row accepts one scalar expression or equality. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions and parameter sliders are outside this editor. The 2D fallback handles a subset. The [domain and branch checks](ARCHITECTURE.md#domains-and-branches) keep undefined inputs out of nested expressions and check which side of a pole or jump each sample belongs to. Very dense curves, domain edges and repeated roots can still lose detail.
 
-For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js path/to/p5/license.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. The build embeds the renderer, grid shaders, Inconsolata, styles, scripts and notices.
+For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js licenses/p5-LGPL-2.1.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. See [local p5.js replacement and distribution instructions](THIRD_PARTY_NOTICES.md). The build embeds the renderer, grid shaders, Inconsolata, styles, scripts and notices.
 
 Run `npm test` for offline checks. To include the editor Chrome test, set `CARTESGRAPH_EDITOR=1` in the environment and supply `CHROME_BIN` if Chrome is not named `google-chrome`. The WebGL checks require access to cdnjs. A development push with `[editor]` in its message opts in as well.
 
@@ -94,10 +96,8 @@ CartesGraph/
 |   |-- editor.css
 |   |-- editor.js
 |   |-- EquationRow.js
-|   |-- grid.js
-|   |-- EquationDrawer.js
-|   |-- Bloom.js
-|   |-- renderer.js
+|   |-- LICENSE.txt
+|   |-- Examples.js
 |   `-- standalone.js
 |-- Examples/
 |   |-- README.md
@@ -108,6 +108,8 @@ CartesGraph/
 |   |-- multCanvasEx.html
 |   `-- mandlebrot.frag
 |-- Simulator/
+|   |-- LICENSE.txt
+|   |-- renderer/
 |   |-- Coordinate-Handler/
 |   |-- equation/
 |   |-- formula-drawer/
@@ -425,10 +427,15 @@ If zooming does not work, click inside the canvas first to activate it.
 
 If performance drops, reduce shader loop counts, lower the number of canvases, simplify formulas, or keep `env.pixelDensity(1)`.
 
-## License
+## Licensing
 
-This project is licensed under the MIT License. See `LICENSE`.
+| What you want to do | Terms |
+| --- | --- |
+| Build a commercial product with the parser, shaders or renderer | [MIT](Simulator/LICENSE.txt). Keep the MIT copyright and permission notice. |
+| Use the editor for work or teaching, or share an unmonetized copy | [CartesGraph Editor License](Editor/LICENSE.txt). Keep the applicable notices. |
+| Sell or run an ad-supported copy of the editor | Provide a meaningful new capability or get separate written permission. Branding, hosting and payment changes alone do not qualify. |
+| Distribute a web or offline build | Include the relevant notices and follow the [third-party distribution instructions](THIRD_PARTY_NOTICES.md). |
 
-The included Inconsolata font uses the SIL Open Font License, included in `Simulator/assets/SIL Open Font License.txt`.
+The editor terms cover new editor work after [the MIT baseline](https://github.com/Ravtsar1/CartesGraph/commit/e389d4ed55d7bd707d16d0865e08121bed4b7716). They preserve earlier MIT grants. You retain your rights in your own graphs and project files.
 
-See `THIRD_PARTY_NOTICES.md` for third-party asset and dependency notices.
+Keep reusable rendering and math code in `Simulator/`. Put application UI, project workflows and editor-specific controls in `Editor/`. Submit contributions under the terms of their destination. Identify any third-party code or assets and include their notices.

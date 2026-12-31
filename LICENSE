@@ -1,21 +1,19 @@
-MIT License
+CartesGraph licensing guide
 
-Copyright (c) 2026 Ravady Adra Kautsar
+Choose the terms for the files you use. This repository contains both a
+reusable library and an editor. They have different permissions.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+* Simulator/ contains the MIT-licensed library. The same MIT license applies
+  to the project's own developer examples in Examples/, tests, benchmarks,
+  documentation and tooling outside Editor/. See Simulator/LICENSE.txt.
+* Editor/ contains the source-available application. See Editor/LICENSE.txt
+  for permissions and conditions on commercial redistribution and hosting.
+  This includes the editor portions of a standalone HTML build.
+* Third-party material, including the Inconsolata font and p5.js, keeps its
+  own terms wherever it appears. See THIRD_PARTY_NOTICES.md.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+The editor terms apply prospectively to new editor work beginning with
+the licensing split after e389d4ed55d7bd707d16d0865e08121bed4b7716.
+Earlier MIT grants remain in effect for the code they cover. Moving a file
+or combining components in one download does not change their licenses.
+Keep the relevant license texts and notices when distributing a copy.
