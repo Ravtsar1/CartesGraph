@@ -2,7 +2,7 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 30 December 2026
+## Current handoff · 31 December 2026
 
 The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Rename a row or drag it to reorder the graph. The bottom row draws last and appears in front. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
 
@@ -14,9 +14,13 @@ A [row-by-row test](https://github.com/Ravtsar1/CartesGraph/actions/runs/5267994
 
 The January 3–6 review, parser, pole and jump work finished on December 30. The review found that `exp(log(x))` and `1/(1/x)` returned zero at x = 0. The compiler now preserves the inner exclusions and follows only the active conditional branch. The [17-plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52751986052) covered four views per renderer and density, including a shifted pole, a continuous corner, steps and both sides of a circle. A subsequent [Canvas test](tests/software-renderer.test.js) checks jumps smaller than a sampling cell.
 
+### December 31 results
+
+The January 7 and 8 tasks finished early. Under **Examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs matched their respective previews, including a panned graph with another layer behind the ring.
+
 ### What is still missing
 
-- **Endpoints and holes.** The square root can miss the origin by up to 5.5 CSS pixels in the review. The quotient `(x^2-1)/(x-1)` is undefined at x = 1 but the stroke can cover (1, 2). The January 7 work should distinguish open and closed points at the current zoom.
+- **Sampling limits.** [Finite endpoints](ARCHITECTURE.md#finite-endpoints) currently cover explicit scalar curves. Dense, oscillating and general implicit boundaries still need attention. The next regression pass should include repeated roots and more panning checks.
 - **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
 ### Language direction
@@ -84,9 +88,9 @@ Keep one primary outcome per session within the five-hour daily allowance. Sunda
   - Check y = 1/x and y = tan(x) at two zoom levels. No connecting line should appear at the asymptotes. Keep y = 100*x and both branches of x^2 + y^2 = 4.
 - [x] 2027-01-06 · **Plot step functions and piecewise jumps** (completed December 30) — Separate branches at jumps for floor, ceil, sign, step and the existing conditional syntax. Keep simple cases expressible on one line.
   - Check y = floor(x) and x < 0 ? -1 : 1. The horizontal pieces remain visible with no vertical bridge. A continuous absolute-value corner stays joined.
-- [ ] 2027-01-07 · **Domain boundaries and removable holes** — Respect excluded points in square roots, logarithms and quotients. Define how open and closed endpoints are displayed and which holes can be resolved at the current scale.
+- [x] 2027-01-07 · **Domain boundaries and removable holes** (completed December 31) — Respect excluded points in square roots, logarithms and quotients. Define how open and closed endpoints are displayed and which holes can be resolved at the current scale.
   - Test y = sqrt(x), y = log(x) and y = (x^2 - 1)/(x - 1). Show the right domain, preserve the gap at x = 1 and record any sampling limit.
-- [ ] 2027-01-08 · **Match the fallback and exported graphs** — Apply branch and domain checks to the software sampler for supported expressions. Keep export consistent with the displayed renderer.
+- [x] 2027-01-08 · **Match the fallback and exported graphs** (completed December 31) — Apply branch and domain checks to the software sampler for supported expressions. Keep export consistent with the displayed renderer.
   - Compare a pole, a jump and a continuous control at 1× and 2×. Inspect the exported PNG and document any fallback differences.
 - [ ] 2027-01-09 · **Discontinuity regression tests** — Automate pixel checks near known breaks during pan, zoom and resize. Include an implicit curve, a steep line and a repeated root as controls.
   - The test suite detects a false bridge or a missing valid branch. Record edge cases that still need work.

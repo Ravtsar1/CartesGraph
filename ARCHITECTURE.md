@@ -79,7 +79,17 @@ The compiler attaches a validity check to restricted operations such as division
 
 A branch key identifies a piece of a scalar expression. Each denominator contributes its sign, tangent contributes its period index and a conditional contributes its selected arm. Steps such as `floor`, `ceil`, `sign` and `step` contribute their output. Unselected arms do not affect the comparison. WebGL compares all keys at the pixel, its neighbors and each candidate root. Canvas 2D refines mixed cells up to four levels and skips segments that cross branch boundaries. The smooth rendering fields below retain the domain checks for their inputs while replacing the singular outer operation.
 
-This is a local sampling method. Multiple breaks can lie between two samples with identical keys. A single excluded point can still fall inside a stroke, and the sampler may stop short of an endpoint. See the [domain tests](tests/domain.test.js) and [plot coordinates](benchmarks/plot-cases.js).
+Multiple breaks can lie between samples with identical keys. See the [domain tests](tests/domain.test.js) and [plot coordinates](benchmarks/plot-cases.js).
+
+### Finite endpoints
+
+The original guarded evaluator decides whether a point belongs to a graph. When the compiler can isolate a square root, it renders `sqrt(u) = v` with the contour `u - v*v = 0` restricted to `v >= 0`. This keeps the vertical tangent visible up to the boundary. The original evaluation at a negative input stays undefined.
+
+For an explicit relation such as `y=f(x)` or `x=f(y)`, the compiler retains scalar boundary operands from domain checks, divisors and branch comparisons. [Endpoints.js](Editor/Endpoints.js) searches the visible interval at roughly two CSS pixels per sample, capped at 1,024 intervals. It refines sign changes and evaluates the original expression at each candidate and on both sides. Shrinking differences between successively closer samples indicate a possible finite limit. An included endpoint gets a filled dot. A distinct, excluded finite limit gets a ring of radius 4.5 CSS pixels. A continuous join needs neither.
+
+WebGL applies the markers during compositing, after the blur. Canvas 2D clears only the current layer's transparent scratch canvas inside each ring. The grid and other curves underneath remain visible. Marker sizes stay fixed in CSS pixels during zoom and are scaled for export.
+
+The estimate skips overlapping markers, more than 24 visible markers or more than 48 boundary candidates per equation. Unresolved oscillations, multiple roots in one interval and boundaries without sign changes can defeat sampling. General implicit relations and GPU-only expressions retain ordinary contour sampling. See [endpoint tests](tests/endpoints.test.js).
 
 ### Stroke width near asymptotes
 

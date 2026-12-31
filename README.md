@@ -12,6 +12,7 @@ In **Examples**, open **All topics** to choose a group, or search for a name, fo
 
 - Choose **Piecewise** for two levels, a sine joined to a square root, three regions, a rectangular pulse and an implicit curve joining a half circle to a half ellipse. In the pulse, change `x <= 1` to `x <= 2` to widen it on the right.
 - Compare `x*y - 1` with `x*y - 1 = 0` in **Basics**. Watch the vertical asymptote move from x = 1 to x = 0.
+- In **Domains and poles**, compare **Removable hole** with **Complete line**. The first graph has a hollow circle at (1, 2). The second passes through it. **Square root** has a filled endpoint at (0, 0). For a jump, change `y = x < 0 ? -1 : 1` to `y = x <= 0 ? -1 : 1` to see the two markers swap.
 - Choose **Layered graphs** to append named, styled rows. Try **Wave superposition** and hide the sum to see the two component waves. Existing rows and the current view are preserved.
 
 To plot two curves manually, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. Both graphs share one viewport.
@@ -48,6 +49,8 @@ The WebGL 2 editor uses the original CartesGraph grid shader on charcoal and Inc
 | `y = ceil(x)` | Horizontal steps with no vertical connectors |
 | `length(vec2(x,y)) = 2 + cos(5*atan(y,x))` | Five lobes in polar coordinates |
 | `y = determinant(mat2(x,1,1,x))` | A scalar from a matrix |
+
+A filled dot indicates an included endpoint. An open circle shows a finite value the curve approaches but does not take there. Vertical tails such as `ln(x)` have no finite endpoint to mark. The [endpoint finder](ARCHITECTURE.md#finite-endpoints) estimates points for explicit curves using scalar math available in both renderers. It hides overlapping markers and sets of more than 24 per equation. Zoom in to separate nearby endpoints.
 
 The editor also accepts pasted π, τ, ², ³, ×, ÷ and −, and translates older p5 calls such as `texture2D(tex0,vec2(x,y)).r` into GLSL ES 3.00.
 
