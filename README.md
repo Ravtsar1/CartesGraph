@@ -10,7 +10,20 @@ The [editor](Editor/LICENSE.txt) uses PolyForm Perimeter 1.0.1. The [library and
 
 Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
 
-In **Examples**, open **All topics** to choose a group, or search for a name, formula or function. Select a single curve to load it into the row with the yellow label. The [gallery](Editor/Examples.js) includes examples from every function family in the editor. The WebGL 2 group is disabled when the editor runs on Canvas 2D.
+### Edit and save a project
+
+The editor starts with a yellow circle. Choose **Projects** to open **Beats**, **Circle study** or **Standing waves**. These are independent, editable copies. You can also use **Open** or drop one of the [example files](Examples/README.md) onto the graph.
+
+1. Open **Beats** and change **Combined wave** to `y = sin(7*x) + sin(8*x)`. Press Enter. The oscillations speed up while the envelopes stay in place.
+2. Hide the lower envelope, zoom in and turn off the grid. Choose **Save a copy** and name the project `Beats-7-8`.
+3. Check your downloads before choosing **I saved the file**. If the download was blocked or canceled, choose **Keep unsaved**. The yellow dot and replacement warning remain.
+4. Switch to **Circle study**. Use **Open** to reopen `Beats-7-8.cartes`. Check the edited wave, hidden envelope and zoom. **Save PNG** exports an image separately.
+
+After a reload, look under **Projects** for recoverable drafts on the same device and browser. Local storage can be unavailable, especially in private browsing or when opening files directly. Download a copy for long-term storage. See the [file format and recovery guide](PROJECTS.md).
+
+### Quick examples and equations
+
+In **Quick examples**, open **All topics** to choose a group, or search for a name, formula or function. Select a single curve to load it into the row with the yellow label. The [gallery](Editor/Examples.js) includes examples from every function family in the editor. The WebGL 2 group is disabled when the editor runs on Canvas 2D.
 
 - Choose **Piecewise** for two levels, a sine joined to a square root, three regions, a rectangular pulse and an implicit curve joining a half circle to a half ellipse. In the pulse, change `x <= 1` to `x <= 2` to widen it on the right.
 - Compare `x*y - 1` with `x*y - 1 = 0` in **Basics**. Watch the vertical asymptote move from x = 1 to x = 0.
@@ -29,7 +42,7 @@ Choose the color square beside an equation to tint its line and glow. Open **Lin
 
 Try `y =` in the line’s row. Its line stays visible while the row explains the error. Edit the circle, then press Escape in the line’s input to restore the line's last valid equation. Removing the last row gives you a fresh empty input.
 
-To check the original single-equation controls, reload the page first. Edits last for the current session.
+To check the original single-equation controls, save any edits and reload the page first.
 
 1. Change `x^2 + y^2 = 4` to `x^2 + y^2 = 9`. The radius grows from 2 to 3.
 2. Try `x^2 + = 4`. Check the highlighted equals sign and the preserved radius-3 curve. Escape restores the last good input.

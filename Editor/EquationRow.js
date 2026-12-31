@@ -49,6 +49,7 @@ class EquationRow {
         };
         this.nameField.onblur = () => {
             this.setName(this.nameField.value);
+            this.changed(false);
             this.nameField.hidden = true;
             this.rename.hidden = false;
         };

@@ -7,6 +7,7 @@
 *.frag text eol=lf
 *.vert text eol=lf
 *.json text eol=lf
+*.cartes text eol=lf
 *.txt text eol=lf
 
 .gitignore text eol=lf

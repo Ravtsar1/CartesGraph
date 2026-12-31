@@ -696,6 +696,62 @@
         window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
         check(rows.children.length===1 && surface.isConnected,"cached page lost editor");
         if (gpu) check(live().length===1,"expected one remaining live program");
+        // Exercise the same controls in both renderers and the narrow layout.
+        // Capture the browser's actual download Blob without touching the runner's disk.
+        const openExample = async index => {
+            id("projects").click();
+            id("starters").children[index].click();
+            if (id("replaceProject").open) id("replaceNow").click();
+            await settle();
+        };
+        await openExample(0);
+        check(rows.children.length === 3 && id("currentTitle").textContent === "Beats" && bounds(),
+            "Beats did not render");
+        edit("y = sin(7*x) + sin(8*x)", true, field("equation", rows.lastElementChild));
+        field("visible", rows.children[1]).click();
+        id("grid").click();
+        id("plus").click();
+        await settle();
+        const editedPixels = pixels();
+        const save = async confirmed => {
+            id("saveProject").click();
+            check(id("projectSave").open, "could not start a project export");
+            id("projectName").value = "Beats-7-8";
+            const click = HTMLAnchorElement.prototype.click;
+            let url;
+            try {
+                HTMLAnchorElement.prototype.click = function () { url = this.href; };
+                id("saveForm").requestSubmit();
+            } finally { HTMLAnchorElement.prototype.click = click; }
+            check(url && id("verifySave").open, "missing download confirmation");
+            if (confirmed) id("confirmSave").click();
+            else id("verifySave").close();
+            await settle();
+            return (await fetch(url)).text();
+        };
+        const raw = await save(false);
+        id("projects").click();
+        id("starters").children[1].click();
+        check(id("replaceProject").open && !id("dirtyDot").hidden, "download click lost unsaved edits");
+        id("replaceProject").close();
+        check(await save(true) === raw && id("dirtyDot").hidden, "confirmed export changed project");
+        await openExample(1);
+        check(rows.children.length === 3 && field("visible", rows.lastElementChild).getAttribute("aria-pressed") === "false",
+            "hidden tangent missing");
+        const drop = async text => {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(new File([text], "Beats-7-8.cartes"));
+            document.dispatchEvent(new DragEvent("drop", {dataTransfer, cancelable:true}));
+            await settle();
+        };
+        await drop("{");
+        check(id("projectError").open && id("currentTitle").textContent === "Circle study", "bad file changed project");
+        id("projectError").close();
+        await drop(raw);
+        check(id("currentTitle").textContent === "Beats-7-8" && rows.children.length === 3 &&
+            id("grid").getAttribute("aria-pressed") === "false" && same(editedPixels, pixels()), "project pixels changed");
+        check(await save(true) === raw, "project data changed after import");
+        report.project = "saved, reopened, compared pixels and data";
         window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:false}));
         check(!rows.children.length && !surface.isConnected,"page teardown left editor nodes");
         if (gpu) {

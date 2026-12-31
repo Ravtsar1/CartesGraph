@@ -15,7 +15,7 @@
     let disposed = false, contextLost = false;
     let width = 0, height = 0, density = 1;
     let grid = true, markers = true, frame = 0;
-    let renderer;
+    let renderer, projects;
 
     function notice(text) {
         el("notice").textContent = text;
@@ -113,15 +113,22 @@
             .map(row => ({prepared: row.layer.current.prepared, style: row.style}));
         renderer.paint(layers, grid, markers);
         CartesRenderer.decorate(axes, camera, density, grid);
+        projects?.refresh();
     }
     function draw() {
         if (!frame) frame = requestAnimationFrame(paint);
     }
-    function home() {
-        camera.centreX = camera.centreY = 0;
-        camera.sideLength = 8 * Math.max(1, height / Math.max(width, 1));
+    // Save the shorter visible span so panel resizing never counts as an edit.
+    let span = 8;
+    function setSpan(value) {
+        span = value;
+        camera.sideLength = span * Math.max(1, height / Math.max(1, width));
         camera.constrainUnit125();
         draw();
+    }
+    function home() {
+        camera.centreX = camera.centreY = 0;
+        setSpan(8);
     }
     let firstSize = true;
     function resize() {
@@ -138,8 +145,7 @@
         if (firstSize) {
             firstSize = false;
             home();
-        }
-        draw();
+        } else setSpan(span);
     }
     const observer = new ResizeObserver(resize);
     observer.observe(surface);
@@ -166,6 +172,7 @@
             pressedExample = match;
         }
         if (redraw) draw();
+        else projects?.refresh();
     }
 
     function select(row) {
@@ -304,8 +311,7 @@
     };
 
     function loadExample(source) {
-        // A preset must not move the other curves out of view.
-        if (rows.length === 1) home();
+        // A quick example edits only the selected row and preserves the camera.
         active.load(source);
         active.root.scrollIntoView({block:"nearest"});
     }
@@ -428,12 +434,10 @@
     function zoom(factor, x = width / 2, y = height / 2) {
         if (!width || !height) return;
         const [beforeX, beforeY] = camera.convertPixPos2UnitPos(x, y);
-        camera.sideLength = clamp(camera.sideLength * factor, .0001, 100000);
+        setSpan(clamp(span * factor, .0001, 100000));
         const [afterX, afterY] = camera.convertPixPos2UnitPos(x, y);
         camera.centreX += beforeX - afterX;
         camera.centreY += beforeY - afterY;
-        camera.constrainUnit125();
-        draw();
     }
     function pan(dx, dy) {
         if (!width || !height) return;
@@ -505,6 +509,7 @@
     };
 
     window.addEventListener("pagehide", e => {
+        projects?.flush();
         if (e.persisted) return;
         cancelReorder?.();
         disposed = true;
@@ -514,5 +519,61 @@
         for (const row of rows) row.dispose();
         renderer.dispose();
     });
+    // Opening a project stages each shader and row off-screen. Nothing in the
+    // current graph is detached until the entire candidate is ready.
+    function capture(title) {
+        const view = {x:camera.centreX, y:camera.centreY, span, grid, markers};
+        const layers = rows.map(row => ({
+            name:row.name, source:row.input.value, color:row.color.value, visible:row.visible,
+            lineWidth:+row.lineWidth.value, opacity:+row.opacity.value,
+            glow:+row.glow.value, radius:+row.radius.value
+        }));
+        return {format:"CartesGraph", version:1, title, view, layers};
+    }
+    function lock(value) {
+        workspace.inert = value;
+        if (value) {
+            cancelReorder?.();
+            status("Opening project", "pending");
+        } else changed(true);
+    }
+    async function install(project, draft) {
+        const staged = [];
+        try {
+            for (const layer of project.layers) {
+                const row = new EquationRow(staged.length + 1, {renderer, select, remove, shift, changed});
+                staged.push(row);
+                await row.loadLayer(layer);
+                // Only a local draft can restore invalid/empty input for further editing.
+                const unfinished = draft && (!layer.source.trim() || row.error instanceof CartesEquation.EquationError);
+                if (!unfinished && (row.error || !row.layer.current))
+                    throw Error("Equation " + staged.length + ". " + (row.error?.message || "Cannot draw this equation."));
+                if (contextLost || disposed) throw Error("The renderer is unavailable.");
+                row.setVisible(layer.visible);
+            }
+        } catch (error) {
+            for (const row of staged) row.dispose();
+            throw error;
+        }
+        const previous = rows.splice(0, rows.length, ...staged);
+        list.replaceChildren(...rows.map(row => row.root));
+        for (const row of previous) row.dispose();
+        nextId = rows.length + 1;
+        active = null;
+        updateOrder();
+        select(rows[0]);
+        panel.scrollTop = list.scrollTop = 0;
+        grid = project.view.grid;
+        markers = project.view.markers;
+        show("grid", grid);
+        show("markers", markers);
+        camera.centreX = project.view.x;
+        camera.centreY = project.view.y;
+        setSpan(project.view.span);
+    }
     await add(false).load("x^2 + y^2 = 4");
+    projects = CartesProjects({
+        capture, install, lock,
+        ready:() => rows.every(row => !row.pending && !row.error && row.input.value === row.layer.current?.source)
+    });
 })();

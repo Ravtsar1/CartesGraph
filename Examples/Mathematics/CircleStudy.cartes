@@ -1,0 +1,44 @@
+{
+  "format": "CartesGraph",
+  "version": 1,
+  "title": "Circle study",
+  "view": {
+    "x": 0,
+    "y": 0,
+    "span": 6.4,
+    "grid": true,
+    "markers": true
+  },
+  "layers": [
+    {
+      "name": "Circle",
+      "source": "x^2 + y^2 = 4",
+      "color": "#ffe633",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 100,
+      "glow": 65,
+      "radius": 9
+    },
+    {
+      "name": "Secant",
+      "source": "y = 0.5*x + 0.5",
+      "color": "#59d9ff",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 100,
+      "glow": 35,
+      "radius": 9
+    },
+    {
+      "name": "Tangent",
+      "source": "y = 2",
+      "color": "#ff7acd",
+      "visible": false,
+      "lineWidth": 1.5,
+      "opacity": 97,
+      "glow": 20,
+      "radius": 8
+    }
+  ]
+}

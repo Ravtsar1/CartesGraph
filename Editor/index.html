@@ -21,7 +21,13 @@
       CartesGraph
     </div>
     <button id="toggle" aria-label="Toggle equation panel" title="Toggle equation panel" aria-expanded="true" aria-controls="sidebar"><svg><use href="#panelIcon"/></svg></button>
+    <button id="projects" title="Open project examples" disabled>
+      <span>Projects</span><span id="dirtyDot" aria-label="Unsaved changes" hidden>&bull;</span><span id="currentTitle"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+    </button>
     <div class="grow"></div>
+    <button id="openProject" title="Open a .cartes file" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 2h8v3M3 19l3-8h16l-3 8H3Z"/></svg>Open</button>
+    <button id="saveProject" aria-label="Save a copy" title="Save an editable .cartes file" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l4 4v14H4ZM8 3v6h8V3m0 18v-8H8v8"/></svg><span>Save<span class="copyLabel"> a copy</span></span></button>
+    <input type="file" id="projectInput" accept=".cartes,.json,application/json" hidden>
     <button id="help" title="Syntax and keyboard shortcuts" aria-label="Help"><svg><use href="#helpIcon"/></svg><span>Help</span></button>
     <button id="download" disabled><svg><use href="#downloadIcon"/></svg>Save PNG</button>
   </header>
@@ -71,7 +77,7 @@
         </section>
       </template>
       <div class="switcher">
-        <button id="samplesTab" aria-pressed="true" aria-controls="examples">Examples</button>
+        <button id="samplesTab" aria-pressed="true" aria-controls="examples">Quick examples</button>
         <button id="functionsTab" aria-pressed="false" aria-controls="functions">Functions</button>
       </div>
       <section id="examples" aria-label="Example equations">
@@ -120,6 +126,59 @@
     <span id="moves">Drag to pan &nbsp; · &nbsp; Scroll to zoom</span>
     <span id="position">x &nbsp;— &nbsp;&nbsp; y &nbsp;—</span>
   </footer>
+  <dialog class="projectDialog" id="projectShelf" aria-labelledby="shelfTitle">
+    <div class="row"><h1 id="shelfTitle">Projects</h1><button type="button" aria-label="Close projects" class="close">×</button></div>
+    <p>Open a local <code>.cartes</code> file or start from an editable example. Each project has its own equations, styling and view.</p>
+    <button id="chooseLocal" class="fileButton">Open a file</button>
+    <p class="projectHint" id="draftStatus" role="status"></p>
+    <section id="recovery" hidden>
+      <h2>Recover a local draft</h2>
+      <div id="drafts"></div>
+    </section>
+    <h2>Example projects</h2>
+    <div id="starters">
+      <button type="button">
+        <svg aria-hidden="true" viewBox="0 0 94 53"><path stroke="#333" d="M0 26.5H94M47 0V53"/><path d="M0.0 42.0L1.4 41.3L2.7 40.5L4.1 39.6L5.4 38.6L6.8 37.6L8.2 36.5L9.5 35.3L10.9 34.1L12.3 32.8L13.6 31.6L15.0 30.2L16.3 28.9L17.7 27.5L19.1 26.2L20.4 24.8L21.8 23.5L23.2 22.1L24.5 20.8L25.9 19.5L27.2 18.3L28.6 17.1L30.0 16.0L31.3 14.9L32.7 13.9L34.1 13.0L35.4 12.1L36.8 11.3L38.1 10.6L39.5 10.0L40.9 9.5L42.2 9.1L43.6 8.8L45.0 8.6L46.3 8.5L47.7 8.5L49.0 8.6L50.4 8.8L51.8 9.1L53.1 9.5L54.5 10.0L55.9 10.6L57.2 11.3L58.6 12.1L59.9 13.0L61.3 13.9L62.7 14.9L64.0 16.0L65.4 17.1L66.8 18.3L68.1 19.5L69.5 20.8L70.8 22.1L72.2 23.5L73.6 24.8L74.9 26.2L76.3 27.5L77.7 28.9L79.0 30.2L80.4 31.6L81.7 32.8L83.1 34.1L84.5 35.3L85.8 36.5L87.2 37.6L88.6 38.6L89.9 39.6L91.3 40.5L92.6 41.3L94.0 42.0" stroke="#59d9ff" stroke-width="0.8"/><path d="M0.0 11.0L1.4 11.7L2.7 12.5L4.1 13.4L5.4 14.4L6.8 15.4L8.2 16.5L9.5 17.7L10.9 18.9L12.3 20.2L13.6 21.4L15.0 22.8L16.3 24.1L17.7 25.5L19.1 26.8L20.4 28.2L21.8 29.5L23.2 30.9L24.5 32.2L25.9 33.5L27.2 34.7L28.6 35.9L30.0 37.0L31.3 38.1L32.7 39.1L34.1 40.0L35.4 40.9L36.8 41.7L38.1 42.4L39.5 43.0L40.9 43.5L42.2 43.9L43.6 44.2L45.0 44.4L46.3 44.5L47.7 44.5L49.0 44.4L50.4 44.2L51.8 43.9L53.1 43.5L54.5 43.0L55.9 42.4L57.2 41.7L58.6 40.9L59.9 40.0L61.3 39.1L62.7 38.1L64.0 37.0L65.4 35.9L66.8 34.7L68.1 33.5L69.5 32.2L70.8 30.9L72.2 29.5L73.6 28.2L74.9 26.8L76.3 25.5L77.7 24.1L79.0 22.8L80.4 21.4L81.7 20.2L83.1 18.9L84.5 17.7L85.8 16.5L87.2 15.4L88.6 14.4L89.9 13.4L91.3 12.5L92.6 11.7L94.0 11.0" stroke="#59d9ff" stroke-width="0.8"/><path d="M0.0 42.0L1.4 37.5L2.7 28.7L4.1 20.0L5.4 15.2L6.8 16.0L8.2 21.1L9.5 27.4L10.9 31.9L12.3 32.8L13.6 30.7L15.0 27.6L16.3 25.6L17.7 25.6L19.1 26.8L20.4 27.6L21.8 26.6L23.2 23.9L24.5 21.0L25.9 20.2L27.2 22.9L28.6 28.6L30.0 34.8L31.3 38.1L32.7 36.2L34.1 29.1L35.4 19.7L36.8 12.5L38.1 11.3L39.5 17.1L40.9 27.8L42.2 38.4L43.6 44.0L45.0 41.8L46.3 32.5L47.7 20.5L49.0 11.2L50.4 9.0L51.8 14.6L53.1 25.2L54.5 35.9L55.9 41.7L57.2 40.5L58.6 33.3L59.9 23.9L61.3 16.8L62.7 14.9L64.0 18.2L65.4 24.4L66.8 30.1L68.1 32.8L69.5 32.0L70.8 29.1L72.2 26.4L73.6 25.4L74.9 26.2L76.3 27.4L77.7 27.4L79.0 25.4L80.4 22.3L81.7 20.2L83.1 21.1L84.5 25.6L85.8 31.9L87.2 37.0L88.6 37.8L89.9 33.0L91.3 24.3L92.6 15.5L94.0 11.0" stroke="#ffe633" stroke-width="1.3"/></svg>
+        <span><b>Beats</b><small>Physics &middot; Compare two frequencies and their sum.</small></span>
+      </button>
+      <button type="button">
+        <svg aria-hidden="true" viewBox="0 0 94 53"><path stroke="#333" d="M0 26.5H94M47 0V53"/><circle cx="47" cy="26.5" r="18" stroke="#ffe633" stroke-width="1.7"/><path d="M0 45.5L94 -1.5" stroke="#59d9ff"/></svg>
+        <span><b>Circle study</b><small>Mathematics &middot; Edit the secant or reveal the tangent.</small></span>
+      </button>
+      <button type="button">
+        <svg aria-hidden="true" viewBox="0 0 94 53"><path stroke="#333" d="M0 26.5H94M47 0V53"/><rect x="-6.5" y="-3" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="9.5" y="-3" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="25.5" y="-3" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="41.5" y="-3" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="57.5" y="-3" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="73.5" y="-3" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="89.5" y="-3" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="-6.5" y="13" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="9.5" y="13" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="25.5" y="13" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="41.5" y="13" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="57.5" y="13" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="73.5" y="13" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="89.5" y="13" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="-6.5" y="29" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="9.5" y="29" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="25.5" y="29" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="41.5" y="29" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="57.5" y="29" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="73.5" y="29" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="89.5" y="29" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="-6.5" y="45" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="9.5" y="45" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="25.5" y="45" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="41.5" y="45" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="57.5" y="45" width="11" height="11" rx="5" stroke="#59d9ff"/><rect x="73.5" y="45" width="11" height="11" rx="5" stroke="#ffe633"/><rect x="89.5" y="45" width="11" height="11" rx="5" stroke="#59d9ff"/></svg>
+        <span><b>Standing waves</b><small>Art &middot; Explore two levels of a wave field.</small></span>
+      </button>
+    </div>
+    <p class="projectHint">To change just one curve, select an equation and use <strong>Quick examples</strong> in the sidebar.</p>
+  </dialog>
+  <dialog class="projectDialog" id="projectSave" aria-labelledby="saveTitle">
+    <form id="saveForm">
+      <div class="row"><h1 id="saveTitle">Save an editable copy</h1><button type="button" aria-label="Close save dialog" class="close">×</button></div>
+      <label for="projectName">Project name</label>
+      <div class="nameLine"><input id="projectName" required maxlength="80" autocomplete="off" spellcheck="false" autofocus><span>.cartes</span></div>
+      <p id="projectInfo"></p>
+      <p class="projectHint">Choose a folder if prompted. Check that the file is there before marking this graph as saved.</p>
+      <div class="projectActions"><button type="button" class="exitProject">Cancel</button><button class="fileButton" type="submit">Download copy</button></div>
+    </form>
+  </dialog>
+  <dialog class="projectDialog" id="replaceProject" aria-labelledby="replaceTitle">
+    <h1 id="replaceTitle">Replace your edited graph?</h1>
+    <p id="replaceMessage"></p>
+    <div class="projectActions"><button class="exitProject" autofocus>Keep editing</button><button id="replaceNow">Discard and open</button><button class="fileButton" id="keepCopy">Save a copy</button></div>
+  </dialog>
+  <dialog class="projectDialog" id="verifySave" aria-labelledby="verifyTitle">
+    <h1 id="verifyTitle">Did the file finish downloading?</h1>
+    <p>Check your downloads for <strong id="downloadName"></strong>. If you canceled or cannot find the file, keep the graph marked as unsaved.</p>
+    <div class="projectActions">
+      <button class="exitProject" autofocus>Keep unsaved</button>
+      <button class="fileButton" id="confirmSave">I saved the file</button>
+    </div>
+  </dialog>
+  <dialog class="projectDialog" id="projectError" aria-labelledby="projectErrorTitle">
+    <h1 id="projectErrorTitle">Could not open project</h1><p id="projectProblem"></p>
+    <div class="projectActions"><button class="fileButton exitProject">Back to editor</button></div>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <form method="dialog">
       <div class="row"><h1 id="guideTitle">Using CartesGraph</h1><button aria-label="Close help" class="close">×</button></div>
@@ -130,6 +189,10 @@
         <p>This editor uses <a href="https://github.com/processing/p5.js/tree/v1.9.3" target="_blank" rel="noopener noreferrer">p5.js 1.9.3</a> under <a href="../licenses/p5-LGPL-2.1.txt" target="_blank" rel="noopener">LGPL 2.1</a>.</p>
         <p>Inconsolata, copyright 2006 Raph Levien, uses the <a href="../Simulator/assets/SIL%20Open%20Font%20License.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</p>
       </details>
+      <h2>Editable projects</h2>
+      <p><strong>Projects</strong> opens a complete example or a local recovery draft. Try <strong>Beats</strong> and change the combined wave to <code>y = sin(7*x) + sin(8*x)</code>. The faster wave still fits between the two envelopes.</p>
+      <p><strong>Open</strong> reads a local <code>.cartes</code> file. You can also drop one file onto the editor. <strong>Save a copy</strong> downloads the equations, styles, visibility, draw order, camera, grid and markers. <strong>Save PNG</strong> exports an image.</p>
+      <p>The yellow dot indicates unsaved changes. Confirm that your download finished to clear it. Local drafts stay in this browser when storage is available. Save a file before switching browsers or clearing site data. Each project supports up to 32 rows and 256 KiB.</p>
       <h2>Graph several equations</h2>
       <p>Choose <strong>Add equation</strong> and type <code>y = x</code> to draw a line over the circle. Select a row to send examples and functions to it. The active row has a yellow label.</p>
       <p>The first equation is yellow. New rows cycle through ten colors, starting over at yellow on row 11. Click the color square to change a curve’s line and glow. Open <strong>Line &amp; glow</strong> to adjust opacity, width and glow. <strong>Reset style</strong> restores that row’s assigned color and default settings.</p>
@@ -141,7 +204,7 @@
       <h2>Try an example</h2>
       <p>Under <strong>Domains and poles</strong>, try <strong>Removable hole</strong>. The hollow circle at (1, 2) means the quotient has no value there. Compare <strong>Complete line</strong> at the same point. The filled dot on <strong>Square root</strong> means (0, 0) belongs to the curve.</p>
       <p>Use the two-circle button below the grid to toggle both kinds of marker. Expand <strong>Domain</strong> on a row to see what the parser could establish. <a href="#domainGuide">Domain documentation</a></p>
-      <p>In <strong>Examples</strong>, choose a topic or search by name or formula. A single curve replaces the selected equation. <strong>Layered graphs</strong> adds new rows and keeps your existing curves.</p>
+      <p>In <strong>Quick examples</strong>, choose a topic or search by name or formula. A single curve replaces the selected equation. <strong>Layered graphs</strong> adds new rows and keeps your existing curves.</p>
       <p>Choose <strong>Piecewise</strong> to try five ways to split a curve. In <code>y = x &lt; 0 ? -1 : 1</code>, negative x gives −1. At x = 0 the second branch takes over. Use parentheses for a nested condition and <code>&amp;&amp;</code> to test both ends of an interval.</p>
       <h2>Functions</h2>
       <p>Open Functions to insert a call or load a complete expression. A curve needs a scalar. Reduce vectors with <code>length</code> or <code>dot</code>, or select a component such as <code>.x</code>.</p>
@@ -198,6 +261,9 @@
   <script src="../Simulator/renderer/renderer.js"></script>
   <script src="EquationRow.js"></script>
   <script src="Examples.js"></script>
+  <script src="ProjectFile.js"></script>
+  <script src="ProjectExamples.js"></script>
+  <script src="Projects.js"></script>
   <script src="editor.js"></script>
 </body>
 </html>
