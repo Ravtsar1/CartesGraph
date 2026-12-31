@@ -1,6 +1,7 @@
 // Bounded Gaussian. Pair adjacent taps with linear filtering so each fetch
 // represents two discrete weights. Radius is in backing-store pixels.
 const CartesBloom = (() => {
+    const endpoints = typeof CartesEndpoints !== "undefined" ? CartesEndpoints : require("./Endpoints");
     const maxRadius = 36; // 18 CSS pixels at the editor's maximum density of 2
     function kernel(radius) {
         if (!Number.isInteger(radius) || radius < 1 || radius > maxRadius) throw RangeError("Invalid glow radius");
@@ -24,6 +25,9 @@ const CartesBloom = (() => {
         uniform vec4 ink;
         uniform vec2 taps[${maxRadius / 2}];
         uniform int count;
+        uniform int endCount;
+        uniform vec3 ends[${endpoints.limit}]; // center and signed radius in framebuffer pixels
+        uniform float halfStroke;
         out vec4 pixel;
 
         float blur(vec2 uv, vec2 axis) {
@@ -44,6 +48,20 @@ const CartesBloom = (() => {
             }
             float mask = texture(sharp,uv).r;
             float halo = gain > 0.0 ? gain * blur(uv,vec2(0.0,delta.y)) : 0.0;
+            // Apply the endpoint to this layer after blur. A hollow center
+            // passes the original background and earlier equations through.
+            for (int i=0; i<endCount; ++i) {
+                vec3 point = ends[i];
+                float d = distance(gl_FragCoord.xy, point.xy) - abs(point.z);
+                if (point.z > 0.0) {
+                    mask = max(mask, 1.0-smoothstep(-0.5,0.5,d));
+                } else {
+                    mask = max(mask, 1.0-smoothstep(halfStroke-0.5,halfStroke+0.5,d));
+                    float outside = smoothstep(-halfStroke-0.5,-halfStroke+0.5,d);
+                    mask *= outside;
+                    halo *= outside;
+                }
+            }
             // Premultiplied stroke plus additive light outside the stroke.
             // Scale the entire premultiplied contribution once, including glow.
             pixel = ink.a * vec4(ink.rgb * (mask + (1.0-mask) * halo), mask);
@@ -92,7 +110,7 @@ const CartesBloom = (() => {
             mask = horizontal = background = null;
         }
 
-        function draw(equation, [xmin,xmax,ymin,ymax], density, style) {
+        function draw(equation, [xmin,xmax,ymin,ymax], density, style, ends = []) {
             const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
             if (!w || !h) return;
             // p5 owns the context. Leave its program, VAO, bindings and raster state intact.
@@ -146,6 +164,12 @@ const CartesBloom = (() => {
                 gl.uniform1i(loc("sharp"),0);
                 gl.uniform1i(loc("source"),0);
                 gl.uniform1f(loc("gain"),style.gain);
+                gl.uniform1i(loc("endCount"),ends.length);
+                if (ends.length) {
+                    gl.uniform1f(loc("halfStroke"),style.width*density*0.5);
+                    gl.uniform3fv(loc("ends[0]"),ends.flatMap(({x,y,radius,open})=>
+                        [x*density,h-y*density,(open?-radius:radius)*density]));
+                }
                 const [r,g,b] = style.rgb;
                 gl.uniform4f(loc("ink"),r/255,g/255,b/255,style.opacity);
                 if (style.gain > 0) {

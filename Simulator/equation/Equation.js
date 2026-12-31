@@ -69,6 +69,15 @@ const CartesEquation = (() => {
         const tokens = tokenize(source);
         let index = 0, depth = 0, gpuOnly = false;
         const lines = [];
+        // Keep scalar boundary operands for explicit graphs. They locate candidate
+        // endpoints only. The original guarded expression decides membership.
+        const boundaries = [];
+        function boundary(a, b, integers = false) {
+            if (a.type !== "float" || (b && b.type !== "float") || (a.constant && (!b || b.constant))) return;
+            // Look for zeros before even powers erase a sign change.
+            if (!b && !integers && a.zeroBase) a=a.zeroBase;
+            boundaries.push({sample:b ? (x,y)=>a.run(x,y)-b.run(x,y) : a.run, integers});
+        }
         const peek = () => tokens[index];
         const take = kind => peek().kind === kind && tokens[index++];
         const expect = (kind,msg) => take(kind) || fail(peek().at,msg);
@@ -80,7 +89,7 @@ const CartesEquation = (() => {
         }
         const atom = (type, ref, run, constant=false) => ({...typeInfo(type),ref,run,constant,rules:[]});
         const number = n => atom("float",literal(n),()=>n,true);
-        const variable = id => atom("float",id,id==="x" ? (x,y)=>x : (x,y)=>y);
+        const variable = id => ({...atom("float",id,id==="x" ? (x,y)=>x : (x,y)=>y), [id]:true});
         function emit(type, code, args, fn, canConst=true) {
             if (!fn) gpuOnly = true;
             const ref = "cg"+lines.length;
@@ -92,6 +101,8 @@ const CartesEquation = (() => {
                 (x,y)=>fn(...args.map(a=>a.run(x,y)));
             const value = constant ? run() : undefined;
             const node = atom(type,ref,constant ? ()=>value : run,constant);
+            node.x = args.some(a=>a.x);
+            node.y = args.some(a=>a.y);
             node.code=code;
             // Products such as a^4 share their input. Carry each rule once.
             node.rules = [...new Set(args.flatMap(a=>a.rules))];
@@ -167,6 +178,7 @@ const CartesEquation = (() => {
                 return guard(node,"all(notEqual("+b.ref+","+b.type+"(0)))",
                     (x,y)=>b.run(x,y).every(v=>v!==0));
             }
+            boundary(b);
             guard(node,b.ref+" != "+zero,(x,y)=>b.run(x,y)!==0);
             return piece(node,"sign(float("+b.ref+"))",(x,y)=>Math.sign(b.run(x,y)));
         }
@@ -223,7 +235,11 @@ const CartesEquation = (() => {
                 for (let i=1; i<exponent; i++) result=combine("*",result,a,at);
                 return result;
             }
-            if (exponent===2) return emit(a.type,a.ref+" * "+a.ref,[a],v=>spread(x=>x*x,[v]));
+            if (exponent===2) {
+                const squared=emit(a.type,a.ref+" * "+a.ref,[a],v=>spread(x=>x*x,[v]));
+                squared.zeroBase=a.zeroBase ?? a;
+                return squared;
+            }
             if (exponent===1) return a;
             if (exponent===0) return emit(a.type,a.type+"(1.0)",[a],v=>spread(()=>1,[v]));
             const expr = i => {
@@ -238,6 +254,7 @@ const CartesEquation = (() => {
                         const base=a.run(x,y), exponent=b.run(x,y);
                         return (base!==0 || exponent>=0) && (base>=0 || Number.isInteger(exponent));
                     });
+                if (!Number.isInteger(exponent) || exponent<0) boundary(a);
                 if (exponent<0) piece(result,"sign("+a.ref+")",(x,y)=>Math.sign(a.run(x,y)));
             }
             return exponent===-1 ? reciprocal(result,number(1),a) : result;
@@ -253,6 +270,7 @@ const CartesEquation = (() => {
                 (!["==","!=","||","&&"].includes(op) || a.type!==b.type))
                 fail(at,"Use float() to convert a Boolean to a number.");
             if (cmp && (a.n!==1 || b.n!==1)) fail(at,"Use a vector comparison function.");
+            if (cmp) boundary(a,b);
             if (a.type==="sampler2D" || b.type==="sampler2D") fail(at,"Use tex0 in a texture function.");
             if (a.n!==1 && b.n!==1 && a.n!==b.n && !(a.matrix || b.matrix)) fail(at,"Vector lengths must match.");
             let type = cmp ? "bool" : a.n>1 ? a.type : b.type;
@@ -303,6 +321,11 @@ const CartesEquation = (() => {
             const [a,b,c] = args;
             const refs = args.map(v=>v.ref);
             function checked(result) {
+                if (["sqrt","inversesqrt","log","ln","log2","log10","sign"].includes(name)) boundary(a);
+                if (["asin","acos","atanh","acosh"].includes(name)) boundary(a,number(1));
+                if (["asin","acos","atanh"].includes(name)) boundary(a,number(-1));
+                if (["floor","ceil","trunc","fract"].includes(name)) boundary(a,null,true);
+                if (name==="step") boundary(a,b);
                 if (domains.has(name)) {
                     const [code,test]=domains.get(name);
                     const terms=a.vector ? [..."xyzw".slice(0,a.n)].map(s=>code(a.ref+"."+s)) : [code(a.ref)];
@@ -415,6 +438,15 @@ const CartesEquation = (() => {
                 !(c.type==="float" || c.type===a.type || c.type===vectorOf("bool",a.n)))) invalid();
             if (info.category==="Logic" && !a.vector) invalid();
             if (name==="cross" && (a.type!=="vec3" || b.type!=="vec3")) invalid();
+            if (name==="sqrt" && a.type==="float" && !a.constant) {
+                // The slope at zero is vertical. Sample the smooth inverse contour
+                // instead and retain only the nonnegative half of the parabola.
+                return isolatable(invoke("float",Math.sqrt), target => {
+                    const field = emit("float",a.ref+" - "+target.ref+" * "+target.ref,
+                        [a,target],(u,v)=>u-v*v);
+                    return guard(field,target.ref+" >= 0.0",(x,y)=>target.run(x,y)>=0);
+                });
+            }
             if (name==="ln" || name==="log")
                 return logarithm(invoke(a.type,x=>spread(Math.log,[x]),"log"),a,1);
             if (name==="log2")
@@ -534,6 +566,20 @@ const CartesEquation = (() => {
         if (!take("end")) fail(peek().at,peek().kind==="="?"Use exactly one equals sign.":"Unexpected token.");
         const result=combine("-",left,right,at);
         const equation = {...compileField(result),gpuOnly};
+        if (!gpuOnly && boundaries.length) {
+            for (const [output,input] of [[left,right],[right,left]]) {
+                if (!["x","y"].includes(output.ref) || input[output.ref]) continue;
+                const horizontal = output.ref==="y";
+                const along = fn => horizontal ? t=>fn(t,0) : t=>fn(0,t);
+                const sign = output===left ? -1 : 1;
+                equation.profile = {
+                    horizontal,
+                    value:along((x,y)=>sign*equation.residual(x,y)),
+                    boundaries:boundaries.map(({sample,integers})=>({sample:along(sample),integers}))
+                };
+                break;
+            }
+        }
         if (!gpuOnly && !!left.solve !== !!right.solve) {
             lines.pop(); // replace the final subtraction in the rendering field
             const field = left.solve ? left.solve(right) : right.solve(left);

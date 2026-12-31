@@ -141,7 +141,7 @@ class EquationDrawer extends FormulaDrawer {
         this.shader = this.env.createShader(EquationDrawer.vertex, fragment);
     }
 
-    drawOn(camera, bloom, style) {
-        bloom.draw(this.shader._glProgram, camera.getMinMaxVal(), this.env.pixelDensity(), style);
+    drawOn(camera, bloom, style, ends) {
+        bloom.draw(this.shader._glProgram, camera.getMinMaxVal(), this.env.pixelDensity(), style, ends);
     }
 }

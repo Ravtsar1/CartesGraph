@@ -148,8 +148,7 @@ async function editor() {
     }
 }
 
-// Track the two remaining issues in CHECKPOINT-v0.2.md. Allow only those
-// coordinates to differ. A regression elsewhere still fails the review.
+// All reference points are required, including domain endpoints and holes.
 async function review() {
     const scenes = require("./plot-cases");
     const directory = await mkdtemp(join(tmpdir(),"cartesgraph-review-"));
@@ -161,18 +160,14 @@ async function review() {
         assert.equal(report.density,d);
         assert.ok(report.complete);
         assert.equal(report.samples.length,4);
+        assert.equal(report.exports.length,6);
         for (const sample of report.samples) {
             for (const scene of scenes) {
                 const plot = sample.plots[scene.key];
                 assert.ok(plot,scene.source);
                 const where = variant+" "+d+"x "+sample.view+" "+scene.source;
-                for (const [x,y] of plot.missing || []) {
-                    assert.ok(scene.key==="sqrt" && x===0 && y===0,where+" missing at "+[x,y]);
-                }
-                for (const [x,y] of plot.unexpected || []) {
-                    const openHole = scene.key==="quotient" && x===1 && y===2;
-                    assert.ok(openHole,where+" unexpected stroke at "+[x,y]);
-                }
+                assert.deepEqual(plot.missing ?? [],[],where+" missing a required point");
+                assert.deepEqual(plot.unexpected ?? [],[],where+" covered an excluded point");
             }
         }
         assert.equal(report.tails.length,8);

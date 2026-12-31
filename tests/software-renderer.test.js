@@ -13,14 +13,14 @@ async function plot(source, width=624, height=464, steps=0) {
             return {style:{}, getContext() {
                 return {
                     canvas:this, setTransform(){}, clearRect(){}, fillRect(){},
-                    save(){}, restore(){}, drawImage(){}, beginPath(){}, stroke(){},
+                    save(){}, restore(){}, drawImage(){}, beginPath(){}, stroke(){}, arc(){}, fill(){},
                     moveTo(x,y) { start = [x,y]; },
                     lineTo(x,y) { segments.push([...start,x,y]); }
                 };
             }};
         }
     }});
-    for (const file of ["../Simulator/Coordinate-Handler/CoordinateHandler","../Editor/renderer"]) {
+    for (const file of ["../Simulator/Coordinate-Handler/CoordinateHandler","../Editor/Endpoints","../Editor/renderer"]) {
         vm.runInContext(readFileSync(require.resolve(file),"utf8"),context);
     }
     const renderer = await vm.runInContext("CartesRenderer.mount({replaceChildren(){}})",context);

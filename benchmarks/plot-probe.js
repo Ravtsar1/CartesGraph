@@ -97,7 +97,30 @@
         }
     }
 
+    // Inspect the editor's actual saved image. Leave the grid off so a label
+    // or grid line cannot hide a curve that crosses an excluded point.
+    async function checkPNG(source, surface, read, expected) {
+        const click=HTMLAnchorElement.prototype.click;
+        try {
+            const saved=new Promise((resolve,reject)=>{
+                HTMLAnchorElement.prototype.click=function() {
+                    fetch(this.href).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(resolve,reject);
+                };
+                setTimeout(()=>reject(Error("PNG export timeout")),5000);
+            });
+            id("download").click();
+            const image=await saved;
+            if (image.width!==surface.width || image.height!==surface.height) throw Error("PNG dimensions");
+            read.drawImage(image,0,0);
+            image.close();
+            const rgba=read.getImageData(0,0,surface.width,surface.height).data;
+            if (rgba.some((v,i)=>v!==expected[i])) throw Error("PNG differs from preview for "+source);
+            report.exports.push(source);
+        } finally { HTMLAnchorElement.prototype.click=click; }
+    }
+
     async function run() {
+        report.exports=[];
         for (let i=0; i<150 && id("status").textContent==="Starting"; i++) await frame();
         await document.fonts.ready;
         await settle();
@@ -153,6 +176,18 @@
                 const entry = sample.plots[scene.key] = {nearest:distance(scene.focus)};
                 if (missing.length) entry.missing = missing;
                 if (unexpected.length) entry.unexpected = unexpected;
+                if (view==="home" && ["reciprocal","conditional","quotient","solid line","sqrt"].includes(scene.key)) {
+                    await checkPNG(scene.source,surface,read,rgba);
+                }
+                if (scene.key==="quotient") {
+                    // A blank patch is not an open circle. Check the two edges
+                    // perpendicular to the line as well as the empty center.
+                    if (!(entry.nearest>=2.5 && entry.nearest<=5)) throw Error("hole radius "+entry.nearest);
+                    for (const s of [-1,1]) {
+                        const shift=s*4.5*d/Math.SQRT2/unit;
+                        if ((distance([1+shift,2-shift]) ?? Infinity)>1.5) throw Error("incomplete ring");
+                    }
+                }
                 if (sheet && view==="home") {
                     const x=(index%5)*124+2, y=height+Math.floor(index/5)*158;
                     const [u,v] = scene.focus;
@@ -164,6 +199,34 @@
                 }
             }
         }
+        // Check that the hollow center follows a pan and reveals the layer
+        // behind it, even with maximum width and glow on the foreground.
+        id("home").click();
+        id("plot").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight"}));
+        edit(first,"y=2");
+        set(first,"lineWidth",4);
+        await settle();
+        const w=surface.width,h=surface.height,unit=Math.min(w,h)/8;
+        const x=Math.floor(w/2+unit-40*d), y=Math.floor(h/2-2*unit);
+        const read=canvas(w,h);
+        function centerPixel() {
+            read.drawImage(surface,0,0);
+            return read.getImageData(x,y,1,1).data;
+        }
+        const below=centerPixel();
+        if (below[0]<200) throw Error("missing lower layer");
+        id("addEquation").click();
+        const upper=id("layers").lastElementChild;
+        edit(upper,"y=(x^2-1)/(x-1)");
+        set(upper,"color","#33aaff");
+        set(upper,"lineWidth",4);
+        set(upper,"glow",100);
+        await settle();
+        const through=centerPixel();
+        if (below.some((v,i)=>v!==through[i])) throw Error("hole covered earlier layer after pan");
+        const composed=read.getImageData(0,0,w,h).data;
+        await checkPNG("panned layers",surface,read,composed);
+        upper.querySelector(".remove").click();
         await tails(first,surface,d);
         if (report.engine==="WebGL 2" && surface.getContext("webgl2").getError()) throw Error("WebGL error");
         if (sheet) report.preview = sheet.canvas.toDataURL("image/webp",0.92).split(",")[1];

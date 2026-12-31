@@ -37,7 +37,10 @@ const CartesExamples = (() => {
             curve("Exponential", "y = 3^x", "variable exponent"),
             curve("Gaussian", "y = 2*exp(-x^2 / 2)", "bell")
         ]},
-        {topic:"Domains and poles", hint:"Try zooming out on the reciprocal or the logarithm to follow its vertical tail.", items:[
+        {topic:"Domains and poles", hint:"A filled dot belongs to the graph. A hollow circle marks an excluded point. Compare the hole with the complete line.", items:[
+            curve("Square root", "y = sqrt(x)", "closed endpoint"),
+            curve("Removable hole", "y = (x^2 - 1)/(x - 1)", "open circle quotient"),
+            curve("Complete line", "y = x + 1", "continuous"),
             curve("Reciprocal", "y = 1/x", "asymptote"),
             curve("Natural logarithm", "y = ln(x)", "asymptote"),
             curve("Shifted logarithm", "y = 2*log2(x + 1) - 1", "asymptote"),

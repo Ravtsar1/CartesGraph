@@ -47,7 +47,7 @@ const CartesRenderer = (() => {
                             drawer.compileShader(field.branch);
                             const dispose = link(drawer.shader);
                             const samplesGrid = gl.getUniformLocation(drawer.shader._glProgram, "tex0") !== null;
-                            return {drawer, dispose, samplesGrid};
+                            return {drawer, dispose, samplesGrid, profile:equation.profile};
                         }
                         resolve({
                             name: "WebGL 2", camera, element: canvas.elt, prepare,
@@ -65,7 +65,9 @@ const CartesRenderer = (() => {
                                     }
                                     bloom.beginFrame(layers.some(({prepared}) => prepared.samplesGrid));
                                     for (const {prepared, style} of layers) {
-                                        prepared.drawer.drawOn(camera, bloom, style);
+                                        const ends = CartesEndpoints.find(prepared.profile,camera.getMinMaxVal(),
+                                            p.width,p.height,style.width);
+                                        prepared.drawer.drawOn(camera, bloom, style, ends);
                                     }
                                 };
                                 p.redraw();
@@ -107,7 +109,7 @@ const CartesRenderer = (() => {
             },
             prepare(equation) {
                 if (equation.gpuOnly) throw Error("This function requires WebGL 2.");
-                return {...(equation.contour ?? equation), dispose() {}};
+                return {...(equation.contour ?? equation), profile:equation.profile, dispose() {}};
             },
             paint(layers, grid) {
                 const {width, height} = size;
@@ -223,6 +225,25 @@ const CartesRenderer = (() => {
             }
         }
         ctx.stroke();
+        // Only punch through this equation's scratch layer. The grid and
+        // lower curves remain visible through an open point, even with glow.
+        if (prepared.profile) {
+            ctx.shadowColor = "transparent";
+            ctx.fillStyle = ctx.strokeStyle;
+            for (const {x,y,open,radius} of CartesEndpoints.find(prepared.profile,
+                [xMin,xMax,yMin,yMax],width,height,style.width)) {
+                ctx.beginPath();
+                ctx.arc(x,y,radius,0,2*Math.PI);
+                if (open) {
+                    ctx.stroke();
+                    ctx.globalCompositeOperation="destination-out";
+                    ctx.beginPath();
+                    ctx.arc(x,y,radius-style.width/2,0,2*Math.PI);
+                    ctx.fill();
+                    ctx.globalCompositeOperation="source-over";
+                } else ctx.fill();
+            }
+        }
         ctx.restore();
     }
 
