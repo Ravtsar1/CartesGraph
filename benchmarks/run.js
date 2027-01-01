@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const { execFileSync, spawn } = require("node:child_process");
 const { createServer } = require("node:http");
-const { mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
+const { mkdir, mkdtemp, readFile, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
 const { once } = require("node:events");
@@ -17,9 +17,11 @@ const original = "7634e9bfd78633b53fb18ac914e7b60edd0c5165";
 
 async function measure(page, variant, density = 1, reviewPlots = false) {
     const editor = page === "editor";
+    const projectFiles = editor && variant === "projects";
     const entry = editor ? "/Editor/index.html" : "/Examples/" + page + ".html";
     const profile = await mkdtemp(join(tmpdir(), "cartesgraph-"));
     const resultPath = "/" + randomUUID();
+    const downloads = join(profile, "Downloads");
     const server = createServer(async (req, res) => {
         try {
             if (req.method === "POST" && req.url === resultPath) {
@@ -27,6 +29,17 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
                 for await (const chunk of req) data += chunk;
                 res.end("ok");
                 server.emit("measurement", JSON.parse(data));
+                return;
+            }
+            // Only the test's own export can be read back, under its isolated profile.
+            if (projectFiles && req.method === "GET" && req.url === resultPath + "/saved") {
+                res.setHeader("Cache-Control", "no-store");
+                try {
+                    const saved = await readFile(join(downloads, "Beats-7-8.cartes"));
+                    res.writeHead(200, {"Content-Type":"application/json"}).end(saved);
+                } catch (error) {
+                    res.writeHead(error.code === "ENOENT" ? 202 : 500).end();
+                }
                 return;
             }
             const path = new URL(req.url, "http://localhost").pathname;
@@ -45,11 +58,12 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
                 ? execFileSync("git", ["show", original + ":" + path.slice(1)], { cwd: root })
                 : await readFile(join(root, path));
             if (path === entry && editor) {
+                const editorProbe = projectFiles ? "projects-probe" : "editor-probe";
                 const probe = reviewPlots
                     ? '<script src="/benchmarks/plot-cases.js"></script><script src="/benchmarks/plot-probe.js" data-result="' + resultPath + '"></script>'
-                    : '<script src="/benchmarks/editor-probe.js" data-result="' + resultPath + '"></script>';
+                    : '<script src="/benchmarks/' + editorProbe + '.js" data-result="' + resultPath + '"></script>';
                 body = body.toString().replace("<head>", "<head>" + probe);
-                if (variant === "software") {
+                if (variant === "software" || projectFiles) {
                     body = body.replace(/<script src="https:[^"]+"><\/script>/, "");
                 }
             } else if (path === entry) {
@@ -65,6 +79,13 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
     });
     let chrome, timer;
     try {
+        if (projectFiles) {
+            await mkdir(downloads);
+            await mkdir(join(profile, "Default"));
+            await writeFile(join(profile, "Default", "Preferences"), JSON.stringify({
+                download:{default_directory:downloads, prompt_for_download:false, directory_upgrade:true}
+            }));
+        }
         server.listen(0, "127.0.0.1");
         await once(server, "listening");
         const url = 'http://127.0.0.1:' + server.address().port + '/';
@@ -146,6 +167,9 @@ async function editor() {
         if (variant === "gpu" && d === 1) assert.ok(report.compiled >= 126);
         assert.ok(report.complete);
     }
+    const projects = await measure("editor", "projects");
+    assert.deepEqual(projects.errors, []);
+    assert.ok(projects.downloadBytes > 0 && projects.reopened && projects.recovered);
 }
 
 // All reference points are required, including domain endpoints and holes.

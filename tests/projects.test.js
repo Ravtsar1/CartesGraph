@@ -83,7 +83,7 @@ class Element {
 class Storage extends Map {
     get length() { return this.size; }
     key(i) { return [...this.keys()][i]; }
-    getItem(k) { return this.get(k); }
+    getItem(k) { return this.get(k) ?? null; }
     setItem(k, v) { this.set(k, v); }
     removeItem(k) { this.delete(k); }
 }
@@ -115,7 +115,7 @@ async function editor(storage = new Storage()) {
         document, window, innerWidth:1280, innerHeight:730, devicePixelRatio:1,
         matchMedia:() => ({matches:false}), ResizeObserver:class { observe() {} disconnect() {} },
         Option:class {}, requestAnimationFrame:setImmediate, cancelAnimationFrame:clearImmediate,
-        console, Blob, TextEncoder, crypto:webcrypto, localStorage:storage, renderer,
+        console, Blob, TextEncoder, TextDecoder, crypto:webcrypto, localStorage:storage, renderer,
         URL:{createObjectURL(blob) { download = blob; return "blob:test"; }, revokeObjectURL() {}},
         setTimeout:(cb, ms) => ms === 30000 ? 0 : setTimeout(cb, ms), clearTimeout
     });
@@ -245,7 +245,7 @@ test("drafts survive a reload and isolate equal titles, including incomplete inp
     fresh.id("projects").click();
     const drafts = fresh.id("drafts").children;
     assert.equal(drafts.length, 2);
-    drafts.at(-1).children[0].click();
+    drafts.find(d => d.children[0].title.includes("sin(")).children[0].click();
     await tick();
     assert.equal(fresh.row(0,"equation").value, "sin(");
     assert.equal(fresh.row(0,"equation").getAttribute("aria-invalid"), "true");
@@ -282,4 +282,105 @@ test("quick formulas edit one row and layered presets append without reframing",
     assert.deepEqual(layered.layers.slice(0,3), result.layers);
     assert.deepEqual(layered.view, result.view);
     assert.deepEqual(layered.layers.slice(3).map(l => l.source), multiple.children.slice(2).map(c => c.textContent));
+});
+
+test("the documented v1 starter and structural schema agree with the reader", () => {
+    const schema = JSON.parse(read("schemas/cartes-v1.schema.json"));
+    const sample = files.decode(read("PROJECTS.md").split("```json")[1].split("```")[0]);
+    assert.equal(schema.properties.format.const, sample.format);
+    assert.equal(schema.properties.version.const, sample.version);
+    assert.equal(schema.properties.layers.maxItems, files.maxRows);
+    for (const [rules, value] of [[schema, sample], [schema.properties.view, sample.view],
+        [schema.$defs.layer, sample.layers[0]]]) {
+        assert.deepEqual([...rules.required].sort(), Object.keys(value).sort());
+        assert.deepEqual(Object.keys(rules.properties).sort(), Object.keys(value).sort());
+        assert.equal(rules.additionalProperties, false);
+    }
+    const limit = schema.$defs.layer.properties.source.maxLength;
+    sample.layers[0].source = "y=x".padEnd(limit);
+    assert.doesNotThrow(() => files.validate(sample));
+    sample.layers[0].source += " ";
+    assert.throws(() => files.validate(sample), /512/);
+    const draft = files.encode(sample, {draft:true});
+    assert.equal(files.decode(draft, {draft:true}).layers[0].source.length, limit+1);
+});
+
+test("migrate the original Beats v1 project through the live editor and preserve every field", async () => {
+    const {load, save, id} = await editor();
+    const original = read("Examples/Physics/Beats.cartes");
+    const expected = JSON.parse(original);
+    assert.equal(expected.version, 1);
+    assert.equal(expected.layers[2].source, "y = sin(4*x) + sin(5*x)");
+    await load(original);
+    assert.equal(id("currentTitle").textContent, "Beats");
+    assert.deepEqual(await save("Beats"), expected);
+    await load(JSON.stringify({...expected, version:2, variables:[]}));
+    assert.match(id("projectProblem").textContent, /Unsupported project version/);
+    id("projectError").close();
+    assert.deepEqual(await save("Beats"), expected);
+});
+
+test("invalid UTF-8 cannot change a project title or replace an edit", async () => {
+    const {id, load, warns, row} = await editor();
+    const input = row(0,"equation");
+    id("grid").click();
+    const bytes = Buffer.from(JSON.stringify(examples[0]));
+    bytes[bytes.indexOf("Beats")] = 255;
+    await load(bytes);
+    assert.match(id("projectProblem").textContent, /UTF-8/);
+    assert.equal(row(0,"equation"), input);
+    assert.ok(!id("replaceProject").open && warns());
+});
+
+test("blocked browser storage leaves local imports and downloads available", async () => {
+    const storage = new Proxy({}, {get() { throw Error("Storage disabled"); }});
+    const {id, load, save, warns} = await editor(storage);
+    await load(JSON.stringify(examples[0]));
+    id("markers").click();
+    assert.ok(warns());
+    id("projects").click();
+    assert.match(id("draftStatus").textContent, /unavailable/);
+    id("projectShelf").close();
+    const result = await save("Manual");
+    assert.equal(result.view.markers, false);
+    assert.equal(warns(), false);
+});
+
+test("recheck draft storage when another tab changes or clears an active backup", async () => {
+    const a = await editor();
+    a.id("grid").click();
+    assert.ok(a.warns());
+    const [key] = a.storage.keys();
+    const b = await editor(a.storage);
+    b.id("projects").click();
+    const stale = b.id("drafts").children[0].children[0];
+    a.id("markers").click();
+    assert.ok(a.warns());
+    stale.click();
+    assert.ok(b.id("projectShelf").open);
+    assert.match(b.id("draftStatus").textContent, /changed in another tab/);
+    a.storage.removeItem(key);
+    assert.ok(a.warns());
+    const restored = JSON.parse(JSON.parse(a.storage.getItem(key)).data);
+    assert.equal(restored.view.markers, false);
+    assert.equal(restored.view.grid, false);
+});
+
+test("restoring a previous formatted draft tolerates a damaged neighbor and preserves both records", async () => {
+    const storage = new Storage();
+    const key = "CartesGraph.draft.v1.";
+    const older = JSON.stringify({updated:100, data:JSON.stringify(examples[0],null,2)+"\n"});
+    storage.setItem(key + "one", older);
+    storage.setItem(key + "broken", "{");
+    const {id, row, warns} = await editor(storage);
+    id("projects").click();
+    assert.equal(id("drafts").children.length, 1);
+    assert.match(id("draftStatus").textContent, /damaged draft/);
+    id("drafts").children[0].children[0].click();
+    await tick();
+    assert.equal(row(2,"equation").value, examples[0].layers[2].source);
+    assert.ok(warns());
+    assert.equal(storage.getItem(key + "one"), older);
+    assert.equal(storage.getItem(key + "broken"), "{");
+    assert.equal(storage.size, 3);
 });

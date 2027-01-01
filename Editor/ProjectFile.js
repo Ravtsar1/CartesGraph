@@ -52,6 +52,8 @@ const CartesProjectFile = (() => {
     }
     function encode(project, options) {
         validate(project, options);
+        // Browser storage has a shared quota. Keep local drafts compact.
+        if (options?.draft) return checkSize(JSON.stringify(project));
         return checkSize(JSON.stringify(project, null, 2) + "\n");
     }
     return {maxBytes, maxRows, validate, encode, decode};

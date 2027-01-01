@@ -225,6 +225,7 @@ main.closed aside,main.closed #split {display:none}
 #drafts .row {border-bottom:1px solid #464646;margin:0}
 #drafts button:first-child {flex:1;min-width:0;display:block;text-align:left;overflow-wrap:anywhere}
 #drafts small {display:block;color:var(--muted)}
+#drafts code {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;font-size:14px}
 #drafts button:last-child {font-size:12px;color:var(--muted)}
 #drafts button:last-child:hover {color:var(--red)}
 #projects[data-warning] {color:#ffbe87}

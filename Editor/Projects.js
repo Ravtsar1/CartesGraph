@@ -11,19 +11,23 @@ function CartesProjects({capture, install, ready, lock}) {
     // Each opening owns a different slot, even for two files with identical names.
     // Recovering a draft leaves the original intact until the user removes it.
     const prefix = "CartesGraph.draft.v1.";
-    let slot;
+    let slot, savedAt;
     function draftMessage(text = "") {
-        el("draftStatus").textContent = text || "Drafts stay in this browser on this device.";
+        const status = savedAt ? "Draft saved in this browser at " + new Date(savedAt).toLocaleTimeString() + "."
+            : "Drafts stay in this browser on this device.";
+        el("draftStatus").textContent = text || status;
         el("projects").title = text || "Open a project or recover a local draft";
         el("projects").toggleAttribute("data-warning", !!text);
     }
     function forget() {
         clearTimeout(timer);
+        let warning = "";
         if (slot) {
             try { localStorage.removeItem(slot); }
-            catch { draftMessage("Could not remove a local draft. Check browser storage."); }
+            catch { warning = "Could not remove a local draft. Check browser storage."; }
         }
-        slot = lastDraft = undefined;
+        slot = lastDraft = savedAt = undefined;
+        draftMessage(warning);
     }
     function flush() {
         clearTimeout(timer);
@@ -33,10 +37,13 @@ function CartesProjects({capture, install, ready, lock}) {
         let data;
         try { data = files.encode(project, {draft:true}); }
         catch (err) { draftMessage("Draft paused. " + err.message); return; }
-        if (data === lastDraft) return draftMessage();
         try {
+            // A second tab can delete a draft. Check that the backup still exists.
+            if (data === lastDraft && localStorage.getItem(slot) !== null) return draftMessage();
             slot ??= prefix + crypto.getRandomValues(new Uint32Array(4)).join("-");
-            localStorage.setItem(slot, JSON.stringify({updated:Date.now(), data}));
+            const updated = Date.now();
+            localStorage.setItem(slot, JSON.stringify({updated, data}));
+            savedAt = updated;
             lastDraft = data;
             draftMessage();
         } catch {
@@ -63,7 +70,8 @@ function CartesProjects({capture, install, ready, lock}) {
                 try {
                     const raw = localStorage.getItem(key);
                     const {data, updated} = JSON.parse(raw);
-                    if (typeof data !== "string" || !Number.isFinite(updated)) continue;
+                    if (typeof data !== "string" || !Number.isFinite(updated) || !Number.isFinite(new Date(updated).getTime()))
+                        throw Error("Invalid draft record.");
                     drafts.push({key, raw, updated, project:files.decode(data, {draft:true})});
                 } catch { draftMessage("A damaged draft could not be read. Other projects are available."); }
             }
@@ -75,9 +83,27 @@ function CartesProjects({capture, install, ready, lock}) {
             const detail = document.createElement("small"), remove = document.createElement("button");
             row.className = "row";
             open.textContent = item.project.title;
-            detail.textContent = new Date(item.updated).toLocaleString() + " \u00b7 " + item.project.layers.length + " rows";
-            open.append(detail);
-            open.onclick = () => { shelf.close(); requestOpen(item.project, true); };
+            const layers = item.project.layers;
+            detail.textContent = new Date(item.updated).toLocaleString() + " \u00b7 " +
+                layers.length + (layers.length === 1 ? " row" : " rows");
+            const preview = document.createElement("code");
+            preview.textContent = layers.map(layer => layer.source || "(empty)").join("   \u00b7   ");
+            open.title = preview.textContent;
+            open.append(detail, preview);
+            open.onclick = () => {
+                try {
+                    if (localStorage.getItem(item.key) !== item.raw) {
+                        listDrafts();
+                        draftMessage("This draft changed in another tab. Choose a draft again.");
+                        return;
+                    }
+                } catch {
+                    draftMessage("Storage is unavailable. Reopen Projects to try again.");
+                    return;
+                }
+                shelf.close();
+                requestOpen(item.project, true);
+            };
             remove.textContent = "Delete";
             remove.setAttribute("aria-label", "Delete draft of " + item.project.title);
             remove.onclick = () => {
@@ -131,7 +157,12 @@ function CartesProjects({capture, install, ready, lock}) {
         let project;
         try {
             if (file.size > files.maxBytes) throw Error("Project files can be at most 256 KiB.");
-            project = files.decode(await file.text());
+            // Reject malformed UTF-8 rather than silently rewriting names or expressions.
+            const bytes = await file.arrayBuffer();
+            let text;
+            try { text = new TextDecoder("utf-8", {fatal:true}).decode(bytes); }
+            catch { throw Error("Choose a UTF-8 encoded project file."); }
+            project = files.decode(text);
         } catch (error) { problem(error); }
         finally { setBusy(false); refresh(); }
         if (project) requestOpen(project);
@@ -145,7 +176,7 @@ function CartesProjects({capture, install, ready, lock}) {
         if (target) apply(target);
     };
     replace.addEventListener("close", () => { if (!replace.open) pending = null; });
-    el("projects").onclick = () => { listDrafts(); shelf.showModal(); };
+    el("projects").onclick = () => { flush(); listDrafts(); shelf.showModal(); };
     el("openProject").onclick = () => picker.click();
     el("chooseLocal").onclick = () => { shelf.close(); picker.click(); };
     picker.onchange = () => {
