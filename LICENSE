@@ -9,10 +9,20 @@ The same terms cover the editor portion of web and standalone builds.
 
 Library and other project files
 
-All other original CartesGraph material, including Simulator/, Examples/,
-tests, benchmarks, documentation and tools outside Editor/, is offered
-under the MIT License. The full text and copyright notice appear in
-Simulator/LICENSE.txt.
+All other original CartesGraph material, including Simulator/, Demos/,
+Examples/, tests, benchmarks, documentation and tools outside Editor/,
+is offered under the MIT License. See Simulator/LICENSE.txt for the
+complete terms and copyright notice.
+
+Editable projects and demos
+
+The original .cartes files in Examples/ and their bundled project data
+in Editor/ProjectExamples.js use MIT. See Examples/LICENSE.txt.
+The original JavaScript demo code uses MIT. See Demos/LICENSE.txt.
+Those files keep their terms when distributed with the editor.
+
+Using the editor does not grant CartesGraph rights to your own formulas,
+graphs, project files or images. Reused material retains its own terms.
 
 Third-party material
 

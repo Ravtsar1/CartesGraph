@@ -170,18 +170,18 @@ The [viewport tests](tests/viewport.test.js) exercise the helper directly withou
 
 Audited 17 December 2026 at [main · dd7e04c](https://github.com/Ravtsar1/CartesGraph/tree/dd7e04c097f149a82aca0dac8e0e4118d78b3f34). The [Orbital branch](https://github.com/Ravtsar1/CartesGraph/tree/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63) has the same three core classes and default grid shaders. Its Heun simulation uses the coordinate handler directly.
 
-CartesGraph is a set of browser scripts and five HTML demos. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The multi-equation editor and its bounded parser run separately from these examples. The wider public API is still a design target.
+CartesGraph includes the equation editor, editable projects in Examples/ and five library demos in Demos/. Each demo creates one or more p5 sketches in instance mode. The HTML loads p5.js 1.9.3 and p5.sound from cdnjs. No sound calls appear in the demos. The only npm dependency is the development package `@types/p5` (locked to 1.7.7). The development branch now has a Node test suite. The multi-equation editor and its bounded parser run separately from these demos. The wider public API is still a design target.
 
 | Component | What it does | What it depends on |
 | --- | --- | --- |
 | [CoordinateHandler](Simulator/Coordinate-Handler/CoordinateHandler.js) | Tracks center and vertical span, selects grid spacing, converts coordinates, handles drag and zoom, draws grid and labels | p5 mouse state, canvas dimensions, filters, font, text and document scrolling |
 | [FormulaDrawer](Simulator/formula-drawer/FormulaDrawer.js) | Generates a shader for one implicit relation, colors both sides and draws its zero set | GLSL body, p5 shader/filter methods, current bounds and filter input dimensions |
 | [ScalarFieldDrawer](Simulator/scalar-field-drawer/ScalarFieldDrawer.js) | Repeats contour levels with spacing given by grid unit divided by resolution | Similar shader machinery plus grid unit and resolution |
-| [Example sketches](Examples) | Compose layers, set variables, route wheel input and draw custom objects | p5 lifecycle, element IDs, script order and root-relative asset paths |
+| [Developer demos](Demos/README.md) | Compose layers, set variables, route wheel input and draw custom objects | p5 lifecycle, element IDs, script order and root-relative asset paths |
 
 ## Trace one circle through the code
 
-In [formulaEx.js](Examples/formulaEx.js#L6-L14), the developer already supplies the residual for the equation $x^2+y^2=r^2$ as GLSL.
+In [formulaEx.js](Demos/formulaEx.js#L6-L14), the developer already supplies the residual for the equation $x^2+y^2=r^2$ as GLSL.
 
 ```glsl
 return y * y + x * x - pow(radius, 2.);
@@ -219,14 +219,14 @@ The automated preview timed out before page load on 17 December. On 18 December 
 ### Priorities for follow-up
 
 1. **Separate page behavior from graph behavior.** [Activation](Simulator/Coordinate-Handler/CoordinateHandler.js#L146-L154) writes to the entire document's overflow. Root-relative shader and font paths assume the host serves them from the site root. Scope gestures to the graph and make asset locations configurable for slides and SDK users.
-2. **Keep input typed and predictable.** [The animated series](Examples/formulaEx.js#L71) sends a nested array for a float. Check for finite scalars and supply a flat array. Keep the raw shader interface for trusted developer sketches. The editor should accept a limited math grammar with clear errors, bounded complexity, defined operators and generated uniform names.
-3. **Check demo markup.** The plain grid and [Mandelbrot example](Examples/customShader.js) have distinct entry points. Both HTML files have a stray quote in the opening body tag.
+2. **Keep input typed and predictable.** [The animated series](Demos/formulaEx.js#L71) sends a nested array for a float. Check for finite scalars and supply a flat array. Keep the raw shader interface for trusted developer sketches. The editor should accept a limited math grammar with clear errors, bounded complexity, defined operators and generated uniform names.
+3. **Check demo markup.** The plain grid and [Mandelbrot example](Demos/customShader.js) have distinct entry points. The demo migration fixed the malformed opening body tags in both pages.
 
 ## Drawing over a graph
 
 Use one viewport per canvas for both shader bounds and p5 objects. Update it once, draw the grid and graph layers, run the sketch's overlay code, then draw the axis labels. Keep the existing script-tag workflow and direct drawing calls working.
 
-For example, in [formulaEx.js](Examples/formulaEx.js), replace the calls from `formula2.update` through `formula3.drawOn` with the block below. The shader and the marker at $(r, 0)$ share one radius. Zoom out if that point leaves the view.
+For example, in [formulaEx.js](Demos/formulaEx.js), replace the calls from `formula2.update` through `formula3.drawOn` with the block below. The shader and the marker at $(r, 0)$ share one radius. Zoom out if that point leaves the view.
 
 ```js
 const wave = Math.sin(env.frameCount / 50);
@@ -247,7 +247,7 @@ try {
 }
 ```
 
-The position follows pan and zoom. For a size that scales with the graph, convert lengths from graph units as in [the rotating rectangle](Examples/Example.js). The [Orbital sketch](https://github.com/Ravtsar1/CartesGraph/blob/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63/Examples/orbital.js) stores trail points in graph units and converts them each frame, so the whole path moves with the viewport.
+The position follows pan and zoom. For a size that scales with the graph, convert lengths from graph units as in [the rotating rectangle](Demos/Example.js). The [Orbital sketch](https://github.com/Ravtsar1/CartesGraph/blob/66ea5f71efab5c1e2c4591cd7ba0979bc96c4f63/Examples/orbital.js) stores trail points in graph units and converts them each frame, so the whole path moves with the viewport.
 
 For a future managed overlay, give trusted host code the actual p5 instance and the current coordinate helpers. Wrap each callback in `push()` and `pop()` as above to isolate styles and transforms. Keep callbacks, custom shader code and p5 resources out of portable project data. Loading a graph must never execute JavaScript from the project file.
 
@@ -259,6 +259,6 @@ Consider a direct WebGL prototype if profiling identifies a p5-specific bottlene
 
 Run the [Chrome benchmark](BROWSER-BASELINE.md) to collect timings for all five demos. For an interactive check, follow these steps.
 
-From the project root run `python -m http.server 8000 --bind 127.0.0.1` with access to cdnjs. Start at [the formula demo](http://127.0.0.1:8000/Examples/formulaEx.html). Record browser, graphics device, canvas size, density, console errors and whether both arcs animate. Then check the grid rectangle, scalar contours, custom fractal and four-canvas page. Verify each canvas can pan and zoom independently. See the [roadmap](ROADMAP.md) for the next session.
+From the project root run `python -m http.server 8000 --bind 127.0.0.1` with access to cdnjs. Start at [the formula demo](http://127.0.0.1:8000/Demos/formulaEx.html). Record browser, graphics device, canvas size, density, console errors and whether both arcs animate. Then check the grid rectangle, scalar contours, custom fractal and four-canvas page. Verify each canvas can pan and zoom independently. See the [roadmap](ROADMAP.md) for the next session.
 
 For performance comparisons use the same machine, browser, scene and canvas dimensions before and after a change. Start at 960 × 540 and density 1. Record startup to first visible plot separately. After a five-second warm-up, collect three 10-second samples of animation-frame intervals and report the median and 95th percentile in milliseconds. Record shader preparation separately if instrumented. Frame intervals alone cannot isolate GPU execution or compilation time. Repeat the [resize checks](#resize-and-sampling-contract) at density 2 and note any unavailable measurements.

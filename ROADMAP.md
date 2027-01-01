@@ -6,7 +6,7 @@ Build a GPU-accelerated editor for implicit relations, interactive controls and 
 
 [January schedule](#january-2027-schedule) · [Daily plan](#daily-plan) · [Completed work](#completed-work) · [Domain reference](DOMAINS.md)
 
-The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Rename a row or drag it to reorder the graph. The bottom row draws last and appears in front. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Examples and functions go to the selected row. See the [README](README.md#try-the-equation-editor) for the portable build.
+The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Rename a row or drag it to reorder the graph. The bottom row draws last and appears in front. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Quick examples and functions target the selected row. Projects opens an editable graph with its own view. See the [README](README.md#try-the-equation-editor) for the portable build.
 
 The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The v0.2 review and discontinuity investigation finished on December 30. The January 1 buffer stays free.
 
@@ -18,7 +18,7 @@ The original January 3–6 review, parser, pole and jump work finished on Decemb
 
 ### December 31 results
 
-The original January 7 and 8 tasks finished early. Under **Examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs in that run matched their respective previews, including a panned graph with another layer behind the ring.
+The original January 7 and 8 tasks finished early. Under **Quick examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs in that run matched their respective previews, including a panned graph with another layer behind the ring.
 
 The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAINS.md) and two-circle toggle are now in the editor. The [latest plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906155873) checked both marker settings. All 28 PNG comparisons matched their previews across WebGL 2 and Canvas 2D at 1× and 2×. The [editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906442145) covered the gallery and interactive editing. The portable file includes 65 examples and 126 function names. Catalog coverage records which symbolic rules exist and where they stop.
 
@@ -26,7 +26,7 @@ The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAIN
 
 - **Composed expressions.** Direct `fract(x)` has a rule. The gallery sawtooth, square wave and triangle wave still need symbolic rules that work through surrounding operations. [Domain.js](Simulator/equation/Domain.js) currently tries a polynomial comparison for `step` and `sign`. It lacks scalar `mod` and `%` domain rules. See the January checks below.
 - **Plot verification.** Repeated roots have symbolic tests. The next pass adds repeated-root pixel checks and broader panning coverage. Dense oscillations, extreme zoom and arbitrary implicit boundaries remain limited.
-- **Editable fractals.** The [Mandelbrot demo](Examples/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
+- **Editable fractals.** The [Mandelbrot demo](Demos/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
 ### Language direction
 

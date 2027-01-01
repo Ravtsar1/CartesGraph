@@ -1,14 +1,14 @@
 # CartesGraph
 
-CartesGraph is an interactive WebGL plotting toolkit built with p5.js. It gives you a draggable and zoomable 2D coordinate grid, then lets you draw equations, highlight regions, render contour lines, open multiple canvases, animate variables, and plug in custom shaders for your own visual effects.
+CartesGraph is a browser-based graph editor. Type an equation, layer curves, adjust the view and save your work as an editable `.cartes` file. Start with the [editor](Editor/index.html) or explore the [editable projects](Examples/README.md).
 
-The project is useful for math visualization, simulation sketches, interactive equation demos, and shader experiments.
+The [JavaScript library demos](Demos/README.md) show how to embed the renderer in p5.js sketches, plot scalar fields, animate variables and load custom shaders.
 
 The [editor](Editor/LICENSE.txt) uses PolyForm Perimeter 1.0.1. The [library and other original project files](Simulator/LICENSE.txt) use MIT. Third-party components retain their own licenses. See the [license guide](LICENSE).
 
 ## Try the equation editor
 
-Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The existing example pages still use the server instructions below.
+Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The separate [developer demos](Demos/README.md) use a local server.
 
 ### Edit and save a project
 
@@ -90,52 +90,20 @@ Run `npm test` for offline checks. To include the editor Chrome test, set `CARTE
 - Animated and changeable variables through shader uniforms.
 - Multiple independent canvases on one page.
 - Custom shader loading for specialized visuals.
-- Example pages for formulas, contours, multiple canvases, and custom shaders.
+- Editable project files and separate developer demos for formulas, contours, multiple canvases and custom shaders.
 
-## Project Structure
+## Project structure
 
-```text
-CartesGraph/
-|-- .gitattributes
-|-- .gitignore
-|-- LICENSE
-|-- README.md
-|-- ARCHITECTURE.md
-|-- API-DRAFT.md
-|-- ROADMAP.md
-|-- tests/
-|-- Editor/
-|   |-- index.html
-|   |-- editor.css
-|   |-- editor.js
-|   |-- EquationRow.js
-|   |-- LICENSE.txt
-|   |-- NOTICE.txt
-|   |-- Examples.js
-|   `-- standalone.js
-|-- Examples/
-|   |-- README.md
-|   |-- Example.html
-|   |-- customShader.html
-|   |-- formulaEx.html
-|   |-- scalarEx.html
-|   |-- multCanvasEx.html
-|   `-- mandlebrot.frag
-|-- Simulator/
-|   |-- LICENSE.txt
-|   |-- renderer/
-|   |-- Coordinate-Handler/
-|   |-- equation/
-|   |-- formula-drawer/
-|   |-- scalar-field-drawer/
-|   |-- styles/
-|   `-- assets/
-|-- jsconfig.json
-|-- package-lock.json
-`-- package.json
-```
+| Location | Contents |
+| --- | --- |
+| [Editor](Editor/index.html) | Equation editor, project workflows and portable build |
+| [Examples](Examples/README.md) | Editable projects organized by subject |
+| [Demos](Demos/README.md) | JavaScript and p5.js sketches and the Mandelbrot shader |
+| [Simulator](Simulator/) | Reusable parser, renderer, coordinate system and assets |
+| [Project format](PROJECTS.md) | File rules, draft recovery and the [v1 schema](schemas/cartes-v1.schema.json) |
+| [Tests](tests/) and [benchmarks](benchmarks/) | Regression tests and browser checks |
 
-## Quick Start
+## Quick start for developers
 
 Install the development dependency first if you want VS Code hover information and p5.js autocomplete:
 
@@ -143,23 +111,23 @@ Install the development dependency first if you want VS Code hover information a
 npm install
 ```
 
-The HTML files use absolute paths such as `/Simulator/...`, so run the project from a local static server instead of opening the HTML files directly.
+The demo pages use paths such as `/Simulator/...`. Serve them from the repository root. The editor itself still opens directly.
 
 From the project root:
 
 ```bash
-python -m http.server 8000
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Then open:
 
 ```text
-http://localhost:8000/Examples/formulaEx.html
+http://127.0.0.1:8000/Demos/formulaEx.html
 ```
 
 You can also use another static server, such as VS Code Live Server or `npx serve .`.
 
-The examples load p5.js from a CDN, so you need an internet connection unless you replace the CDN script tags with local p5.js files.
+The developer demos load p5.js from a CDN, so you need an internet connection unless you replace the CDN script tags with local p5.js files.
 
 ## Testing and development plans
 
@@ -192,7 +160,7 @@ After cloning or pulling the project, run:
 npm install
 ```
 
-That recreates `node_modules/` locally and installs `@types/p5`, which is used by VS Code for hover information and autocomplete. The browser examples still load the p5.js runtime from the CDN script tags in each HTML file.
+That recreates `node_modules/` locally and installs `@types/p5`, which is used by VS Code for hover information and autocomplete. The browser demos still load the p5.js runtime from the CDN script tags in each HTML file.
 
 The project also includes:
 
@@ -368,26 +336,18 @@ ellipse.drawOn(coorHandler);
 env.preload = () => {
   const shader = env.loadShader(
     "/Simulator/Coordinate-Handler/default.vert",
-    "/Examples/mandlebrot.frag",
+    "/Demos/mandlebrot.frag",
   );
 
   coorHandler.load(shader);
 };
 ```
 
-The [custom shader](Examples/customShader.js) and [multi-canvas](Examples/multCanvasEx.js) sketches load [Examples/mandlebrot.frag](Examples/mandlebrot.frag). You can edit this sample or replace its path in `loadShader()`. The library's default grid shader remains in `Simulator/Coordinate-Handler/`.
+The [custom shader](Demos/customShader.js) and [multi-canvas](Demos/multCanvasEx.js) sketches load [Demos/mandlebrot.frag](Demos/mandlebrot.frag). You can edit this sample or replace its path in `loadShader()`. The library's default grid shader remains in `Simulator/Coordinate-Handler/`.
 
 ## Examples
 
-See [Examples/README.md](Examples/README.md) for a guided explanation of the included examples.
-
-Useful entry points:
-
-- `Examples/Example.html` - default grid and rotating p5.js rectangle.
-- `Examples/customShader.html` - Mandelbrot shader in place of the default grid.
-- `Examples/formulaEx.html` - implicit equations, highlighted regions, and animated variables.
-- `Examples/scalarEx.html` - contour plots from scalar fields.
-- `Examples/multCanvasEx.html` - multiple independent canvases on one page.
+Use [Examples](Examples/README.md) for graphs you can open in the editor. JavaScript sketches moved to [Demos](Demos/README.md). For example, the formula demo now lives at [Demos/formulaEx.html](Demos/formulaEx.html). Update old local bookmarks to use the new folder. The library APIs are unchanged.
 
 ## Main Classes
 
@@ -449,8 +409,9 @@ If performance drops, reduce shader loop counts, lower the number of canvases, s
 | Offer a product built with the editor | The license excludes providing a competing product to others, even for free. Adding features or changing the interface does not by itself resolve competition. |
 | Share a permitted editor copy or modification | Include the [terms](Editor/LICENSE.txt) or [official URL](https://polyformproject.org/licenses/perimeter/1.0.1) and pass on the [required notice](Editor/NOTICE.txt). |
 | Build your own application using the library alone | [MIT](Simulator/LICENSE.txt) allows commercial use. Preserve the MIT copyright and permission notice. |
+| Reuse a bundled example or a developer demo | The original [gallery projects](Examples/LICENSE.txt) and [demo code](Demos/LICENSE.txt) use MIT. Keep their notice with copies or substantial portions. |
 | Distribute a web or offline build | Preserve each component's notices and follow the [third-party distribution instructions](THIRD_PARTY_NOTICES.md). |
 
 The [license guide](LICENSE) covers this revision. Earlier permissions still apply to the material licensed under them. See the [previous editor terms](https://github.com/Ravtsar1/CartesGraph/blob/a3324bbc05b59a94d48df97baa1dd0f49f89fbaa/Editor/LICENSE.txt) and [earlier MIT release](https://github.com/Ravtsar1/CartesGraph/blob/e389d4ed55d7bd707d16d0865e08121bed4b7716/LICENSE). You retain your rights in your own graphs and project files.
 
-Keep reusable rendering and math code in `Simulator/`. Put application UI, project workflows and editor-specific controls in `Editor/`. Submit contributions under the terms of their destination. Identify any third-party code or assets and include their notices.
+Keep reusable rendering and math code in `Simulator/`. Put application UI, project workflows and editor-specific controls in `Editor/`. Submit contributions under the terms of their destination. Confirm that you have the right to license the contribution, including any material from an employer, course or collaborator. Identify any third-party code or assets and include their notices.

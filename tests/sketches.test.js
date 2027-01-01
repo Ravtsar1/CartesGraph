@@ -23,7 +23,9 @@ function sketches(page, width, height, source) {
         }
     });
     // Follow the page's script order, replacing only the CDN runtime.
-    const html = source("Examples/" + page + ".html");
+    // Only the pinned historical commit still has its sketch under Examples/.
+    const directory = page === "orbital" ? "Examples/" : "Demos/";
+    const html = source(directory + page + ".html");
     for (const [, file] of html.matchAll(/<script\s+src=["']\/([^"']+)["']/g)) {
         vm.runInContext(source(file), context, { filename: file, timeout: 3000 });
     }
@@ -98,3 +100,25 @@ for (const [page, passes] of Object.entries(pages)) {
         }
     });
 }
+
+test("the five demos load all local scripts, styles and shader sources from their new paths", () => {
+    const {readdirSync} = require("node:fs");
+    const {join} = require("node:path");
+    const names = Object.keys(pages).filter(name => name !== "orbital");
+    assert.deepEqual(readdirSync(join(root,"Demos")).filter(f => f.endsWith(".html")).sort(),
+        names.map(name => name + ".html").sort());
+    for (const name of names) {
+        const html = read("Demos/" + name + ".html");
+        assert.match(html, /<body(?:\s[^>]*)?>/);
+        assert.ok(html.includes('src="/Demos/' + name + '.js"'));
+        const sketch = read("Demos/" + name + ".js");
+        const resources = [...(html + sketch).matchAll(/["']\/((?:Demos|Simulator|Examples)\/[^"']+)["']/g)];
+        for (const [,resource] of resources) {
+            assert.doesNotMatch(resource, /^Examples\//);
+            assert.ok(read(resource).length, resource);
+        }
+        if (["customShader", "multCanvasEx"].includes(name))
+            assert.ok(sketch.includes("/Demos/mandlebrot.frag"));
+    }
+    assert.equal(read("Demos/LICENSE.txt"), read("Simulator/LICENSE.txt"));
+});

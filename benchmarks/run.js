@@ -18,7 +18,7 @@ const original = "7634e9bfd78633b53fb18ac914e7b60edd0c5165";
 async function measure(page, variant, density = 1, reviewPlots = false) {
     const editor = page === "editor";
     const projectFiles = editor && variant === "projects";
-    const entry = editor ? "/Editor/index.html" : "/Examples/" + page + ".html";
+    const entry = editor ? "/Editor/index.html" : "/Demos/" + page + ".html";
     const profile = await mkdtemp(join(tmpdir(), "cartesgraph-"));
     const resultPath = "/" + randomUUID();
     const downloads = join(profile, "Downloads");
@@ -49,7 +49,7 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
                 );
                 return;
             }
-            if (!/^\/(Examples|Simulator|benchmarks|Editor)\/[\w./-]+$/.test(path) || path.includes("..")) {
+            if (!/^\/(Demos|Simulator|benchmarks|Editor)\/[\w./-]+$/.test(path) || path.includes("..")) {
                 res.writeHead(404).end();
                 return;
             }
@@ -69,7 +69,7 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
             } else if (path === entry) {
                 const mode = variant ? "data-paired" : "";
                 const probe = `<script src="/benchmarks/probe.js" data-result="${resultPath}" ${mode}></script>`;
-                body = body.toString().replace('<script src="/Examples/', probe + '<script src="/Examples/');
+                body = body.toString().replace('<script src="/Demos/', probe + '<script src="/Demos/');
             }
             const mime = types[path.split(".").pop()] || "text/plain";
             res.writeHead(200, { "Content-Type": mime }).end(body);

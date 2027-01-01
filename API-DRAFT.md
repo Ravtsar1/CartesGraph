@@ -1,6 +1,6 @@
 # CartesGraph JavaScript API draft
 
-**18 December 2026 · Design only.** The names below describe the intended JavaScript interface. For code you can run today, use the [existing examples](Examples/README.md) and the [working overlay pattern](ARCHITECTURE.md#drawing-over-a-graph).
+**18 December 2026 · Design only.** The names below describe the intended JavaScript interface. For code you can run today, use the [developer demos](Demos/README.md) and the [working overlay pattern](ARCHITECTURE.md#drawing-over-a-graph).
 
 The editor starts with a single numeric equation. Named variables and the slider example come next. The viewport, events and custom shader sections define compatibility targets for the SDK. The [roadmap](ROADMAP.md#implementation-order) gives the order of implementation.
 
@@ -139,7 +139,7 @@ Send detached snapshots in registration order after state commits. For a gesture
 
 ### Trusted custom shaders
 
-Keep custom shaders specific to the renderer. To reproduce the [Mandelbrot demo](Examples/customShader.js), a host can supply a preloaded p5 shader from the same WebGL context.
+Keep custom shaders specific to the renderer. To reproduce the [Mandelbrot demo](Demos/customShader.js), a host can supply a preloaded p5 shader from the same WebGL context.
 
 ```js
 graph.setGridShaderP5(mandelbrotShader);

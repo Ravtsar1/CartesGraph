@@ -24,6 +24,6 @@ Copyright 2006 Raph Levien. [Inconsolata.otf](Simulator/assets/Inconsolata.otf) 
 
 ## Developer examples and tools
 
-- The five HTML demos in `Examples/` also load p5.sound from cdnjs. The [p5.js-sound project](https://github.com/processing/p5.js-sound/blob/main/LICENSE) uses MIT, copyright 2014–2015 The Processing Foundation. Preserve those notices if bundling the add-on. The editor does not load it.
-- The `hsv2rgb` helper in [mandlebrot.frag](Examples/mandlebrot.frag) matches the function [published by Sam Hocevar](https://stackoverflow.com/a/17897228) under WTFPL.
+- The five HTML demos in `Demos/` also load p5.sound from cdnjs. The [p5.js-sound project](https://github.com/processing/p5.js-sound/blob/main/LICENSE) uses MIT, copyright 2014–2015 The Processing Foundation. Preserve those notices if bundling the add-on. The editor does not load it.
+- The `hsv2rgb` helper in [mandlebrot.frag](Demos/mandlebrot.frag) matches the function [published by Sam Hocevar](https://stackoverflow.com/a/17897228) under WTFPL.
 - [@types/p5 1.7.7](https://www.npmjs.com/package/@types/p5/v/1.7.7) is an MIT development dependency for type information. It is not shipped in the editor. Keep its package notices if distributing it.

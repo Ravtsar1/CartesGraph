@@ -1,6 +1,6 @@
 # Domains and endpoint markers
 
-Open **Examples → Domains and poles**. Pick **Removable hole**, then **Complete line**. They follow the same line, but only the first excludes (1, 2). Expand **Domain** below the equation to see why.
+Open **Quick examples → Domains and poles**. Pick **Removable hole**, then **Complete line**. They follow the same line, but only the first excludes (1, 2). Expand **Domain** below the equation to see why.
 
 The **two-circle button** below the grid control turns both kinds of marker on or off for all equations and the saved PNG. Markers start on. Hover over the button or focus it with Tab to see the warning. Follow **Domain documentation** for the offline guide. You can also open the guide from any Domain line or Help. Press Escape to close it.
 
