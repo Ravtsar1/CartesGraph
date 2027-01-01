@@ -53,7 +53,7 @@ Layout, selected row, search filters and recovery keys stay outside the file. Th
 
 ## Compatibility and future features
 
-The [original Beats project](Examples/Physics/Beats.cartes) is the version 1 compatibility fixture. The [project tests](tests/projects.test.js) import it into live editor rows and export it again. Every field must survive, including layer order and styling. The tests also set `version` to `2` and add an empty variables list. The current reader must report an unsupported version and leave the previous project unchanged. Run `node --test tests/projects.test.js` from the repository root.
+The [original version 1 file](tests/fixtures/Beats-v1.cartes) checks compatibility with older downloads. The [project tests](tests/projects.test.js) import it into live editor rows and export it again. Every field must survive, including layer order and styling. The tests also set `version` to `2` and add an empty variables list. The current reader must report an unsupported version and leave the previous project unchanged. Run `node --test tests/projects.test.js` from the repository root.
 
 Keep version 1 files unchanged. When a new feature requires a new file version, validate the original document under its own rules, copy the existing fields and initialize the new fields with inactive defaults. Validate the result before creating any rows. Keep the old fixture in the tests and compare the original fields after conversion. Older readers should reject unknown versions to prevent edits from silently losing information.
 

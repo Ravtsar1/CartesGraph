@@ -24,12 +24,21 @@ test("version 1 example files match the offline gallery including hidden layers"
     assert.equal(read("Examples/LICENSE.txt"), read("Simulator/LICENSE.txt"));
     assert.deepEqual(Object.keys(gallery), paths);
     for (const path of paths) assert.equal(gallery[path], read("Examples/" + path));
-    assert.ok(paths.includes("Mathematics/UnitCircle.cartes"));
-    assert.ok(paths.includes("Mathematics/LineAndParabola.cartes"));
+    assert.ok(paths.includes("UnitCircle.cartes"));
+    assert.ok(paths.includes("LineAndParabola.cartes"));
     for (const project of examples) {
         const text = files.encode(project);
         assert.deepEqual(JSON.parse(text), project);
         assert.equal(files.encode(files.decode(text)), text);
+    }
+});
+
+test("gallery captions use the title in the file and a hint without a subject label", () => {
+    const captions = [...html.matchAll(/<button type="button" data-project="([^"]+)">[\s\S]*?<b>([^<]+)<\/b><small>([^<]+)<\/small>/g)];
+    assert.equal(captions.length, paths.length);
+    for (const [, path, title, hint] of captions) {
+        assert.equal(title, JSON.parse(read("Examples/" + path)).title);
+        assert.doesNotMatch(title + " " + hint, /\b(?:art|artistic|physics|mathematics)\b|&middot;|\u00b7/i);
     }
 });
 
@@ -176,7 +185,7 @@ test("open an example, edit the graph and reopen the downloaded copy in a fresh 
     row(1,"visible").click();
     row(2,"moveUp").click();
     const name = row(1,"layerName");
-    name.value = "Faster wave";
+    name.value = "Edited sum";
     name.onblur();
     const width = row(0,"lineWidth");
     width.value = "3.25";
@@ -184,9 +193,9 @@ test("open an example, edit the graph and reopen the downloaded copy in a fresh 
     id("grid").click();
     id("markers").click();
     id("plus").click();
-    const edited = await save("Beats-7-8");
+    const edited = await save("Sines-7-8");
     assert.equal(edited.layers[1].source, input.value);
-    assert.equal(edited.layers[1].name, "Faster wave");
+    assert.equal(edited.layers[1].name, "Edited sum");
     assert.equal(edited.layers[0].lineWidth, 3.25);
     assert.equal(edited.layers[2].visible, false);
     assert.deepEqual(edited.view, {x:0,y:0,span:6.4*.8,grid:false,markers:false});
@@ -216,7 +225,7 @@ test("unconfirmed downloads retain warnings and drafts, even through Save a copy
     assert.equal(warns(), false);
     assert.equal(storage.length, 0);
     await pick(1);
-    assert.equal(id("currentTitle").textContent, "Circle study");
+    assert.equal(id("currentTitle").textContent, "Circle and lines");
 });
 
 test("bad imports and renderer failures leave all rows, unsaved edits and resources intact", async () => {
@@ -323,7 +332,7 @@ test("the documented v1 starter and structural schema agree with the reader", ()
 
 test("migrate the original Beats v1 project through the live editor and preserve every field", async () => {
     const {load, save, id} = await editor();
-    const original = read("Examples/Physics/Beats.cartes");
+    const original = read("tests/fixtures/Beats-v1.cartes");
     const expected = JSON.parse(original);
     assert.equal(expected.version, 1);
     assert.equal(expected.layers[2].source, "y = sin(4*x) + sin(5*x)");
@@ -341,7 +350,7 @@ test("invalid UTF-8 cannot change a project title or replace an edit", async () 
     const input = row(0,"equation");
     id("grid").click();
     const bytes = Buffer.from(JSON.stringify(examples[0]));
-    bytes[bytes.indexOf("Beats")] = 255;
+    bytes[bytes.indexOf(examples[0].title)] = 255;
     await load(bytes);
     assert.match(id("projectProblem").textContent, /UTF-8/);
     assert.equal(row(0,"equation"), input);
@@ -419,13 +428,13 @@ test("each gallery starter matches opening its file and always starts as a fresh
 
 test("a quick insert keeps a single-row project's view and full replacement protects it", async () => {
     const {id, row, save, pick} = await editor();
-    await pick(paths.indexOf("Mathematics/UnitCircle.cartes"));
+    await pick(paths.indexOf("UnitCircle.cartes"));
     id("plus").click();
     const insert = id("exampleList").children.flatMap(s => s.children)
         .find(button => button.dataset.expression && !button.disabled);
     insert.click();
     await tick();
-    const index = paths.indexOf("Mathematics/LineAndParabola.cartes");
+    const index = paths.indexOf("LineAndParabola.cartes");
     await pick(index);
     assert.ok(id("replaceProject").open);
     id("replaceProject").close();

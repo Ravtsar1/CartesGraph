@@ -24,7 +24,7 @@ The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAIN
 
 ### What is still missing
 
-- **Composed expressions.** Direct `fract(x)` has a rule. The gallery sawtooth, square wave and triangle wave still need symbolic rules that work through surrounding operations. [Domain.js](Simulator/equation/Domain.js) currently tries a polynomial comparison for `step` and `sign`. It lacks scalar `mod` and `%` domain rules. See the January checks below.
+- **Composed expressions.** Direct `fract(x)` has a rule. The gallery examples **Sawtooth**, **Alternating steps** and **Repeating triangles** still need symbolic rules that work through surrounding operations. [Domain.js](Simulator/equation/Domain.js) currently tries a polynomial comparison for `step` and `sign`. It lacks scalar `mod` and `%` domain rules. See the January checks below.
 - **Plot verification.** Repeated roots have symbolic tests. The next pass adds repeated-root pixel checks and broader panning coverage. Dense oscillations, extreme zoom and arbitrary implicit boundaries remain limited.
 - **Editable fractals.** The [Mandelbrot demo](Demos/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
@@ -46,7 +46,7 @@ Add bounded loops only after local scope, branch handling and error locations ar
 
 **Next session · Saturday, January 2**
 
-Open the gallery sawtooth and square wave. In [Domain.js](Simulator/equation/Domain.js), separate the proof that an input is allowed from the work of locating jumps. Use the same logic for nested functions, conditional expressions and modulo. Keep symbolic reasoning as the source of domain and marker claims.
+Open the gallery examples **Sawtooth** and **Alternating steps**. In [Domain.js](Simulator/equation/Domain.js), separate the proof that an input is allowed from the work of locating jumps. Use the same logic for nested functions, conditional expressions and modulo. Keep symbolic reasoning as the source of domain and marker claims.
 
 **January 1 stays free.** The 51 outstanding items from the January 9–February 28 plan and six new parser tasks now fit into 19 planned sessions. The v1.0 readiness decision moves from February 28 to **January 20**. This is a planning target. Publication, deployment and a merge into `main` remain separate decisions.
 
@@ -106,7 +106,7 @@ Keep this date free. No new work is due.
 
 **Start** · Compare the new rules with the gallery and the existing 19-plot baseline.
 
-- [ ] **Check periodic and nested examples** · 60 min · Use the gallery sawtooth, staircase, square wave and triangle wave as fixtures. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
+- [ ] **Check periodic and nested examples** · 60 min · Use the gallery examples **Sawtooth**, **Staircase**, **Alternating steps** and **Repeating triangles** as fixtures. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
   - Record which checks pass and which require the upcoming threshold or modulo rules. Verify against hand-derived values around negative, zero and positive boundaries. Keep an unsupported nested case as a control.
 - [ ] **Extend discontinuity regression tests** · 90 min · Extend the existing 19-plot review with repeated roots, a panned boundary and the new gallery fixtures. Reuse the implicit circle and steep line as controls. Check for false bridges and missing valid branches under zoom, resize and fractional pans.
   - The checks distinguish membership, endpoint symbols and curve pixels. Confirm the baseline still passes and record new failing inputs for the next session without weakening existing expectations.
@@ -232,13 +232,13 @@ Keep this date free. No new work is due.
 
 ### 2027-01-13 · Finish a configurable demo · v0.4
 
-**Start** · Add the remaining control types to one physics or mathematics demo.
+**Start** · Add the remaining control types to one editable graph.
 
 - [ ] **Checkboxes and numerical inputs** · 70 min · Bind a checkbox and a numeric field to validated values.
   - Test both controls in one example. Reject invalid input without changing the last valid state.
 - [ ] **Dropdowns and labels** · 60 min · Configure option lists, labels and allowed values.
   - A dropdown updates a bound value and its visible label.
-- [ ] **Control layout and demo** · 85 min · Order controls and preview one physics or mathematics demo.
+- [ ] **Control layout and demo** · 85 min · Order controls and preview one editable graph.
   - A creator can rearrange controls, preview the graph and change its parameters.
 - [ ] **v0.4 checkpoint and buffer** · 45 min · Test control bindings, validation and state changes. Fix one blocker and defer cosmetic changes.
   - Record the working demo and the remaining control limitations.
@@ -320,7 +320,7 @@ Keep this date free. No new work is due.
 
 - [ ] **Browser and layout verification** · 85 min · Check available browsers, fallback behavior, keyboard navigation, mobile layout and resizing.
   - Record a compatibility matrix and fix the most important layout or input defect.
-- [ ] **Gallery and release documentation** · 80 min · Prepare a gallery of equations, discontinuous examples, a programmable fractal and a physics demo. Document supported syntax and limits.
+- [ ] **Gallery and release documentation** · 80 min · Prepare a gallery of equations, discontinuous examples, a programmable fractal and a graph with interactive controls. Document supported syntax and limits.
   - Check all gallery links and run the getting-started example.
 - [ ] **Release candidate and staging check** · 100 min · Build the release candidate and inspect assets, console output and the offline edition. Use staging only if available and authorized.
   - Record a verified build and either a staging result or an explicit blocker.

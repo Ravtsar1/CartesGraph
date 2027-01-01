@@ -1,0 +1,44 @@
+{
+  "format": "CartesGraph",
+  "version": 1,
+  "title": "Sum of two sines",
+  "view": {
+    "x": 0,
+    "y": 0,
+    "span": 6.4,
+    "grid": true,
+    "markers": true
+  },
+  "layers": [
+    {
+      "name": "Upper envelope",
+      "source": "y = 2*abs(cos(x/2))",
+      "color": "#59d9ff",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 72,
+      "glow": 5,
+      "radius": 9
+    },
+    {
+      "name": "Lower envelope",
+      "source": "y = -2*abs(cos(x/2))",
+      "color": "#59d9ff",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 72,
+      "glow": 5,
+      "radius": 9
+    },
+    {
+      "name": "Sum",
+      "source": "y = sin(4*x) + sin(5*x)",
+      "color": "#ffe633",
+      "visible": true,
+      "lineWidth": 2.25,
+      "opacity": 100,
+      "glow": 70,
+      "radius": 10
+    }
+  ]
+}

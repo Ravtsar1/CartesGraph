@@ -301,6 +301,9 @@
         check(visibleExamples().length===1 && visibleExamples()[0].dataset.expression.includes("sqrt"), "formula search");
         filterExamples("Piecewise", "missing");
         check(!visibleExamples().length && !id("noExamples").hidden,"empty examples result");
+        filterExamples("", "wave superposition");
+        check(visibleExamples().length === 1 && visibleExamples()[0].querySelector("span").textContent === "Sine and cosine",
+            "older search term should find the renamed layers");
         filterExamples("", "piecewise");
         check(visibleExamples().length===5 && id("noExamples").hidden,"search by topic");
         filterExamples("", "");
@@ -708,15 +711,15 @@
             await settle();
         };
         await openExample(0);
-        check(rows.children.length === 3 && id("currentTitle").textContent === "Beats" && bounds(),
-            "Beats did not render");
+        check(rows.children.length === 3 && id("currentTitle").textContent === "Sum of two sines" && bounds(),
+            "Sum of two sines did not render");
         edit("y = sin(7*x) + sin(8*x)", true, field("equation", rows.lastElementChild));
         field("visible", rows.children[1]).click();
         id("grid").click();
         id("plus").click();
         await settle();
         const editedPixels = pixels();
-        const save = async (confirmed, title = "Beats-7-8") => {
+        const save = async (confirmed, title = "Sines-7-8") => {
             id("saveProject").click();
             check(id("projectSave").open, "could not start a project export");
             id("projectName").value = title;
@@ -744,15 +747,15 @@
             "hidden tangent missing");
         const drop = async text => {
             const dataTransfer = new DataTransfer();
-            dataTransfer.items.add(new File([text], "Beats-7-8.cartes"));
+            dataTransfer.items.add(new File([text], "Sines-7-8.cartes"));
             document.dispatchEvent(new DragEvent("drop", {dataTransfer, cancelable:true}));
             await settle();
         };
         await drop("{");
-        check(id("projectError").open && id("currentTitle").textContent === "Circle study", "bad file changed project");
+        check(id("projectError").open && id("currentTitle").textContent === "Circle and lines", "bad file changed project");
         id("projectError").close();
         await drop(raw);
-        check(id("currentTitle").textContent === "Beats-7-8" && rows.children.length === 3 &&
+        check(id("currentTitle").textContent === "Sines-7-8" && rows.children.length === 3 &&
             id("grid").getAttribute("aria-pressed") === "false" && same(editedPixels, pixels()), "project pixels changed");
         check(await save(true) === raw, "project data changed after import");
         report.project = "saved, reopened, compared pixels and data";

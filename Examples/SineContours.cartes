@@ -1,7 +1,7 @@
 {
   "format": "CartesGraph",
   "version": 1,
-  "title": "Standing waves",
+  "title": "Sine contours",
   "view": {
     "x": 0,
     "y": 0,

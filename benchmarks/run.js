@@ -35,7 +35,7 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
             if (projectFiles && req.method === "GET" && req.url === resultPath + "/saved") {
                 res.setHeader("Cache-Control", "no-store");
                 try {
-                    const saved = await readFile(join(downloads, "Beats-7-8.cartes"));
+                    const saved = await readFile(join(downloads, "Sines-7-8.cartes"));
                     res.writeHead(200, {"Content-Type":"application/json"}).end(saved);
                 } catch (error) {
                     res.writeHead(error.code === "ENOENT" ? 202 : 500).end();

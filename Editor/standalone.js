@@ -9,7 +9,7 @@ const read = path => readFileSync(resolve(__dirname, path), "utf8");
 function projectExamples() {
     const entries = new Map();
     for (const [,path] of read("index.html").matchAll(/data-project="([^"]+)"/g)) {
-        if (!/^[\w-]+\/[\w-]+\.cartes$/.test(path) || entries.has(path))
+        if (!/^[\w-]+\.cartes$/.test(path) || entries.has(path))
             throw Error("Invalid or duplicate example path " + path);
         const data = read("../Examples/" + path);
         JSON.parse(data);

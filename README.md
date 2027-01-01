@@ -12,12 +12,12 @@ Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a mode
 
 ### Edit and save a project
 
-The editor starts with a yellow circle. Choose **Projects** to open **Unit circle**, **Line and parabola**, **Circle study**, **Beats** or **Standing waves**. Each starter opens an independent copy with its own camera and layers. **Quick examples** keeps your view and edits the selected row or appends a preset. You can also use **Open** or drop one of the [example files](Examples/README.md) onto the graph.
+The editor starts with a yellow circle. Choose **Projects** to open **Unit circle**, **Line and parabola**, **Circle and lines**, **Sum of two sines** or **Sine contours**. Each starter opens an independent copy with its own camera and layers. **Quick examples** keeps your view and edits the selected row or appends a preset. You can also use **Open** or drop one of the [example files](Examples/README.md) onto the graph.
 
-1. Open **Beats** and change **Combined wave** to `y = sin(7*x) + sin(8*x)`. Press Enter. The oscillations speed up while the envelopes stay in place.
-2. Hide the lower envelope, zoom in and turn off the grid. Choose **Save a copy** and name the project `Beats-7-8`.
+1. Open **Sum of two sines** and change **Sum** to `y = sin(7*x) + sin(8*x)`. Press Enter. More peaks fit between the same two envelopes.
+2. Hide the lower envelope, zoom in and turn off the grid. Choose **Save a copy** and name the project `Sines-7-8`.
 3. Check your downloads before choosing **I saved the file**. If the download was blocked or canceled, choose **Keep unsaved**. The yellow dot and replacement warning remain.
-4. Switch to **Circle study**. Use **Open** to reopen `Beats-7-8.cartes`. Check the edited wave, hidden envelope and zoom. **Save PNG** exports an image separately.
+4. Switch to **Circle and lines**. Use **Open** to reopen `Sines-7-8.cartes`. Check the edited sum, hidden envelope and zoom. **Save PNG** exports an image separately.
 
 After a reload, look under **Projects** for recoverable drafts on the same device and browser. Local storage can be unavailable, especially in private browsing or when opening files directly. Download a copy for long-term storage. See the [file format and recovery guide](PROJECTS.md).
 
@@ -28,7 +28,7 @@ In **Quick examples**, open **All topics** to choose a group, or search for a na
 - Choose **Piecewise** for two levels, a sine joined to a square root, three regions, a rectangular pulse and an implicit curve joining a half circle to a half ellipse. In the pulse, change `x <= 1` to `x <= 2` to widen it on the right.
 - Compare `x*y - 1` with `x*y - 1 = 0` in **Basics**. Watch the vertical asymptote move from x = 1 to x = 0.
 - In **Domains and poles**, compare **Removable hole** with **Complete line**. The first graph has a hollow circle at (1, 2). The second passes through it. **Square root** has a filled endpoint at (0, 0). For a jump, change `y = x < 0 ? -1 : 1` to `y = x <= 0 ? -1 : 1` to see the two markers swap.
-- Choose **Layered graphs** to append named, styled rows. Try **Wave superposition** and hide the sum to see the two component waves. Existing rows and the current view are preserved.
+- Choose **Layered graphs** to append named, styled rows. Try **Sine and cosine** and hide **Sum** to see the two curves on their own. Existing rows and the current view are preserved.
 
 To plot two curves manually, leave the initial circle in place. Choose **Add equation**, enter `y = x` and press Enter. The eye hides a curve and × removes its row. Both graphs share one viewport.
 
@@ -97,7 +97,7 @@ Run `npm test` for offline checks. To include the editor Chrome test, set `CARTE
 | Location | Contents |
 | --- | --- |
 | [Editor](Editor/index.html) | Equation editor, project workflows and portable build |
-| [Examples](Examples/README.md) | Editable projects organized by subject |
+| [Examples](Examples/README.md) | Editable `.cartes` files from the Projects menu |
 | [Demos](Demos/README.md) | JavaScript and p5.js sketches and the Mandelbrot shader |
 | [Simulator](Simulator/) | Reusable parser, renderer, coordinate system and assets |
 | [Project format](PROJECTS.md) | File rules, draft recovery and the [v1 schema](schemas/cartes-v1.schema.json) |

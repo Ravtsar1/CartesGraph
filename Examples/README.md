@@ -8,17 +8,17 @@ Choose **Projects** in the editor or use **Open** to load a downloaded file from
 
 | Project | Try this |
 | --- | --- |
-| [Unit circle](Mathematics/UnitCircle.cartes) | Change the right side from 1 to 4 to double the radius. Zoom out if the larger circle crosses the frame. |
-| [Line and parabola](Mathematics/LineAndParabola.cartes) | Start with two crossings. Change the line to `y = x - 2.25` for one tangency, then `y = x - 3` for no intersections. |
-| [Circle study](Mathematics/CircleStudy.cartes) | Reveal the hidden tangent and compare it with the secant. |
-| [Beats](Physics/Beats.cartes) | Increase both frequencies by the same amount and watch the envelopes stay in place. |
-| [Standing waves](Artistic/StandingWaves.cartes) | Change the level of one contour or hide a layer. |
+| [Unit circle](UnitCircle.cartes) | Change the right side from 1 to 4 to double the radius. Zoom out if the larger circle crosses the frame. |
+| [Line and parabola](LineAndParabola.cartes) | Start with two crossings. Change the line to `y = x - 2.25` for one tangency, then `y = x - 3` for no intersections. |
+| [Circle and lines](CircleAndLines.cartes) | Reveal the hidden tangent and compare it with the secant. |
+| [Sum of two sines](SumOfTwoSines.cartes) | Change **Sum** to `y = sin(7*x) + sin(8*x)`. Count the peaks between the two blue curves. |
+| [Sine contours](SineContours.cartes) | Change `0.45` to `0.2` in the first equation. Only the yellow contours expand. |
 
 Use **Save a copy** to keep your edited version. Opening the built-in starter again restores its original settings. See the [file and recovery guide](../PROJECTS.md).
 
 ## Updating the gallery
 
-Edit the subject's `.cartes` file here. For a new starter, add a button in [the editor](../Editor/index.html) under `#starters`. Give it a thumbnail, the exact project title, a short hint and a `data-project` path relative to this folder. Run these commands from the repository root.
+Keep each `.cartes` file directly in this folder. Name the graph after its curves or equations. Use the hint to suggest one edit the reader can try. For a new starter, add a button in [the editor](../Editor/index.html) under `#starters`. Give it a thumbnail, the exact project title, a short hint and a `data-project` value matching the filename. Run these commands from the repository root.
 
 ```sh
 node Editor/standalone.js --sync-projects

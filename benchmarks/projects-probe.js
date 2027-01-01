@@ -34,7 +34,7 @@
     }
     function open(bytes) {
         const transfer = new DataTransfer();
-        transfer.items.add(new File([bytes], "Beats-7-8.cartes"));
+        transfer.items.add(new File([bytes], "Sines-7-8.cartes"));
         id("projectInput").files = transfer.files;
         id("projectInput").dispatchEvent(new Event("change"));
     }
@@ -47,7 +47,7 @@
         await until(() => !id("projects").disabled, "editor startup");
         check(id("engine").textContent === "Canvas 2D", "Expected the offline fallback");
         if (!report.phase) {
-            await example(0, "Beats");
+            await example(0, "Sum of two sines");
             await edit(2, "y = sin(7*x) + sin(8*x)");
             control(1, "visible").click();
             id("grid").click();
@@ -57,7 +57,7 @@
             const pixels = () => id("surface").querySelector("canvas").toDataURL();
             const before = pixels();
             id("saveProject").click();
-            id("projectName").value = "Beats-7-8";
+            id("projectName").value = "Sines-7-8";
             id("saveForm").requestSubmit();
             check(id("verifySave").open && !id("dirtyDot").hidden, "Unconfirmed save cleared changes");
 
@@ -71,14 +71,14 @@
                 return true;
             }, "the .cartes download on disk");
             const data = JSON.parse(new TextDecoder().decode(exported));
-            check(data.title === "Beats-7-8" && data.layers[2].source === "y = sin(7*x) + sin(8*x)" &&
+            check(data.title === "Sines-7-8" && data.layers[2].source === "y = sin(7*x) + sin(8*x)" &&
                 !data.layers[1].visible && !data.view.grid && !data.view.markers && data.view.span < 6.4, "Bad file data");
             report.downloadBytes = exported.byteLength;
             id("confirmSave").click();
             check(id("dirtyDot").hidden && !records().length, "Confirmed copy retained an active draft");
-            await example(1, "Circle study");
+            await example(1, "Circle and lines");
             open(exported);
-            await until(() => id("currentTitle").textContent === "Beats-7-8", "file import");
+            await until(() => id("currentTitle").textContent === "Sines-7-8", "file import");
             check(pixels() === before, "Downloaded file changed the graph");
             report.reopened = true;
 
@@ -91,7 +91,7 @@
         if (report.phase === "second") {
             const response = await fetch(endpoint + "/saved");
             open(await response.arrayBuffer());
-            await until(() => id("currentTitle").textContent === "Beats-7-8", "same-title import");
+            await until(() => id("currentTitle").textContent === "Sines-7-8", "same-title import");
             await edit(0, "y = 3*x");
             await until(() => records().length === 2, "second timed autosave");
             return reload("recover");
@@ -106,7 +106,7 @@
         const original = drafts.find(button => button.querySelector("code").textContent.startsWith("y = 2*x"));
         check(original, "Missing equation preview");
         original.click();
-        await until(() => id("currentTitle").textContent === "Beats-7-8" && !id("dirtyDot").hidden, "draft recovery");
+        await until(() => id("currentTitle").textContent === "Sines-7-8" && !id("dirtyDot").hidden, "draft recovery");
         check(control(0,"equation").value === "y = 2*x" && control(1,"visible").getAttribute("aria-pressed") === "false",
             "Recovered a different graph");
         await until(() => records().length === 3, "independent recovered copy");
