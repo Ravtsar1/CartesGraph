@@ -2,13 +2,17 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 31 December 2026
+## Current handoff · 2 January 2027
 
 [January schedule](#january-2027-schedule) · [Daily plan](#daily-plan) · [Completed work](#completed-work) · [Domain reference](DOMAINS.md)
 
 The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Rename a row or drag it to reorder the graph. The bottom row draws last and appears in front. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Quick examples and functions target the selected row. Projects opens an editable graph with its own view. See the [README](README.md#try-the-equation-editor) for the portable build.
 
-The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The v0.2 review and discontinuity investigation finished on December 30. The January 1 buffer stays free.
+The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The v0.2 review and discontinuity investigation finished on December 30.
+
+Seven [gallery projects](Examples/README.md) are available on `main`. **Woven petals** and **Sine ribbons** are still graphs. Their playback and offline checks are due January 7.
+
+[Merged editor](https://github.com/Ravtsar1/CartesGraph/commit/a42fada55ddb2152b7ea3a0c676a6d63691a11e9) · [Chrome checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/53175429596) · [Main branch checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/53176160025)
 
 ### Follow-up on December 30
 
@@ -44,26 +48,38 @@ Add bounded loops only after local scope, branch handling and error locations ar
 
 ## January 2027 schedule
 
-**Next session · Saturday, January 2**
+Start **Sunday, January 3** by saving cases that expose incorrect or missing markers. Use those cases on January 4–5 to verify symbolic domain and boundary rules before adding sliders and playback.
 
-Open the gallery examples **Sawtooth** and **Alternating steps**. In [Domain.js](Simulator/equation/Domain.js), separate the proof that an input is allowed from the work of locating jumps. Use the same logic for nested functions, conditional expressions and modulo. Keep symbolic reasoning as the source of domain and marker claims.
+The **January 19** review decides whether the editor is ready for v1.0. Keep January 20–24 open for fixes, retests or rest. The library work is conditional on editor stability. Publishing, deploying and merging further changes each require approval.
 
-**January 1 stays free.** The 51 outstanding items from the January 9–February 28 plan and six new parser tasks now fit into 19 planned sessions. The v1.0 readiness decision moves from February 28 to **January 20**. This is a planning target. Publication, deployment and a merge into `main` remain separate decisions.
+| Date | Planned outcome | Budget |
+| --- | --- | ---: |
+| Jan 3 | Save discontinuity cases before changing the solver | 210 min |
+| Jan 4 | Separate domains from jumps and compose rules | 270 min |
+| Jan 5 | Resolve modulo and periodic thresholds | 280 min |
+| Jan 6 | Save a circle with an adjustable radius | 260 min |
+| Jan 7 | Animate Woven petals and Sine ribbons · v0.3 | 270 min |
+| Jan 8 | Compile an optional multiline program | 265 min |
+| Jan 9 | Validate programs and recover both drafts | 140 min |
+| Jan 10 | Edit Equation and Program layers together | 220 min |
+| Jan 11 | Draw and save a Mandelbrot set | 275 min |
+| Jan 12 | Add Julia sets and one-line fractal presets | 260 min |
+| Jan 13 | Bind sliders and buttons to the graph | 250 min |
+| Jan 14 | Save an adjustable sum of two sines · v0.4 | 260 min |
+| Jan 15 | Present and share an editable project · v0.5 | 260 min |
+| Jan 16 | Benchmark rendering and verify graph accuracy | 270 min |
+| Jan 17 | Check precision, gallery files and distribution notices | 205 min |
+| Jan 18 | Verify the editor release candidate | 265 min |
+| Jan 19 | Decide whether the editor is ready for v1.0 | 150 min |
+| Jan 20–24 | Editor fixes, retests or rest | Open |
+| Jan 25 | Test a reusable library package | 135 min |
+| Jan 26 | Try iframe, p5 and web component integrations | 185 min |
+| Jan 27 | Review the API, examples and compatibility | 110 min |
+| Jan 28 | Test a local library extraction | 150 min |
+| Jan 29 | Test a pinned library version and rollback | 145 min |
+| Feb 1 | Review the split and any separate release approvals | 150 min |
 
-| January dates in Jakarta | Outcome | Review |
-| --- | --- | --- |
-| 2–4 | Domain membership, jumps, rounding, nested functions and modulo | Recheck the gallery, plot pixels and exported images |
-| 5–6 | Shared parameters, sliders and animation | v0.3 |
-| 7–8 | Optional multiline Program layers | Compare with one-line equations |
-| 9–11 | Bounded iteration, Mandelbrot, Julia and one-line presets | Reference counts, zoom and frame times |
-| 12–13 | Custom controls and a working demo | v0.4 |
-| 14–15 | Project files, recovery, presentation and sharing | v0.5 |
-| 16–17 | JavaScript SDK, iframe and p5 integration | v0.6 |
-| 18–20 | Performance, accuracy, browser coverage and release candidate | v1.0 go or no-go |
-
-The **CartesGraph Development** calendar follows this plan. Numbered events on the same date are ordered parts of a single session. Each day has one outcome and a **five-hour maximum for the whole day**, including verification and notes. Estimates are time budgets. Finish early when the checks pass. On Sundays, prioritize testing and resolving one blocker.
-
-At the end of each session, check off verified steps here and record the tests, remaining limitations and next starting point. If a prerequisite fails, use the available review time and move dependent work in both places. Keep unverified work open.
+All dates use **Asia/Jakarta**. Each total includes implementation, verification and notes within a five-hour daily limit. Follow the listed order in **CartesGraph Development**. Use `development` for new work. Record results and unresolved cases at the end of each session. If a prerequisite fails, fix it before starting dependent work and update both the calendar and this plan.
 
 ### What the domain review must demonstrate
 
@@ -83,84 +99,80 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 ## Daily plan
 
-All dates use Asia/Jakarta. Follow the CartesGraph Development calendar for current session dates. It places the v0.3 animation work on January 8 after project file integration.
+### 2027-01-03 · Save discontinuity cases before changing the solver
 
-### 2027-01-01 · New Year buffer
+**210 min** · Start with the seven-project build on `main`. Run the existing pixel tests and save the cases that still fail on `development`.
 
-Keep this date free. No new work is due.
-
-### 2027-01-02 · Symbolic domains and composed jumps
-
-**Start** · Inspect the current domain report for `2*fract(x)-1`. The solver handles only the direct `fract(x)` form today.
-
-- [ ] **Separate domains from jumps** · 75 min · Track input membership, one-sided limits and jump locations independently. Preserve restrictions from each original operand and evaluate only the selected branch. Keep an unresolved marker calculation local to the affected boundary.
-  - Report all real x for `step(0,sin(pi*x))`, `2*fract(x)-1` and `mod(x,2)`. Keep x ≠ 0 for `fract(1/x)` and `mod(1,x)`. If the jump set is unknown, show that uncertainty separately.
-- [ ] **Compose symbolic boundary rules** · 100 min · Let inner operations supply candidate boundaries. Carry the left limit, actual value and right limit through the whole expression. Support affine shifts, scaling including negative slopes, and changes of output such as abs. Only mark genuine jumps, holes and endpoints.
-  - Show a filled point at (k,−1) and a ring at (k,1) for `2*fract(x)-1` at every visible integer k. Verify that `floor(x)+fract(x)` has no jump and a reversed input swaps the correct sides.
-- [ ] **Generalize fractional parts and rounding** · 95 min · Handle integer and half-integer thresholds of affine inputs for floor, ceil, trunc, fract, modf, round and roundEven. Distinguish floor-based fract from signed modf. Respect exact equality, negative inputs and ties. Document any renderer-dependent tie cases.
-  - Check `2*fract(3*x-1)-1`, `ceil(-2*x)`, trunc(x) at zero, modf(-1.25) and positive and negative half ties. Suppress unproven markers while retaining the known domain.
-
-**Stop** · Membership stays visible even when a nested jump cannot be located. Verify the transformed sawtooth and a continuous cancellation. Budget 270 minutes in total.
-
-### 2027-01-03 · Review discontinuities and add missing tests
-
-**Start** · Compare the new rules with the gallery and the existing 19-plot baseline.
-
-- [ ] **Check periodic and nested examples** · 60 min · Use the gallery examples **Sawtooth**, **Staircase**, **Alternating steps** and **Repeating triangles** as fixtures. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
+- [ ] **Check periodic and nested examples** · 60 min · Use Sawtooth, Staircase, Alternating steps and Repeating triangles from Quick examples. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
   - Record which checks pass and which require the upcoming threshold or modulo rules. Verify against hand-derived values around negative, zero and positive boundaries. Keep an unsupported nested case as a control.
 - [ ] **Extend discontinuity regression tests** · 90 min · Extend the existing 19-plot review with repeated roots, a panned boundary and the new gallery fixtures. Reuse the implicit circle and steep line as controls. Check for false bridges and missing valid branches under zoom, resize and fractional pans.
   - The checks distinguish membership, endpoint symbols and curve pixels. Confirm the baseline still passes and record new failing inputs for the next session without weakening existing expectations.
+- [ ] **Check saved discontinuous graphs** · 60 min · Create an editable project comparing Sawtooth, Alternating steps and Repeating triangles. Reopen it through the file picker and offline gallery, recording unresolved cases for the next solver pass.
+  - The same layers, camera and marker preferences return. Missing symbolic rules stay visible in the report.
 
-**Stop** · Save a short list of reproducible cases for Monday. Use the remaining time for one blocker or rest. Budget 150 minutes in total.
+**Stop** · Keep the existing checks passing. Save the failing inputs, expected values and screenshots for January 4–5. Leave the rest of Sunday free.
 
-### 2027-01-04 · Modulo, thresholds and plotting accuracy
+### 2027-01-04 · Separate domains from jumps and compose rules
 
-**Start** · Use Sunday’s failing cases to extend the shared boundary logic.
+**270 min** · Reopen the January 3 cases. Start with Sawtooth and compare its reported domain with its jump locations.
+
+- [ ] **Separate domains from jumps** · 75 min · Track input membership, one-sided limits and jump locations independently. Preserve restrictions from each original operand and evaluate only the selected branch. Keep an unresolved marker calculation local to the affected boundary.
+  - Report all real x for `step(0,sin(pi * x))`, `2 * fract(x)-1` and mod(x,2). Keep x ≠ 0 for fract(1/x) and mod(1,x). If the jump set is unknown, show that uncertainty separately.
+- [ ] **Compose symbolic boundary rules** · 100 min · Let inner operations supply candidate boundaries. Carry the left limit, actual value and right limit through the whole expression. Support affine shifts, scaling including negative slopes, and changes of output such as abs. Only mark genuine jumps, holes and endpoints.
+  - Show a filled point at (k,−1) and a ring at (k,1) for `2 * fract(x)-1` at every visible integer k. Verify that `floor(x)+fract(x)` has no jump and a reversed input swaps the correct sides.
+- [ ] **Generalize fractional parts and rounding** · 95 min · Handle integer and half-integer thresholds of affine inputs for floor, ceil, trunc, fract, modf, round and roundEven. Distinguish floor-based fract from signed modf. Respect exact equality, negative inputs and ties. Document any renderer-dependent tie cases.
+  - Check `2 * fract(3 * x-1)-1`, ceil(-2 * x), trunc(x) at zero, modf(-1.25) and positive and negative half ties. Suppress unproven markers while retaining the known domain.
+
+**Stop** · Prove the allowed inputs separately from the jump set. Check scaling, reflection and cancellation.
+
+### 2027-01-05 · Resolve modulo and periodic thresholds
+
+**280 min** · Use the saved January 3 cases and the January 4 composition rules. Keep the checks symbolic.
 
 - [ ] **Solve scalar mod and %** · 95 min · Share a floor-based remainder rule for `mod(u,v)` and floating-point u % v. Preserve both operand domains and exclude v = 0. Solve resets symbolically for affine inputs with a nonzero constant modulus. Use branch checks in both renderers to avoid false connecting strokes.
-  - Check `mod(x,2)`, `x%2`, `mod(-x,2)`, `mod(x,-2)` and `mod(x,x-1)`. The variable divisor excludes 1 even if resets are unresolved. The triangle `abs(mod(x,4)-2)-1` stays continuous across each reset.
+  - Check mod(x,2), x%2, mod(-x,2), mod(x,-2) and `mod(x,x-1)`. The variable divisor excludes 1 even if resets are unresolved. The triangle abs(mod(x,4)-2)-1 stays continuous across each reset.
 - [ ] **Combine thresholds and periodic inputs** · 95 min · Share threshold rules across step, sign, comparisons and piecewise branches. Cover affine inputs, supported sin and cos identities and nested fractional parts. Include both resets and crossings. Use symbolic identities at exact multiples of π. Carry unresolved cases explicitly without sampling for markers.
-  - For `2*step(0,sin(pi*x))-1`, verify filled (k,1) and hollow (k,−1) at integers. Test `sign(sin(pi*x))`, a shifted cosine, `step(0.5,fract(x))` and its equivalent conditional at and between boundaries.
-- [ ] **Plotting accuracy checkpoint** · 90 min · Review poles, jumps, holes, restricted domains and continuous controls. Rerun the new examples in WebGL 2 and Canvas 2D at 1× and 2×. Verify both marker settings and PNG parity. Update the Domain line, offline guide, DOMAINS.md and examples to match the tested rules.
+  - For `2 * step(0,sin(pi * x))-1`, verify filled (k,1) and hollow (k,−1) at integers. Test sign(sin(pi * x)), a shifted cosine, `step(0.5,fract(x))` and its equivalent conditional at and between boundaries.
+- [ ] **Plotting accuracy checkpoint** · 90 min · Review poles, jumps, holes, restricted domains and continuous controls. Rerun the new examples in WebGL 2 and Canvas 2D at 1× and 2×. Verify both marker settings and PNG parity. Update the Domain line, offline guide, `DOMAINS.md` and examples to match the tested rules.
   - Record results, supported input forms, unresolved limits and any remaining renderer differences. Keep ordinary one-line graphs working. Carry any blocking failure forward before variables.
 
-**Stop** · Verify actual marker locations, continuous joins, toggles and exported images. List any cases still beyond the rules. Budget 280 minutes in total.
+**Stop** · Check markers, continuous joins and PNGs in WebGL and Canvas. Update the offline guide and domain reference.
 
-### 2027-01-05 · Create a parameter and its slider
+### 2027-01-06 · Save a circle with an adjustable radius
 
-**Start** · Try `x^2 + y^2 = r^2` in the editor and follow r from parsing into the controls.
+**260 min** · Open Unit circle. Try `x^2 + y^2 = r^2` and keep the original file readable.
 
 - [ ] **Variable state model** · 80 min · Define named finite parameters, scope, update notifications and validation. Reserve coordinates, built-in names and constants. Separate values from expression structure.
   - Create and update r in code without rewriting the equation. Reject duplicate or reserved names and non-finite values.
 - [ ] **Detect undefined parameters** · 75 min · Distinguish missing parameters from coordinates, functions and mistakes in identifiers. Make suggestions explicit.
   - Entering `x^2 + y^2 = r^2` offers to create r. A misspelled function produces a useful error.
 - [ ] **Slider UI and bindings** · 105 min · Bind a configurable slider and numeric display to a named variable. Validate the default, minimum, maximum and step.
-  - Adjust r using mouse and keyboard, then check the displayed value and invalid ranges.
+  - Adjust r using mouse and keyboard, then check the displayed value and invalid ranges. Save and reopen its value and range. Preserve older v1 files and reject unsupported versions safely.
 
-**Stop** · Offer to create r, validate its range and adjust it with a mouse or keyboard. Budget 260 minutes in total.
+**Stop** · Allow creation and keyboard adjustment of a validated parameter without changing unrelated layers.
 
-### Animate shared variables · v0.3 (January 8 on the calendar)
+### 2027-01-07 · Animate Woven petals and Sine ribbons · v0.3
 
-**Start** · Connect the slider to affected layers and count shader compilations.
+**270 min** · Connect sliders to the renderer and count shader compilations.
 
 - [ ] **Reactive GPU updates** · 85 min · Connect numeric changes to shader uniforms. Refresh only affected layers. Count compilations during ordinary updates.
   - Moving the slider changes the circle without recompiling on each step. Record the measured compilation count.
 - [ ] **Variable validation and catch-up** · 45 min · Test shared parameters, invalid inputs, duplicate names, removal and multiple layer bindings. Keep this as a light review.
   - Two layers can share a parameter. A rejected value preserves the last valid state and graph.
-- [ ] **Animation controls** · 95 min · Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path.
+- [ ] **Animation controls** · 95 min · Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path. Apply the same clock to every curve within a project.
   - Animate `y = sin(x + t)`. Pause, change speed and reset without creating an extra draw loop.
-  - [ ] Update both gallery files with one shared phase per project. Start at the current still frame. For a 12-second loop use `p = 2*pi*t/12` with `t` in seconds.
-    - [Woven petals](Examples/WovenPetals.cartes) · Add `+p` inside the cosine for Blue through Mint and `-p` for Rose through Gold. The two groups turn in opposite directions.
-    - [Sine ribbons](Examples/SineRibbons.cartes) · Add `+p`, `-2*p` and `+p` to the three trigonometric arguments in order. Keep each row's original offset.
-- [ ] **v0.3 checkpoint and buffer** · 45 min · Check interactive parameters, animation and the original graph examples. Fix the most important outstanding issue.
-  - [ ] Save and reopen both animated projects offline. Verify pause, speed, the loop boundary and reset against the original still frames. Check that playback uses one loop with no shader recompilation per frame. Retest a version 1 file.
-  - Record slider responsiveness, compilation behavior and remaining blockers before beginning multiline programs.
+  - Use one shared phase `p = 2*pi*t/12` per project for a 12-second loop. Start at the existing still frame.
+  - [Woven petals](Examples/WovenPetals.cartes) · Add `+p` inside the cosine for Blue through Mint and `-p` for Rose through Gold. The two groups turn in opposite directions.
+  - [Sine ribbons](Examples/SineRibbons.cartes) · Add `+p`, `-2*p` and `+p` to the three trigonometric arguments in order. Keep each row’s original offset.
+- [ ] **Save an animated project · v0.3** · 45 min · Check slider response, uniform updates and animation. Save and reopen both Woven petals and Sine ribbons with shared parameters and playback settings. Recheck the first equation-only file.
+  - The saved project restores the same parameter values without spawning another loop. Record the compilation count and blockers.
+  - Refresh the bundled gallery. Save and reopen both projects offline, check pause and speed, compare reset with the original stills, and check the loop boundary. Verify a single draw loop and no shader recompilation per frame.
 
-**Stop** · Demonstrate the circle slider and `y = sin(x+t)` with playback, then record the v0.3 result. Budget 270 minutes in total.
+**Stop** · Compare both reopened projects with their original stills. Record frame-loop and shader compilation counts.
 
-### 2027-01-07 · Compile the first multiline graph
+### 2027-01-08 · Compile an optional multiline program
 
-**Start** · Use the single-line circle as the reference for an optional Program layer.
+**265 min** · Use the one-line circle as the reference. Keep Equation as the default.
 
 - [ ] **Design optional Program mode** · 55 min · Keep Equation as the default one-line input on every layer. Sketch an optional multiline Program editor with its own draft. Define how a program returns a curve or a per-pixel value. Reuse the expression grammar.
   - Document equivalent one-line and multiline circle examples, a fractal sketch and expected errors. Switching modes must preserve the original text.
@@ -169,61 +181,62 @@ Keep this date free. No new work is due.
 - [ ] **Compile a program into a curve** · 105 min · Translate validated statements into typed operations and a scalar residual. Keep local names separate from graph parameters. Match the reference evaluator to the GPU output.
   - The multiline circle and `x^2 + y^2 = 4` have the same sampled values and visible branches. Changing a bound parameter updates both.
 
-**Stop** · Show matching circle values and branches in both forms, with useful errors for invalid local values. Budget 265 minutes in total.
+**Stop** · Match sampled values in both modes and locate invalid statements by line and column.
 
-### 2027-01-08 · Mix Equation and Program layers
+### 2027-01-09 · Validate programs and recover both drafts
 
-**Start** · Add scoped branches and a per-layer editor to the shared expression parser.
+**140 min** · Use the existing multiline parser and saved circle.
+
+- [ ] **Program validation and resource limits** · 65 min · Limit source size, nesting, generated operations and compile effort. Reject unknown statements and any unbounded execution. Test rapid edits and cleanup.
+  - Reject oversized and invalid programs with a clear location. One-line expressions still work and old GPU resources are released.
+- [ ] **Preserve mixed project drafts** · 75 min · Prepare a file with one Equation and one Program sharing a parameter. Define serialization of both drafts and the active mode, including validation and resource caps on reopen.
+  - A round trip keeps source text and active mode. Corrupt or oversized data leaves the open project intact. Retest older files, local drafts, cross-tab conflicts and the two January 7 animated projects.
+  - Preserve layer order, style, camera, parameters and authored settings through recovery. Reject malformed projects before replacing the open graph.
+
+**Stop** · Verify limits before execution, test both drafts and keep the remaining time for program recovery issues.
+
+### 2027-01-10 · Edit Equation and Program layers together
+
+**220 min** · Use the January 9 mixed project to test branches and editing. Prioritize integration and recovery on Sunday.
 
 - [ ] **Program branches and scope** · 75 min · Add if and else with explicit block scope. Reuse the one-line conditional and the rules for undefined regions.
   - A piecewise program and its one-line equivalent draw the same disconnected branches. Reject incompatible types, missing returns and leaked local names.
 - [ ] **Integrate the multiline editor** · 90 min · Add an optional Program choice per layer with a multiline text area, line numbers, Run and error locations. Keep ordinary equation editing live.
   - Switch between Equation and Program without losing either draft. An invalid program keeps its last successful output and other layers visible.
-- [ ] **Program validation and resource limits** · 65 min · Limit source size, nesting, generated operations and compile effort. Reject unknown statements and any unbounded execution. Test rapid edits and cleanup.
-  - Reject oversized and invalid programs with a clear location. One-line expressions still work and old GPU resources are released.
-- [ ] **Program mode checkpoint and buffer** · 45 min · Test single-line and multiline layers together, including sliders, resizing and syntax recovery. Fix a blocker or leave the remaining time free.
-  - Demonstrate equivalent plots in both modes. Record the accepted grammar and any restrictions before introducing iteration.
+- [ ] **Review the multiline editor** · 55 min · Open both kinds of layer together, resize the graph and test slider changes and syntax recovery. Add an editable circle program to the gallery.
+  - Confirm the one-line and multiline versions agree after export and reload. Record restrictions before introducing loops.
 
-**Stop** · Verify preserved drafts, bounded work, error recovery and equivalent piecewise output before adding loops. Budget 275 minutes in total.
+**Stop** · Check mode switches, error recovery, both drafts, bindings and resizing.
 
-### 2027-01-09 · Draw an editable Mandelbrot set
+### 2027-01-11 · Draw and save a Mandelbrot set
 
-**Start** · Use the validated Program layer and the original Mandelbrot shader as a reference.
+**275 min** · Use the existing shader and CPU reference for comparison.
 
 - [ ] **Bounded iteration for fractals** · 95 min · Add a counted loop with a validated upper bound, local state and early exit. Enforce a total iteration budget across nested loops.
   - Compare a short recurrence with a reference calculation. Reject unbounded or excessive loops before compiling. A failed edit keeps the last frame.
 - [ ] **Render per-pixel fields and escape counts** · 90 min · Add a scalar field output and palette alongside implicit contours. Evaluate a field once per pixel where possible. Define a distinct interior value for fractals.
   - Render a radial field and a small escape-count test. Check that field colors, the shader grid and an ordinary curve can coexist.
-- [ ] **Mandelbrot in the editor** · 90 min · Port the existing custom shader example to an editable bounded program. Start z at zero, update z = z² + c and color by escape iteration. Keep the existing demo as a reference.
-  - Check that c = 0 and c = -1 stay bounded under the test limit and c = 2 escapes. Compare several counts with a CPU reference, then pan and zoom.
+- [ ] **Make Mandelbrot.cartes editable** · 90 min · Port the existing Mandelbrot shader to a bounded Program with field coloring. Start z at zero and iterate z² + c. Keep the shader as a developer reference.
+  - Verify that 0 and −1 stay bounded under the test limit and 2 escapes. Compare CPU counts, pan, zoom, save and reopen the example.
 
-**Stop** · Show the field beside an ordinary equation and compare key escape counts with the CPU calculation. Budget 275 minutes in total.
+**Stop** · Reopen an editable bounded program with a field palette and the expected escape counts.
 
-### 2027-01-10 · Review fractal accuracy and speed
+### 2027-01-12 · Add Julia sets and one-line fractal presets
 
-**Start** · Repeat the same Mandelbrot view at increasing iteration counts and zoom levels.
-
-- [ ] **Check fractal precision and performance** · 150 min · Profile iteration cost, deep zoom, resizing and export on the Mandelbrot program. Compare CPU reference samples with field colors. Record the available renderer, a practical preview limit and the fallback behavior.
-  - Record frame times and the first visible precision limits. Recheck pan and zoom with a lower iteration budget. Carry these reference settings into the Julia checks.
-
-**Stop** · Record usable preview settings and the limits of the tested renderer. Keep the rest of Sunday free. Budget 150 minutes in total.
-
-### 2027-01-11 · Interactive Julia sets and one-line shortcuts
-
-**Start** · Bind two parameters to the shared bounded fractal evaluator.
+**260 min** · Use the same bounded evaluator for both project types.
 
 - [ ] **Julia sets with interactive parameters** · 105 min · Use the pixel as the initial z and bind the real and imaginary parts of c to two sliders. Reuse the same iteration and color path.
   - Two different c values yield different Julia sets. Check reference pixels and confirm that moving a slider reuses the program.
 - [ ] **One-line fractal shortcuts** · 85 min · Offer compact Mandelbrot and Julia calls or presets in Equation mode backed by the same bounded program. Show the multiline version for editing without overwriting the one-liner.
   - Load a fractal from one line and compare escape counts with the full program. Invalid limits produce an error. Ordinary equations stay unchanged.
-- [ ] **Fractal and language checkpoint** · 70 min · Retest one-line equations, discontinuities, multiline programs, Mandelbrot and Julia. Recheck Julia at the measured precision and iteration limits. Reserve time for one numerical or performance issue.
-  - Record what passed, including known gaps and any deferred features. Begin the custom control work once the shared language is stable.
+- [ ] **Review and save both fractals** · 70 min · Test the one-line shortcuts and editable programs. Add Julia.cartes with two sliders. Save field palette, iteration limits and view. Keep ordinary equations working.
+  - Reopen both gallery projects. Compare escape counts at known coordinates and check invalid budgets on import.
 
-**Stop** · Match the shortcuts to full programs and record the language and fractal checkpoint. Budget 260 minutes in total.
+**Stop** · Match reference counts in both modes and reopen the gallery files.
 
-### 2027-01-12 · Build controls for a shared graph
+### 2027-01-13 · Bind sliders and buttons to the graph
 
-**Start** · Use a graph with an Equation and a Program sharing a parameter.
+**250 min** · Start with a parameter shared across two layers.
 
 - [ ] **Custom control schema** · 80 min · Define declarative control types and layout. Keep control configuration independent of the renderer and shared across Equation and Program layers.
   - Validate a minimal control description and reject invalid targets.
@@ -232,82 +245,42 @@ Keep this date free. No new work is due.
 - [ ] **Custom buttons and actions** · 80 min · Implement reset, set, play and pause as predefined actions. Keep program execution within the plotting language.
   - A configured button resets a parameter or playback without affecting other projects.
 
-**Stop** · A configured slider and reset or playback button update the intended layers. Budget 250 minutes in total.
+**Stop** · A configured slider and playback or reset button update the intended graph.
 
-### 2027-01-13 · Finish a configurable demo · v0.4
+### 2027-01-14 · Save an adjustable sum of two sines · v0.4
 
-**Start** · Add the remaining control types to one editable graph.
+**260 min** · Start from Sum of two sines. Keep the original project available for comparison.
 
 - [ ] **Checkboxes and numerical inputs** · 70 min · Bind a checkbox and a numeric field to validated values.
   - Test both controls in one example. Reject invalid input without changing the last valid state.
 - [ ] **Dropdowns and labels** · 60 min · Configure option lists, labels and allowed values.
   - A dropdown updates a bound value and its visible label.
-- [ ] **Control layout and demo** · 85 min · Order controls and preview one editable graph.
-  - A creator can rearrange controls, preview the graph and change its parameters.
-- [ ] **v0.4 checkpoint and buffer** · 45 min · Test control bindings, validation and state changes. Fix one blocker and defer cosmetic changes.
-  - Record the working demo and the remaining control limitations.
+- [ ] **Build the adjustable sine project** · 85 min · Save the controlled variant as `WaveInterference.cartes`. Use the gallery title Adjustable sine sum. Give the two sine terms and their sum a shared clock, editable coefficients, colors and visibility.
+  - Reorder controls, run playback, save the project and reopen it from the gallery. Confirm the sum matches both component curves at the same time.
+- [ ] **Review custom controls · v0.4** · 45 min · Reopen Adjustable sine sum and check every binding, invalid input and reset. Confirm that earlier projects with no custom controls still load.
+  - Document the demo and remaining limitations. Fix one blocking issue before presentation work.
+  - Save and restore the controls in the same order, with their bindings and current values.
 
-**Stop** · Reorder and use the controls, reject invalid edits and record the v0.4 result. Budget 260 minutes in total.
+**Stop** · Save and reopen the adjustable graph with the same time, controls and layers. Use a descriptive title in the gallery.
 
-### 2027-01-14 · Save and recover mixed projects
+### 2027-01-15 · Present and share an editable project · v0.5
 
-**Start** · Use the controls demo to specify a versioned project with both source modes.
-
-- [ ] **Versioned project format** · 75 min · Design a versioned JSON schema for both source modes, active mode, variables, iteration limits, palettes, bounds, styling and authored controls.
-  - Document a project containing a one-line equation and a multiline program with shared parameters.
-- [ ] **Import and export projects** · 105 min · Revalidate source and budgets on import. Export a mixed project and reload it. Reject unsupported versions or malformed data.
-  - A project round-trips with both layer types and controls. A failed import preserves the open project.
-- [ ] **Local save and autosave** · 85 min · Add local save, autosave and recovery by project identity.
-  - Reopen a saved project after reload. A storage failure or name collision cannot erase another project.
-
-**Stop** · Reload both drafts and all settings. Test failed imports, autosave recovery and collisions. Budget 265 minutes in total.
-
-### 2027-01-15 · Present and share projects · v0.5
-
-**Start** · Open the saved mixed project in a read-only presentation with its authored controls.
+**260 min** · Open Adjustable sine sum with its custom controls.
 
 - [ ] **Editor and presentation modes** · 70 min · Hide editing tools while keeping the graph and creator-authored controls. Share state across the two views.
   - Switch views without losing the graph, active program or parameters.
 - [ ] **Presentation fullscreen** · 60 min · Test a responsive fullscreen graph with controls, keyboard navigation and exit.
   - Exiting presentation restores the editor and current graph state.
-- [ ] **Sharing and viewer handoff** · 75 min · Define a portable sharing path for validated projects. Keep hosting and public sharing separate.
-  - Reopen a shared example locally or document what the viewer still needs.
-- [ ] **v0.5 checkpoint and buffer** · 55 min · Retest import, export, recovery, presentation and project compatibility.
-  - Record the supported versions, resolve a blocker and update the SDK handoff.
+- [ ] **Share a portable editable copy** · 75 min · Provide a local viewer handoff for validated .cartes files. Test sharing with the standalone editor, including missing features and version errors. Keep hosting optional.
+  - A second browser session can open, present, edit and resave the project without the creator’s local storage.
+- [ ] **Review presentations and projects · v0.5** · 55 min · Retest presentation, fullscreen exit, file recovery, compatibility and portability across one-line, animated, mixed and fractal projects.
+  - Record supported project versions and any remaining editor blockers. Public SDK work is independent of this review.
 
-**Stop** · Exit fullscreen with state intact and reopen the portable example. Record the v0.5 handoff. Budget 260 minutes in total.
+**Stop** · Return from fullscreen with state intact and hand a working copy to another browser session.
 
-### 2027-01-16 · Embed the shared graph engine
+### 2027-01-16 · Benchmark rendering and verify graph accuracy
 
-**Start** · Use the portable example and API draft to define a minimal independent viewer.
-
-- [ ] **Stable JavaScript API** · 65 min · Document the shared graph lifecycle, versioning and minimal API for adding a layer and setting variables.
-  - External JavaScript can mount a graph, update it and dispose of it cleanly.
-- [ ] **Library build and packaging** · 70 min · Produce a reusable core module without editor UI dependencies.
-  - A separate test page loads the module and plots a curve.
-- [ ] **Embeddable viewer and iframe** · 70 min · Build a viewer for validated project input with configurable dimensions. Recheck source limits when embedding.
-  - An iframe in a separate HTML page can resize and display a saved project.
-- [ ] **External program integration** · 65 min · Use the public API from an external JavaScript or p5 sketch. Test host-owned drawing, an overlay, multiple instances and cleanup.
-  - Resize, change a parameter and dispose of the graph without stopping the host.
-
-**Stop** · Mount, update, resize and dispose of the viewer in an iframe and external host without interrupting p5 drawing. Budget 270 minutes in total.
-
-### 2027-01-17 · Review integrations and SDK · v0.6
-
-**Start** · Check the external host example and attempt a minimal custom element around the viewer.
-
-- [ ] **Web component adapter** · 50 min · Prototype a custom element around the graph viewer. Define attributes and lifecycle.
-  - Mount and remove a minimal cartes-graph component or document the prototype's remaining blocker.
-- [ ] **SDK documentation and examples** · 55 min · Write installation and integration steps with a runnable example and configuration limits.
-  - A new developer can reproduce one complete integration.
-- [ ] **v0.6 checkpoint and buffer** · 55 min · Check the shared core, editor, iframe and SDK against the baseline. Review remaining regressions.
-  - Update the release checklist and resolve the highest priority integration blocker.
-
-**Stop** · Record the integration result and any prototype limitation. Leave unused Sunday time free. Budget 160 minutes in total.
-
-### 2027-01-18 · Measure speed and verify the mathematics
-
-**Start** · Repeat the original benchmarks on the same available machine before changing performance-sensitive code.
+**270 min** · Use the same machine and saved views for all comparisons. Include Woven petals and Sine ribbons during playback.
 
 - [ ] **GPU benchmark comparison** · 80 min · Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
   - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
@@ -316,31 +289,112 @@ Keep this date free. No new work is due.
 - [ ] **Mathematical correctness tests** · 105 min · Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
   - Record a regression summary with reproducible failures, any unresolved domains, and known rendering limits.
 
-**Stop** · Compare timings before and after any measured fix. Recheck domains, jumps, implicit curves and fractal counts. Budget 270 minutes in total.
+**Stop** · Compare timings and recheck ordinary equations, jumps, implicit curves and fractal counts.
 
-### 2027-01-19 · Prepare the release candidate
+### 2027-01-17 · Check precision, gallery files and distribution notices
 
-**Start** · Run the available browser and mobile checks against the candidate feature set.
+**205 min** · Check the offline gallery and saved files in a fresh session.
+
+- [ ] **Review fractal precision and speed** · 95 min · Benchmark Mandelbrot and Julia at several zooms and iteration counts. Check export and fallback behavior against reference pixels.
+  - Record frame times, precision limits and a usable budget. Save practical defaults in the example files.
+- [ ] **Audit the public example gallery** · 75 min · Open every public .cartes file offline. Check the original seven, including Woven petals and Sine ribbons, plus all new projects with jumps, controls, programs or fractal fields. Include a simple editable flower and an older v1 file. Keep JavaScript references in developer documentation.
+  - Each listed project opens, edits and saves a copy. No example requires hand-editing JavaScript. Document any unsupported effect and the verified project count.
+- [ ] **Verify notices and rebuild the portable editor** · 35 min · Prepare the exact p5.js sources and build inputs alongside the candidate. Rebuild with the stock file and a compatible replacement. Check Help → Licenses in the hosted and offline builds. Check font, add-on and shader notices and record the source locations. Verify the replacement works offline.
+  - Finish with a reproducible handoff or a specific blocker for the January 18 release candidate. Keep this local. Do not publish.
+
+**Stop** · Record the outcome for every file and verify the rebuilt portable editor. Keep the remaining Sunday buffer free.
+
+### 2027-01-18 · Verify the editor release candidate
+
+**265 min** · Open the gallery and simulate a first visit in available browsers.
 
 - [ ] **Browser and layout verification** · 85 min · Check available browsers, fallback behavior, keyboard navigation, mobile layout and resizing.
   - Record a compatibility matrix and fix the most important layout or input defect.
-- [ ] **Gallery and release documentation** · 80 min · Prepare a gallery of equations, discontinuous examples, a programmable fractal and a graph with interactive controls. Document supported syntax and limits.
-  - Check all gallery links and run the getting-started example.
-- [ ] **Release candidate and staging check** · 100 min · Build the release candidate and inspect assets, console output and the offline edition. Use staging only if available and authorized.
+- [ ] **Lead with the editor in the documentation** · 80 min · Put opening the editor, creating a graph, quick inserts, opening a project, editing it and saving a copy first. Update example previews and the migration guide. Link the separate developer reference.
+  - Follow the getting-started instructions from a clean browser and check all project links, offline help and developer demo links.
+- [ ] **Release candidate and staging check** · 100 min · Build the release candidate and inspect assets, console output and the offline edition. Use staging only if available and authorized. Check the completed license review and January 17 source and replacement checks. Confirm both builds include the right notices and record any missing source materials before distribution.
   - Record a verified build and either a staging result or an explicit blocker.
 
-**Stop** · Validate the offline build, gallery and documentation. Record a staging result only if authorized, otherwise note the gap. Budget 265 minutes in total.
+**Stop** · Verify the standalone editor, project links and documentation. Record blockers without publishing.
 
-### 2027-01-20 · Decide v1.0 readiness
+### 2027-01-19 · Decide whether the editor is ready for v1.0
 
-**Start** · Read the verified build notes, compatibility results, benchmark comparison and remaining issues.
+**150 min** · Read the test results, compatibility matrix and release notes.
 
-- [ ] **v1.0 readiness review** · 150 min · Review the release candidate, numerical accuracy, program limits, performance, compatibility, documentation and open issues. Keep the final day available for a blocking fix and a repeat of the affected checks.
-  - Record a go or no-go decision, evidence and release notes or a revised plan. Publishing, deploying and merging into main require a separate decision.
+- [ ] **Editor v1.0 readiness review** · 150 min · Assess whether a new user can open the editor, create, save, reopen, present and share a project. Review accuracy, offline behavior, performance, compatibility and remaining blockers. Keep public library packaging outside the editor release criteria. Include unresolved license and dependency issues in the release decision. Confirm the editor can ship independently of the library split. Keep the January 25–29 library work conditional on a stable editor.
+  - Record a go or no-go decision, evidence and a follow-up plan. No automated publishing, deployment or merge. Start optional library work only if the editor is stable.
+  - If a check fails, record the blocking case, the next fix and the retest. Keep January 20–24 available for this work or rest.
 
-**Stop** · Record the decision and evidence. If blocked, name the next fix and retest. Keep publication separate. Budget 150 minutes in total.
+**Stop** · Record the decision and remaining risks. Release approval stays separate.
+
+## Optional library work
+
+Start only if the January 19 review clears the editor. Use these sessions for outstanding editor blockers first. Keep the editor usable without a separate SDK. Keep the existing repository intact during extraction tests.
+
+### 2027-01-25 · Test a reusable library package
+
+**135 min** · Proceed only if the editor review passed. Otherwise use this session for editor blockers.
+
+- [ ] **Draft a JavaScript API for the shared engine** · 65 min · Document the shared graph lifecycle, versioning and minimal API for adding a layer and setting variables. Assess whether CartesGraph.js is ready to separate from CartesGraph. Define a one-way dependency from the editor to the MIT module. Document what belongs in the library, the editor and the developer demos.
+  - External JavaScript can mount a graph, update it and dispose of it cleanly.
+- [ ] **Test independent library packaging** · 70 min · Produce a reusable core module without editor UI dependencies. Build a local versioned package from Simulator, with its MIT notice and applicable third-party notices. Check that the package has no editor dependencies. Test asset paths and the independent install. Record whether a separate repository is viable.
+  - A separate test page loads the module and plots a curve.
+
+**Stop** · Test a separate page that mounts, updates and disposes of a graph with no editor UI.
+
+### 2027-01-26 · Try iframe, p5 and web component integrations
+
+**185 min** · Proceed only after the editor is stable and the module works.
+
+- [ ] **Prototype the embeddable viewer** · 70 min · Build a viewer for validated project input with configurable dimensions. Recheck source limits when embedding.
+  - An iframe in a separate HTML page can resize and display a saved project.
+- [ ] **External program integration** · 65 min · Use the public API from an external JavaScript or p5 sketch. Test host-owned drawing, an overlay, multiple instances and cleanup.
+  - Resize, change a parameter and dispose of the graph without stopping the host.
+- [ ] **Web component adapter** · 50 min · Prototype a custom element around the graph viewer. Define attributes and lifecycle.
+  - Mount and remove a minimal cartes-graph component or document the prototype's remaining blocker.
+
+**Stop** · Test iframe resizing, p5 overlays and custom element cleanup without interrupting the host.
+
+### 2027-01-27 · Review the API, examples and compatibility
+
+**110 min** · Proceed only when the integration examples work.
+
+- [ ] **SDK documentation and examples** · 55 min · Write installation and integration steps with a runnable example and configuration limits.
+  - A new developer can reproduce one complete integration.
+- [ ] **Review reusable engine compatibility** · 55 min · Check the editor, standalone build, p5 host and viewer against the same graph. Leave public API commitments tentative pending real integration needs. Decide whether to proceed with a local extraction on January 28 and the pinned-version test on January 29. Require independent checks, a supported API surface and clean notices. Keep the library in-tree if any prerequisite fails.
+  - Document supported integrations and any remaining gaps. Leave the editor independent of public SDK delivery.
+
+**Stop** · Verify one reproducible integration and record open API questions. Do not publish a package.
+
+### 2027-01-28 · Test a local library extraction
+
+**150 min**
+
+- [ ] **Prepare the CartesGraph.js repository split** · 150 min · Proceed only after the editor is stable and the January 25–27 packaging and integration checks pass. Otherwise fix the remaining blockers on development and record the next decision. Prepare a local extraction of the MIT library with attributable history, reusable tests, assets, notices and developer demos. Keep the editor and its project gallery in CartesGraph. Check that the new repository has no application-only dependencies or unrelated files. Test a clean install and a standalone graph from the isolated library.
+  - Finish with a tested extraction, proposed package name and migration plan. Keep the existing checkout and history intact. Public repository creation and package publishing require their own release decision.
+
+### 2027-01-29 · Test a pinned library version and rollback
+
+**145 min**
+
+- [ ] **Test the editor against a pinned library release** · 145 min · Continue after a successful local extraction. Build a versioned local package and use the exact version in an isolated editor checkout. Verify both the browser and offline build, shader and font resolution, project opening, PNG output, the p5 overlay and cleanup. Test rollback before removing any in-tree fallback.
+  - Finish with the compatibility results, a version and rollback plan, and a go/no-go decision on the CartesGraph.js repository, npm and CDN release. If approved separately, migrate through development. No automatic publication or merge to main.
+
+### 2027-02-01 · Review the split and any separate release approvals
+
+**150 min**
+
+- [ ] **Conditional CartesGraph.js split** · 150 min · Check the January 29 decision and owner approvals first. If the extraction or its approvals are pending, resolve remaining blockers or leave this time free. With approval for the new repository, create CartesGraph.js from the tested MIT extraction, preserve history and notices, configure its tests and verify a clean checkout. Keep the original CartesGraph repository focused on the editor. On development, pin the tested library version and retest both builds and offline projects. Keep main unchanged. Only with explicit package release approval, publish the tested version to npm, verify the versioned CDN URL from a separate page and record rollback instructions. If release approval is pending, use the locally tested package and record the remaining publication step.
+  - Finish with repository and version references, passing integration checks, or an exact list of deferred steps. This is a planning entry and does not trigger publication.
 
 ## Completed work
+
+- [x] Dec 31 · Reviewed the first editable project and mapped the five p5 sketches to their developer demos.
+- [x] Jan 1 · Verified version 1 `.cartes` files, Open, Save a copy, import failures and draft recovery, including cross-tab changes.
+- [x] Jan 2 · Separated quick inserts from editable projects and placed the five developer examples in `Demos/`. Reviewed license boundaries and recorded outstanding rights and notice questions.
+- [x] Jan 2 · Merged seven editable projects into `main`, including **Woven petals** and **Sine ribbons**. Both are static until the animation work. Chrome checked every project using WebGL at 1× and 2× and Canvas 2D.
+
+### Earlier milestones
 
 - [x] 2026-12-17 · Repository audit & architecture
 - [x] 2026-12-18 · Define reusable core boundary
