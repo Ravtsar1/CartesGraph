@@ -8,11 +8,15 @@ Choose **Projects** in the editor or use **Open** to load a downloaded file from
 
 | Project | Try this |
 | --- | --- |
+| [Woven petals](WovenPetals.cartes) | Change `1.575` to `1.9` in **Blue** to move one outline outward. Hide the four warm colors to isolate the other set of curves. |
+| [Sine ribbons](SineRibbons.cartes) | In **Indigo**, change `1.45` to `2`. Compare its peaks with the other eight curves. |
 | [Unit circle](UnitCircle.cartes) | Change the right side from 1 to 4 to double the radius. Zoom out if the larger circle crosses the frame. |
 | [Line and parabola](LineAndParabola.cartes) | Start with two crossings. Change the line to `y = x - 2.25` for one tangency, then `y = x - 3` for no intersections. |
 | [Circle and lines](CircleAndLines.cartes) | Reveal the hidden tangent and compare it with the secant. |
 | [Sum of two sines](SumOfTwoSines.cartes) | Change **Sum** to `y = sin(7*x) + sin(8*x)`. Count the peaks between the two blue curves. |
 | [Sine contours](SineContours.cartes) | Change `0.45` to `0.2` in the first equation. Only the yellow contours expand. |
+
+The first two projects open with the grid hidden. Toggle the grid to see the coordinates. Both are still graphs made of editable equations.
 
 Use **Save a copy** to keep your edited version. Opening the built-in starter again restores its original settings. See the [file and recovery guide](../PROJECTS.md).
 

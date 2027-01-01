@@ -83,7 +83,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 ## Daily plan
 
-All dates below use Asia/Jakarta. The calendar lists the same steps, time estimates and stopping points.
+All dates use Asia/Jakarta. Follow the CartesGraph Development calendar for current session dates. It places the v0.3 animation work on January 8 after project file integration.
 
 ### 2027-01-01 · New Year buffer
 
@@ -139,7 +139,7 @@ Keep this date free. No new work is due.
 
 **Stop** · Offer to create r, validate its range and adjust it with a mouse or keyboard. Budget 260 minutes in total.
 
-### 2027-01-06 · Animate shared variables · v0.3
+### Animate shared variables · v0.3 (January 8 on the calendar)
 
 **Start** · Connect the slider to affected layers and count shader compilations.
 
@@ -149,7 +149,11 @@ Keep this date free. No new work is due.
   - Two layers can share a parameter. A rejected value preserves the last valid state and graph.
 - [ ] **Animation controls** · 95 min · Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path.
   - Animate `y = sin(x + t)`. Pause, change speed and reset without creating an extra draw loop.
+  - [ ] Update both gallery files with one shared phase per project. Start at the current still frame. For a 12-second loop use `p = 2*pi*t/12` with `t` in seconds.
+    - [Woven petals](Examples/WovenPetals.cartes) · Add `+p` inside the cosine for Blue through Mint and `-p` for Rose through Gold. The two groups turn in opposite directions.
+    - [Sine ribbons](Examples/SineRibbons.cartes) · Add `+p`, `-2*p` and `+p` to the three trigonometric arguments in order. Keep each row's original offset.
 - [ ] **v0.3 checkpoint and buffer** · 45 min · Check interactive parameters, animation and the original graph examples. Fix the most important outstanding issue.
+  - [ ] Save and reopen both animated projects offline. Verify pause, speed, the loop boundary and reset against the original still frames. Check that playback uses one loop with no shader recompilation per frame. Retest a version 1 file.
   - Record slider responsiveness, compilation behavior and remaining blockers before beginning multiline programs.
 
 **Stop** · Demonstrate the circle slider and `y = sin(x+t)` with playback, then record the v0.3 result. Budget 270 minutes in total.

@@ -701,16 +701,16 @@
         if (gpu) check(live().length===1,"expected one remaining live program");
         // Exercise the same controls in both renderers and the narrow layout.
         // Capture the browser's actual download Blob without touching the runner's disk.
-        const openExample = async index => {
+        const starter = file => id("starters").querySelector('[data-project="' + file + '"]');
+        const openExample = async button => {
             id("projects").click();
-            const button = id("starters").children[index];
             check(button.scrollWidth <= button.clientWidth + 1, "Project button overflow");
             button.click();
             await settle();
             if (id("replaceProject").open) id("replaceNow").click();
             await settle();
         };
-        await openExample(0);
+        await openExample(starter("SumOfTwoSines.cartes"));
         check(rows.children.length === 3 && id("currentTitle").textContent === "Sum of two sines" && bounds(),
             "Sum of two sines did not render");
         edit("y = sin(7*x) + sin(8*x)", true, field("equation", rows.lastElementChild));
@@ -737,12 +737,12 @@
         };
         const raw = await save(false);
         id("projects").click();
-        id("starters").children[1].click();
+        starter("CircleAndLines.cartes").click();
         await settle();
         check(id("replaceProject").open && !id("dirtyDot").hidden, "download click lost unsaved edits");
         id("replaceProject").close();
         check(await save(true) === raw && id("dirtyDot").hidden, "confirmed export changed project");
-        await openExample(1);
+        await openExample(starter("CircleAndLines.cartes"));
         check(rows.children.length === 3 && field("visible", rows.lastElementChild).getAttribute("aria-pressed") === "false",
             "hidden tangent missing");
         const drop = async text => {
@@ -760,9 +760,9 @@
         check(await save(true) === raw, "project data changed after import");
         report.project = "saved, reopened, compared pixels and data";
         report.starters = [];
-        for (const [i, button] of [...id("starters").children].entries()) {
+        for (const button of id("starters").children) {
             const original = JSON.parse(CartesProjectExamples[button.dataset.project]);
-            await openExample(i);
+            await openExample(button);
             check(id("currentTitle").textContent === original.title &&
                 button.querySelector("b").textContent === original.title, "Starter label mismatch");
             check(bounds() && rows.children.length === original.layers.length, original.title + " did not render");

@@ -11,6 +11,8 @@ const html = bundle(Buffer.from("// p5 replaced for unit tests"), read("licenses
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const paths = [...html.matchAll(/<button type="button" data-project="([^"]+)">/g)].map(match => match[1]);
 const examples = paths.map(file => JSON.parse(read("Examples/" + file)));
+const sines = paths.indexOf("SumOfTwoSines.cartes");
+const circle = paths.indexOf("CircleAndLines.cartes");
 const context = vm.createContext({TextEncoder});
 for (const script of scripts.slice(0,-1)) vm.runInContext(script, context);
 const files = vm.runInContext("CartesProjectFile", context);
@@ -42,6 +44,34 @@ test("gallery captions use the title in the file and a hint without a subject la
     }
 });
 
+test("the grid-free examples use portable equations with contours inside the initial view", () => {
+    const {compile} = require("../Simulator/equation/Equation");
+    for (const [file, count] of [["WovenPetals.cartes", 8], ["SineRibbons.cartes", 9]]) {
+        const project = examples[paths.indexOf(file)];
+        assert.equal(project.view.grid, false);
+        assert.equal(project.layers.length, count);
+        assert.equal(new Set(project.layers.map(row => row.color)).size, count);
+        for (const row of project.layers) {
+            assert.ok(row.visible && row.opacity > 0);
+            const curve = compile(row.source);
+            assert.equal(curve.gpuOnly, false);
+            // The innermost radius is positive. Stay away from atan(0,0).
+            if (file === "WovenPetals.cartes") {
+                for (let i = 0; i < 28; i++) {
+                    const a = Math.PI * i / 14;
+                    const at = r => curve.residual(r * Math.cos(a), r * Math.sin(a));
+                    assert.ok(at(.25) * at(project.view.span / 2) < 0, row.name);
+                }
+            } else {
+                for (let x = -4; x <= 4; x += .25) {
+                    const edge = project.view.span / 2;
+                    assert.ok(curve.residual(x, -edge) * curve.residual(x, edge) < 0, row.name);
+                }
+            }
+        }
+    }
+});
+
 test("reject malformed, executable, oversized and unsupported project data before installation", () => {
     for (const change of [
         p => p.version = 2, p => p.format = "Other", p => p.layers = [],
@@ -52,13 +82,13 @@ test("reject malformed, executable, oversized and unsupported project data befor
         p => p.layers[1].glow = -5, p => p.view.span = 0, p => p.view.x = Infinity,
         p => p.view.markers = 1, p => p.view.grid = null, p => delete p.layers[0].name
     ]) {
-        const p = structuredClone(examples[0]);
+        const p = structuredClone(examples[sines]);
         change(p);
         assert.throws(() => files.validate(p));
     }
     assert.throws(() => files.decode("{"), /JSON/);
     assert.throws(() => files.decode("\u03c0".repeat(131073)), /256 KiB/);
-    const draft = structuredClone(examples[1]);
+    const draft = structuredClone(examples[circle]);
     draft.layers[2].source = "";
     assert.throws(() => files.decode(files.encode(draft, {draft:true})), /empty/);
 });
@@ -176,7 +206,7 @@ async function editor(storage = new Storage()) {
 test("open an example, edit the graph and reopen the downloaded copy in a fresh editor", async () => {
     const {id, row, pick, save, storage, warns} = await editor();
     assert.equal(row(0,"equation").value, "x^2 + y^2 = 4");
-    await pick(0);
+    await pick(sines);
     const input = row(2,"equation");
     input.value = "y = sin(7*x) + sin(8*x)";
     input.oninput();
@@ -216,7 +246,7 @@ test("unconfirmed downloads retain warnings and drafts, even through Save a copy
     const canceled = await save("My graph", false);
     assert.ok(warns());
     assert.equal(storage.length, 1);
-    await pick(1);
+    await pick(circle);
     assert.ok(id("replaceProject").open);
     id("keepCopy").click();
     id("projectSave").close();
@@ -224,7 +254,7 @@ test("unconfirmed downloads retain warnings and drafts, even through Save a copy
     assert.deepEqual(await save("My graph"), canceled);
     assert.equal(warns(), false);
     assert.equal(storage.length, 0);
-    await pick(1);
+    await pick(circle);
     assert.equal(id("currentTitle").textContent, "Circle and lines");
 });
 
@@ -232,16 +262,16 @@ test("bad imports and renderer failures leave all rows, unsaved edits and resour
     const {id, row, renderer, load, warns} = await editor();
     id("markers").click();
     const original = row(0,"equation");
-    for (const value of ["{", JSON.stringify({...examples[0],version:99}), "x".repeat(262145)]) {
+    for (const value of ["{", JSON.stringify({...examples[sines],version:99}), "x".repeat(262145)]) {
         await load(value);
         assert.ok(id("projectError").open);
         assert.ok(!id("replaceProject").open);
         id("projectError").close();
     }
-    await load(JSON.stringify(examples[1]));
+    await load(JSON.stringify(examples[circle]));
     id("replaceProject").close();
     assert.ok(warns());
-    await load(JSON.stringify(examples[1]));
+    await load(JSON.stringify(examples[circle]));
     renderer.fail = 2;
     id("replaceNow").click();
     await tick();
@@ -290,7 +320,7 @@ test("storage quota errors leave manual export available", async () => {
 
 test("quick formulas edit one row and layered presets append without reframing", async () => {
     const {id, pick, save} = await editor();
-    await pick(0);
+    await pick(sines);
     id("plus").click();
     const buttons = id("exampleList").children.flatMap(s => s.children).filter(b => b.onclick && !b.disabled);
     const one = buttons.find(b => b.dataset.expression);
@@ -299,7 +329,7 @@ test("quick formulas edit one row and layered presets append without reframing",
     await tick();
     const result = await save("Quick");
     assert.equal(result.layers[0].source, one.dataset.expression);
-    assert.deepEqual(result.layers.slice(1), examples[0].layers.slice(1));
+    assert.deepEqual(result.layers.slice(1), examples[sines].layers.slice(1));
     assert.equal(result.view.span, 6.4*.8);
     multiple.click();
     await tick();
@@ -349,8 +379,8 @@ test("invalid UTF-8 cannot change a project title or replace an edit", async () 
     const {id, load, warns, row} = await editor();
     const input = row(0,"equation");
     id("grid").click();
-    const bytes = Buffer.from(JSON.stringify(examples[0]));
-    bytes[bytes.indexOf(examples[0].title)] = 255;
+    const bytes = Buffer.from(JSON.stringify(examples[sines]));
+    bytes[bytes.indexOf(examples[sines].title)] = 255;
     await load(bytes);
     assert.match(id("projectProblem").textContent, /UTF-8/);
     assert.equal(row(0,"equation"), input);
@@ -360,7 +390,7 @@ test("invalid UTF-8 cannot change a project title or replace an edit", async () 
 test("blocked browser storage leaves local imports and downloads available", async () => {
     const storage = new Proxy({}, {get() { throw Error("Storage disabled"); }});
     const {id, load, save, warns} = await editor(storage);
-    await load(JSON.stringify(examples[0]));
+    await load(JSON.stringify(examples[sines]));
     id("markers").click();
     assert.ok(warns());
     id("projects").click();
@@ -394,7 +424,7 @@ test("recheck draft storage when another tab changes or clears an active backup"
 test("restoring a previous formatted draft tolerates a damaged neighbor and preserves both records", async () => {
     const storage = new Storage();
     const key = "CartesGraph.draft.v1.";
-    const older = JSON.stringify({updated:100, data:JSON.stringify(examples[0],null,2)+"\n"});
+    const older = JSON.stringify({updated:100, data:JSON.stringify(examples[sines],null,2)+"\n"});
     storage.setItem(key + "one", older);
     storage.setItem(key + "broken", "{");
     const {id, row, warns} = await editor(storage);
@@ -403,7 +433,7 @@ test("restoring a previous formatted draft tolerates a damaged neighbor and pres
     assert.match(id("draftStatus").textContent, /damaged draft/);
     id("drafts").children[0].children[0].click();
     await tick();
-    assert.equal(row(2,"equation").value, examples[0].layers[2].source);
+    assert.equal(row(2,"equation").value, examples[sines].layers[2].source);
     assert.ok(warns());
     assert.equal(storage.getItem(key + "one"), older);
     assert.equal(storage.getItem(key + "broken"), "{");
@@ -448,9 +478,9 @@ test("gallery data goes through the file reader before it can replace any row", 
     const {id, row, pick, warns, gallery} = await editor();
     const input = row(0,"equation");
     id("markers").click();
-    for (const bad of ["{", " ".repeat(262145), JSON.stringify({...examples[0],version:2})]) {
-        gallery[paths[0]] = bad;
-        await pick(0);
+    for (const bad of ["{", " ".repeat(262145), JSON.stringify({...examples[sines],version:2})]) {
+        gallery[paths[sines]] = bad;
+        await pick(sines);
         assert.ok(id("projectError").open);
         assert.ok(!id("replaceProject").open);
         assert.equal(row(0,"equation"),input);

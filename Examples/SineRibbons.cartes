@@ -1,0 +1,104 @@
+{
+  "format": "CartesGraph",
+  "version": 1,
+  "title": "Sine ribbons",
+  "view": {
+    "x": 0,
+    "y": 0,
+    "span": 4.85,
+    "grid": false,
+    "markers": false
+  },
+  "layers": [
+    {
+      "name": "Indigo",
+      "source": "y = 1.45*sin(x - 0.7)*cos(0.7*x - 0.7) - 0.32*cos(2*x - 0.7)",
+      "color": "#706fff",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    },
+    {
+      "name": "Blue",
+      "source": "y = 1.45*sin(x - 0.525)*cos(0.7*x - 0.525) - 0.32*cos(2*x - 0.525)",
+      "color": "#629fff",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    },
+    {
+      "name": "Sky",
+      "source": "y = 1.45*sin(x - 0.35)*cos(0.7*x - 0.35) - 0.32*cos(2*x - 0.35)",
+      "color": "#54d2ff",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    },
+    {
+      "name": "Mint",
+      "source": "y = 1.45*sin(x - 0.175)*cos(0.7*x - 0.175) - 0.32*cos(2*x - 0.175)",
+      "color": "#86ffe4",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    },
+    {
+      "name": "Cream",
+      "source": "y = 1.45*sin(x)*cos(0.7*x) - 0.32*cos(2*x)",
+      "color": "#fff4c6",
+      "visible": true,
+      "lineWidth": 2.5,
+      "opacity": 96,
+      "glow": 70,
+      "radius": 10
+    },
+    {
+      "name": "Apricot",
+      "source": "y = 1.45*sin(x + 0.175)*cos(0.7*x + 0.175) - 0.32*cos(2*x + 0.175)",
+      "color": "#ffbc83",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    },
+    {
+      "name": "Coral",
+      "source": "y = 1.45*sin(x + 0.35)*cos(0.7*x + 0.35) - 0.32*cos(2*x + 0.35)",
+      "color": "#ff847a",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    },
+    {
+      "name": "Pink",
+      "source": "y = 1.45*sin(x + 0.525)*cos(0.7*x + 0.525) - 0.32*cos(2*x + 0.525)",
+      "color": "#ff68a4",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    },
+    {
+      "name": "Violet",
+      "source": "y = 1.45*sin(x + 0.7)*cos(0.7*x + 0.7) - 0.32*cos(2*x + 0.7)",
+      "color": "#d074ff",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 96,
+      "glow": 55,
+      "radius": 10
+    }
+  ]
+}

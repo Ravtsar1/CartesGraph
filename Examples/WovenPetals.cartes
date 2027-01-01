@@ -1,0 +1,94 @@
+{
+  "format": "CartesGraph",
+  "version": 1,
+  "title": "Woven petals",
+  "view": {
+    "x": 0,
+    "y": 0,
+    "span": 6.65,
+    "grid": false,
+    "markers": false
+  },
+  "layers": [
+    {
+      "name": "Blue",
+      "source": "hypot(x,y) = 1.575 + 1.2*cos(7*atan(y,x) - 1.8*hypot(x,y) + 2)",
+      "color": "#5486ff",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 95,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Azure",
+      "source": "hypot(x,y) = 1.625 + 1.2*cos(7*atan(y,x) - 1.8*hypot(x,y) + 1.5)",
+      "color": "#32caff",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 95,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Turquoise",
+      "source": "hypot(x,y) = 1.675 + 1.2*cos(7*atan(y,x) - 1.8*hypot(x,y) + 1)",
+      "color": "#42ebd9",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 95,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Mint",
+      "source": "hypot(x,y) = 1.725 + 1.2*cos(7*atan(y,x) - 1.8*hypot(x,y) + 0.5)",
+      "color": "#beffe1",
+      "visible": true,
+      "lineWidth": 1.75,
+      "opacity": 95,
+      "glow": 55,
+      "radius": 8
+    },
+    {
+      "name": "Rose",
+      "source": "hypot(x,y) = 1.575 + 1.2*cos(7*atan(y,x) + 1.8*hypot(x,y) + 1.2)",
+      "color": "#ff538a",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 95,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Coral",
+      "source": "hypot(x,y) = 1.625 + 1.2*cos(7*atan(y,x) + 1.8*hypot(x,y) + 1.7)",
+      "color": "#ff8469",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 95,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Amber",
+      "source": "hypot(x,y) = 1.675 + 1.2*cos(7*atan(y,x) + 1.8*hypot(x,y) + 2.2)",
+      "color": "#ffc56b",
+      "visible": true,
+      "lineWidth": 1.5,
+      "opacity": 95,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Gold",
+      "source": "hypot(x,y) = 1.725 + 1.2*cos(7*atan(y,x) + 1.8*hypot(x,y) + 2.7)",
+      "color": "#fff1aa",
+      "visible": true,
+      "lineWidth": 1.75,
+      "opacity": 95,
+      "glow": 55,
+      "radius": 8
+    }
+  ]
+}

@@ -27,9 +27,9 @@
         input.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter"}));
         await until(() => id("status").textContent === "Live" && !id("dirtyDot").hidden, "edited graph");
     }
-    async function example(index, title) {
+    async function example(file, title) {
         id("projects").click();
-        id("starters").children[index].click();
+        id("starters").querySelector('[data-project="' + file + '"]').click();
         await until(() => id("currentTitle").textContent === title, title);
     }
     function open(bytes) {
@@ -47,7 +47,7 @@
         await until(() => !id("projects").disabled, "editor startup");
         check(id("engine").textContent === "Canvas 2D", "Expected the offline fallback");
         if (!report.phase) {
-            await example(0, "Sum of two sines");
+            await example("SumOfTwoSines.cartes", "Sum of two sines");
             await edit(2, "y = sin(7*x) + sin(8*x)");
             control(1, "visible").click();
             id("grid").click();
@@ -76,7 +76,7 @@
             report.downloadBytes = exported.byteLength;
             id("confirmSave").click();
             check(id("dirtyDot").hidden && !records().length, "Confirmed copy retained an active draft");
-            await example(1, "Circle and lines");
+            await example("CircleAndLines.cartes", "Circle and lines");
             open(exported);
             await until(() => id("currentTitle").textContent === "Sines-7-8", "file import");
             check(pixels() === before, "Downloaded file changed the graph");
