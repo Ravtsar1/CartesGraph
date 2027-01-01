@@ -10,7 +10,7 @@ The [editor](Editor/index.html) draws independent one-line equations over the da
 
 The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The v0.2 review and discontinuity investigation finished on December 30.
 
-Seven [gallery projects](Examples/README.md) are available on `main`. **Woven petals** and **Sine ribbons** are still graphs. Their playback and offline checks are due January 7.
+Seven [gallery projects](Examples/README.md) are available on `main`. **Woven petals** and **Sine ribbons** are still graphs. Their playback and offline checks are due January 8.
 
 [Merged editor](https://github.com/Ravtsar1/CartesGraph/commit/a42fada55ddb2152b7ea3a0c676a6d63691a11e9) · [Chrome checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/53175429596) · [Main branch checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/53176160025)
 
@@ -22,7 +22,7 @@ The original January 3–6 review, parser, pole and jump work finished on Decemb
 
 ### December 31 results
 
-The original January 7 and 8 tasks finished early. Under **Quick examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs in that run matched their respective previews, including a panned graph with another layer behind the ring.
+The original January 8 and 8 tasks finished early. Under **Quick examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs in that run matched their respective previews, including a panned graph with another layer behind the ring.
 
 The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAINS.md) and two-circle toggle are now in the editor. The [latest plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906155873) checked both marker settings. All 28 PNG comparisons matched their previews across WebGL 2 and Canvas 2D at 1× and 2×. The [editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906442145) covered the gallery and interactive editing. The portable file includes 65 examples and 126 function names. Catalog coverage records which symbolic rules exist and where they stop.
 
@@ -48,30 +48,31 @@ Add bounded loops only after local scope, branch handling and error locations ar
 
 ## January 2027 schedule
 
-Start **Sunday, January 3** by saving cases that expose incorrect or missing markers. Use those cases on January 4–5 to verify symbolic domain and boundary rules before adding sliders and playback.
+Start **Sunday, January 3** by saving cases that expose incorrect or missing markers. Use those cases on January 4–5 to verify symbolic domain and boundary rules before adding sliders and playback. Measure multi-layer lag on January 3, implement batching and shared glow on January 6, then test static-layer caching on January 10 against real playback.
 
-The **January 19** review decides whether the editor is ready for v1.0. Keep January 20–24 open for fixes, retests or rest. The library work is conditional on editor stability. Publishing, deploying and merging further changes each require approval.
+The **January 20** review decides whether the editor is ready for v1.0. Keep January 21–24 open for fixes, retests or rest. The library work is conditional on editor stability. Publishing, deploying and merging further changes each require approval.
 
 | Date | Planned outcome | Budget |
 | --- | --- | ---: |
-| Jan 3 | Save discontinuity cases before changing the solver | 210 min |
+| Jan 3 | Save discontinuity cases and profile redraws | 275 min |
 | Jan 4 | Separate domains from jumps and compose rules | 270 min |
 | Jan 5 | Resolve modulo and periodic thresholds | 280 min |
-| Jan 6 | Save a circle with an adjustable radius | 260 min |
-| Jan 7 | Animate Woven petals and Sine ribbons · v0.3 | 270 min |
-| Jan 8 | Compile an optional multiline program | 265 min |
-| Jan 9 | Validate programs and recover both drafts | 140 min |
-| Jan 10 | Edit Equation and Program layers together | 220 min |
-| Jan 11 | Draw and save a Mandelbrot set | 275 min |
-| Jan 12 | Add Julia sets and one-line fractal presets | 260 min |
-| Jan 13 | Bind sliders and buttons to the graph | 250 min |
-| Jan 14 | Save an adjustable sum of two sines · v0.4 | 260 min |
-| Jan 15 | Present and share an editable project · v0.5 | 260 min |
-| Jan 16 | Benchmark rendering and verify graph accuracy | 270 min |
+| Jan 6 | Batch compatible layers and share glow | 275 min |
+| Jan 7 | Save a circle with an adjustable radius | 260 min |
+| Jan 8 | Animate Woven petals and Sine ribbons · v0.3 | 270 min |
+| Jan 9 | Compile an optional multiline program | 265 min |
+| Jan 10 | Check program recovery and cache static layers | 235 min |
+| Jan 11 | Edit Equation and Program layers together | 220 min |
+| Jan 12 | Draw and save a Mandelbrot set | 275 min |
+| Jan 13 | Add Julia sets and one-line fractal presets | 260 min |
+| Jan 14 | Bind sliders and buttons to the graph | 250 min |
+| Jan 15 | Save an adjustable sum of two sines · v0.4 | 260 min |
+| Jan 16 | Present and share an editable project · v0.5 | 260 min |
 | Jan 17 | Check precision, gallery files and distribution notices | 205 min |
-| Jan 18 | Verify the editor release candidate | 265 min |
-| Jan 19 | Decide whether the editor is ready for v1.0 | 150 min |
-| Jan 20–24 | Editor fixes, retests or rest | Open |
+| Jan 18 | Benchmark rendering and verify graph accuracy | 270 min |
+| Jan 19 | Verify the editor release candidate | 265 min |
+| Jan 20 | Decide whether the editor is ready for v1.0 | 150 min |
+| Jan 21–24 | Editor fixes, retests or rest | Open |
 | Jan 25 | Test a reusable library package | 135 min |
 | Jan 26 | Try iframe, p5 and web component integrations | 185 min |
 | Jan 27 | Review the API, examples and compatibility | 110 min |
@@ -99,9 +100,9 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 ## Daily plan
 
-### 2027-01-03 · Save discontinuity cases before changing the solver
+### 2027-01-03 · Save discontinuity cases and profile redraws
 
-**210 min** · Start with the seven-project build on `main`. Run the existing pixel tests and save the cases that still fail on `development`.
+**275 min** · Start with the seven-project build on `main`. Run the existing pixel tests and save the cases that still fail on `development`.
 
 - [ ] **Check periodic and nested examples** · 60 min · Use Sawtooth, Staircase, Alternating steps and Repeating triangles from Quick examples. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
   - Record which checks pass and which require the upcoming threshold or modulo rules. Verify against hand-derived values around negative, zero and positive boundaries. Keep an unsupported nested case as a control.
@@ -109,8 +110,10 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
   - The checks distinguish membership, endpoint symbols and curve pixels. Confirm the baseline still passes and record new failing inputs for the next session without weakening existing expectations.
 - [ ] **Check saved discontinuous graphs** · 60 min · Create an editable project comparing Sawtooth, Alternating steps and Repeating triangles. Reopen it through the file picker and offline gallery, recording unresolved cases for the next solver pass.
   - The same layers, camera and marker preferences return. Missing symbolic rules stay visible in the report.
+- [ ] **Profile multi-layer rendering** · 65 min · After the discontinuity tests, replay fixed pans and zooms with 1, 4, 8, 9, 16 and 32 visible curves. Include Woven petals and Sine ribbons at 1× and 2× with glow on and off. Record browser, GPU, resolution, warm median and p95 frame times, draw calls and separate edit-to-first-frame and shader compilation times.
+  - Save reproducible baselines and PNGs. Separate CPU state changes, coverage, blur and compositing costs. Rank the measured bottlenecks.
 
-**Stop** · Keep the existing checks passing. Save the failing inputs, expected values and screenshots for January 4–5. Leave the rest of Sunday free.
+**Stop** · Keep the existing checks passing. Save the failing inputs, expected values and screenshots for January 4–5. Save layer timings and reference images for January 6.
 
 ### 2027-01-04 · Separate domains from jumps and compose rules
 
@@ -138,7 +141,20 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Check markers, continuous joins and PNGs in WebGL and Canvas. Update the offline guide and domain reference.
 
-### 2027-01-06 · Save a circle with an adjustable radius
+### 2027-01-06 · Batch compatible layers and share glow
+
+**275 min** · Use the January 3 measurements to decide which work to combine. Keep the existing path available as a reference.
+
+- [ ] **Implement batched curve coverage** · 105 min · Use the January 3 profile. Compare individual shaders, a combined shader and small batches. Implement compatible adjacent equations in RGBA coverage channels, initially up to four per batch. Compare MRT only if useful. Keep independent shaders for incompatible layers or failed links.
+  - Isolate errors, retain the last valid frame and rebuild only changed batches. Compare compilation latency as well as redraw time.
+- [ ] **Share glow and preserve layer order** · 90 min · Blur compatible coverage channels together with a shared kernel. Keep per-layer colors, gain, opacity, widths and endpoint masks. Preserve bottom-row priority, texture sampling of the grid, and mixed glow radii with separate passes where needed. Skip blur for zero glow.
+  - Check crossings, hollow markers, steep slopes and asymptotes against the original renderer. Verify reordering, visibility and PNG output.
+- [ ] **Benchmark and select the rendering path** · 80 min · Replay the January 3 comparisons on identical hardware. Compare WebGL pixels and exported PNGs at both densities. Test Canvas fallback and resource cleanup. Check edits, pan, zoom, resizing and hidden layers.
+  - Enable batching only where measurements show a repeatable improvement with equivalent output. Document regressions, memory use and the working fallback before starting sliders.
+
+**Stop** · Publish the before and after measurements in the development notes. Leave slower or visually incorrect paths disabled.
+
+### 2027-01-07 · Save a circle with an adjustable radius
 
 **260 min** · Open Unit circle. Try `x^2 + y^2 = r^2` and keep the original file readable.
 
@@ -151,12 +167,12 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Allow creation and keyboard adjustment of a validated parameter without changing unrelated layers.
 
-### 2027-01-07 · Animate Woven petals and Sine ribbons · v0.3
+### 2027-01-08 · Animate Woven petals and Sine ribbons · v0.3
 
 **270 min** · Connect sliders to the renderer and count shader compilations.
 
 - [ ] **Reactive GPU updates** · 85 min · Connect numeric changes to shader uniforms. Refresh only affected layers. Count compilations during ordinary updates.
-  - Moving the slider changes the circle without recompiling on each step. Record the measured compilation count.
+  - Moving the slider changes the circle without recompiling on each step. Record the measured compilation count. A slider update must reuse the compiled batch.
 - [ ] **Variable validation and catch-up** · 45 min · Test shared parameters, invalid inputs, duplicate names, removal and multiple layer bindings. Keep this as a light review.
   - Two layers can share a parameter. A rejected value preserves the last valid state and graph.
 - [ ] **Animation controls** · 95 min · Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path. Apply the same clock to every curve within a project.
@@ -165,12 +181,12 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
   - [Woven petals](Examples/WovenPetals.cartes) · Add `+p` inside the cosine for Blue through Mint and `-p` for Rose through Gold. The two groups turn in opposite directions.
   - [Sine ribbons](Examples/SineRibbons.cartes) · Add `+p`, `-2*p` and `+p` to the three trigonometric arguments in order. Keep each row’s original offset.
 - [ ] **Save an animated project · v0.3** · 45 min · Check slider response, uniform updates and animation. Save and reopen both Woven petals and Sine ribbons with shared parameters and playback settings. Recheck the first equation-only file.
-  - The saved project restores the same parameter values without spawning another loop. Record the compilation count and blockers.
+  - The saved project restores the same parameter values without spawning another loop. Record the compilation count, warmed frame times and blockers. Compare with the January 6 measurements.
   - Refresh the bundled gallery. Save and reopen both projects offline, check pause and speed, compare reset with the original stills, and check the loop boundary. Verify a single draw loop and no shader recompilation per frame.
 
 **Stop** · Compare both reopened projects with their original stills. Record frame-loop and shader compilation counts.
 
-### 2027-01-08 · Compile an optional multiline program
+### 2027-01-09 · Compile an optional multiline program
 
 **265 min** · Use the one-line circle as the reference. Keep Equation as the default.
 
@@ -183,21 +199,23 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Match sampled values in both modes and locate invalid statements by line and column.
 
-### 2027-01-09 · Validate programs and recover both drafts
+### 2027-01-10 · Check program recovery and cache static layers
 
-**140 min** · Use the existing multiline parser and saved circle.
+**235 min** · Use the existing multiline parser and saved circle.
 
 - [ ] **Program validation and resource limits** · 65 min · Limit source size, nesting, generated operations and compile effort. Reject unknown statements and any unbounded execution. Test rapid edits and cleanup.
   - Reject oversized and invalid programs with a clear location. One-line expressions still work and old GPU resources are released.
 - [ ] **Preserve mixed project drafts** · 75 min · Prepare a file with one Equation and one Program sharing a parameter. Define serialization of both drafts and the active mode, including validation and resource caps on reopen.
-  - A round trip keeps source text and active mode. Corrupt or oversized data leaves the open project intact. Retest older files, local drafts, cross-tab conflicts and the two January 7 animated projects.
+  - A round trip keeps source text and active mode. Corrupt or oversized data leaves the open project intact. Retest older files, local drafts, cross-tab conflicts and the two January 8 animated projects.
   - Preserve layer order, style, camera, parameters and authored settings through recovery. Reject malformed projects before replacing the open graph.
+- [ ] **Implement and test static-layer caching** · 95 min · After the program recovery checks, reuse contiguous unchanged layers during playback where blending permits. Invalidate on viewport, density, grid, style, visibility, order, formula and relevant parameter changes. Limit memory and release stale resources.
+  - Compare a mixed static and animated scene against full redraws and both fully animated gallery projects. Check reset, PNG, no stale pixels and no per-frame shader recompilation. Keep caching only for measured wins.
 
-**Stop** · Verify limits before execution, test both drafts and keep the remaining time for program recovery issues.
+**Stop** · Verify limits before execution, test both drafts and compare cached output with a full redraw before enabling reuse.
 
-### 2027-01-10 · Edit Equation and Program layers together
+### 2027-01-11 · Edit Equation and Program layers together
 
-**220 min** · Use the January 9 mixed project to test branches and editing. Prioritize integration and recovery on Sunday.
+**220 min** · Use the January 10 mixed project to test branches and editing. Prioritize integration and recovery.
 
 - [ ] **Program branches and scope** · 75 min · Add if and else with explicit block scope. Reuse the one-line conditional and the rules for undefined regions.
   - A piecewise program and its one-line equivalent draw the same disconnected branches. Reject incompatible types, missing returns and leaked local names.
@@ -208,7 +226,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Check mode switches, error recovery, both drafts, bindings and resizing.
 
-### 2027-01-11 · Draw and save a Mandelbrot set
+### 2027-01-12 · Draw and save a Mandelbrot set
 
 **275 min** · Use the existing shader and CPU reference for comparison.
 
@@ -221,7 +239,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Reopen an editable bounded program with a field palette and the expected escape counts.
 
-### 2027-01-12 · Add Julia sets and one-line fractal presets
+### 2027-01-13 · Add Julia sets and one-line fractal presets
 
 **260 min** · Use the same bounded evaluator for both project types.
 
@@ -234,7 +252,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Match reference counts in both modes and reopen the gallery files.
 
-### 2027-01-13 · Bind sliders and buttons to the graph
+### 2027-01-14 · Bind sliders and buttons to the graph
 
 **250 min** · Start with a parameter shared across two layers.
 
@@ -247,7 +265,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · A configured slider and playback or reset button update the intended graph.
 
-### 2027-01-14 · Save an adjustable sum of two sines · v0.4
+### 2027-01-15 · Save an adjustable sum of two sines · v0.4
 
 **260 min** · Start from Sum of two sines. Keep the original project available for comparison.
 
@@ -263,7 +281,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Save and reopen the adjustable graph with the same time, controls and layers. Use a descriptive title in the gallery.
 
-### 2027-01-15 · Present and share an editable project · v0.5
+### 2027-01-16 · Present and share an editable project · v0.5
 
 **260 min** · Open Adjustable sine sum with its custom controls.
 
@@ -278,19 +296,6 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Return from fullscreen with state intact and hand a working copy to another browser session.
 
-### 2027-01-16 · Benchmark rendering and verify graph accuracy
-
-**270 min** · Use the same machine and saved views for all comparisons. Include Woven petals and Sine ribbons during playback.
-
-- [ ] **GPU benchmark comparison** · 80 min · Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
-  - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
-- [ ] **Targeted rendering optimization** · 85 min · Fix one measured bottleneck with a small change. Keep mathematical behavior stable.
-  - Repeat affected measurements and document the result. Defer major redesigns.
-- [ ] **Mathematical correctness tests** · 105 min · Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
-  - Record a regression summary with reproducible failures, any unresolved domains, and known rendering limits.
-
-**Stop** · Compare timings and recheck ordinary equations, jumps, implicit curves and fractal counts.
-
 ### 2027-01-17 · Check precision, gallery files and distribution notices
 
 **205 min** · Check the offline gallery and saved files in a fresh session.
@@ -300,11 +305,24 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 - [ ] **Audit the public example gallery** · 75 min · Open every public .cartes file offline. Check the original seven, including Woven petals and Sine ribbons, plus all new projects with jumps, controls, programs or fractal fields. Include a simple editable flower and an older v1 file. Keep JavaScript references in developer documentation.
   - Each listed project opens, edits and saves a copy. No example requires hand-editing JavaScript. Document any unsupported effect and the verified project count.
 - [ ] **Verify notices and rebuild the portable editor** · 35 min · Prepare the exact p5.js sources and build inputs alongside the candidate. Rebuild with the stock file and a compatible replacement. Check Help → Licenses in the hosted and offline builds. Check font, add-on and shader notices and record the source locations. Verify the replacement works offline.
-  - Finish with a reproducible handoff or a specific blocker for the January 18 release candidate. Keep this local. Do not publish.
+  - Finish with a reproducible handoff or a specific blocker for the January 19 release candidate. Keep this local. Do not publish.
 
 **Stop** · Record the outcome for every file and verify the rebuilt portable editor. Keep the remaining Sunday buffer free.
 
-### 2027-01-18 · Verify the editor release candidate
+### 2027-01-18 · Benchmark rendering and verify graph accuracy
+
+**270 min** · Use the same machine and saved views for all comparisons. Repeat the January 3, 6 and 10 comparisons with batching and caching independently enabled and disabled. Include Woven petals and Sine ribbons during playback.
+
+- [ ] **GPU benchmark comparison** · 80 min · Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
+  - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
+- [ ] **Targeted rendering optimization** · 85 min · Fix one measured bottleneck with a small change. Keep mathematical behavior stable.
+  - Repeat affected measurements and document the result. Defer major redesigns.
+- [ ] **Mathematical correctness tests** · 105 min · Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
+  - Record a regression summary with reproducible failures, any unresolved domains, and known rendering limits.
+
+**Stop** · Repeat affected gallery and portable checks after any optimization. Compare timings and recheck ordinary equations, jumps, implicit curves and fractal counts.
+
+### 2027-01-19 · Verify the editor release candidate
 
 **265 min** · Open the gallery and simulate a first visit in available browsers.
 
@@ -317,19 +335,19 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Verify the standalone editor, project links and documentation. Record blockers without publishing.
 
-### 2027-01-19 · Decide whether the editor is ready for v1.0
+### 2027-01-20 · Decide whether the editor is ready for v1.0
 
 **150 min** · Read the test results, compatibility matrix and release notes.
 
 - [ ] **Editor v1.0 readiness review** · 150 min · Assess whether a new user can open the editor, create, save, reopen, present and share a project. Review accuracy, offline behavior, performance, compatibility and remaining blockers. Keep public library packaging outside the editor release criteria. Include unresolved license and dependency issues in the release decision. Confirm the editor can ship independently of the library split. Keep the January 25–29 library work conditional on a stable editor.
   - Record a go or no-go decision, evidence and a follow-up plan. No automated publishing, deployment or merge. Start optional library work only if the editor is stable.
-  - If a check fails, record the blocking case, the next fix and the retest. Keep January 20–24 available for this work or rest.
+  - If a check fails, record the blocking case, the next fix and the retest. Keep January 21–24 available for this work or rest.
 
 **Stop** · Record the decision and remaining risks. Release approval stays separate.
 
 ## Optional library work
 
-Start only if the January 19 review clears the editor. Use these sessions for outstanding editor blockers first. Keep the editor usable without a separate SDK. Keep the existing repository intact during extraction tests.
+Start only if the January 20 review clears the editor. Use these sessions for outstanding editor blockers first. Keep the editor usable without a separate SDK. Keep the existing repository intact during extraction tests.
 
 ### 2027-01-25 · Test a reusable library package
 
