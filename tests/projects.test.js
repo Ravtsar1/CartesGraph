@@ -2,19 +2,30 @@ const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {webcrypto} = require("node:crypto");
 const vm = require("node:vm");
-const {read} = require("./p5-fixture");
+const {root, read} = require("./p5-fixture");
+const {readdirSync} = require("node:fs");
+const {join} = require("node:path");
 const {bundle} = require("../Editor/standalone");
 
 const html = bundle(Buffer.from("// p5 replaced for unit tests"), read("licenses/p5-LGPL-2.1.txt"), {localP5:true});
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-const paths = ["Physics/Beats", "Mathematics/CircleStudy", "Artistic/StandingWaves"];
-const examples = paths.map(file => JSON.parse(read("Examples/" + file + ".cartes")));
+const paths = [...html.matchAll(/<button type="button" data-project="([^"]+)">/g)].map(match => match[1]);
+const examples = paths.map(file => JSON.parse(read("Examples/" + file)));
 const context = vm.createContext({TextEncoder});
 for (const script of scripts.slice(0,-1)) vm.runInContext(script, context);
 const files = vm.runInContext("CartesProjectFile", context);
 
 test("version 1 example files match the offline gallery including hidden layers", () => {
-    assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(CartesProjectExamples)", context)), examples);
+    const gallery = vm.runInContext("CartesProjectExamples", context);
+    const disk = readdirSync(join(root, "Examples"), {recursive:true, withFileTypes:true})
+        .filter(entry => entry.isFile()).map(entry => join(entry.parentPath ?? entry.path, entry.name)
+            .slice(join(root, "Examples").length + 1).replaceAll("\\", "/"));
+    assert.deepEqual(disk.sort(), [...paths, "README.md", "LICENSE.txt"].sort());
+    assert.equal(read("Examples/LICENSE.txt"), read("Simulator/LICENSE.txt"));
+    assert.deepEqual(Object.keys(gallery), paths);
+    for (const path of paths) assert.equal(gallery[path], read("Examples/" + path));
+    assert.ok(paths.includes("Mathematics/UnitCircle.cartes"));
+    assert.ok(paths.includes("Mathematics/LineAndParabola.cartes"));
     for (const project of examples) {
         const text = files.encode(project);
         assert.deepEqual(JSON.parse(text), project);
@@ -94,7 +105,11 @@ async function editor(storage = new Storage()) {
         ids.set(key, new Element());
     }
     const id = key => { assert.ok(ids.has(key), key); return ids.get(key); };
-    for (const project of examples) id("starters").append(new Element());
+    for (const path of paths) {
+        const button = new Element();
+        button.dataset.project = path;
+        id("starters").append(button);
+    }
     const document = Object.assign(new Element(), {
         getElementById:id, body:new Element(), querySelectorAll:() => [], fonts:{load:() => Promise.resolve()},
         createElement:() => new Element()
@@ -145,7 +160,8 @@ async function editor(storage = new Storage()) {
         window.emit("beforeunload", {preventDefault() { warning = true; }});
         return warning;
     };
-    return {id, row, pick, load, save, warns, renderer, storage};
+    const gallery = vm.runInContext("CartesProjectExamples", env);
+    return {id, row, pick, load, save, warns, renderer, storage, gallery};
 }
 
 test("open an example, edit the graph and reopen the downloaded copy in a fresh editor", async () => {
@@ -383,4 +399,53 @@ test("restoring a previous formatted draft tolerates a damaged neighbor and pres
     assert.equal(storage.getItem(key + "one"), older);
     assert.equal(storage.getItem(key + "broken"), "{");
     assert.equal(storage.size, 3);
+});
+
+test("each gallery starter matches opening its file and always starts as a fresh copy", async () => {
+    const {id, row, load, save, pick} = await editor();
+    for (const [i, original] of examples.entries()) {
+        await pick(i);
+        const fromGallery = await save(original.title);
+        row(0, "visible").click();
+        id("plus").click();
+        const edited = await save("Local changes");
+        assert.notDeepEqual(edited.view, original.view);
+        await load(read("Examples/" + paths[i]));
+        assert.deepEqual(await save(original.title), fromGallery);
+        await pick(i);
+        assert.deepEqual(await save(original.title), original);
+    }
+});
+
+test("a quick insert keeps a single-row project's view and full replacement protects it", async () => {
+    const {id, row, save, pick} = await editor();
+    await pick(paths.indexOf("Mathematics/UnitCircle.cartes"));
+    id("plus").click();
+    const insert = id("exampleList").children.flatMap(s => s.children)
+        .find(button => button.dataset.expression && !button.disabled);
+    insert.click();
+    await tick();
+    const index = paths.indexOf("Mathematics/LineAndParabola.cartes");
+    await pick(index);
+    assert.ok(id("replaceProject").open);
+    id("replaceProject").close();
+    assert.equal(row(0,"equation").value, insert.dataset.expression);
+    assert.equal((await save("Keep")).view.span, 3.2 * .8);
+    await pick(index);
+    assert.deepEqual(await save(examples[index].title), examples[index]);
+});
+
+test("gallery data goes through the file reader before it can replace any row", async () => {
+    const {id, row, pick, warns, gallery} = await editor();
+    const input = row(0,"equation");
+    id("markers").click();
+    for (const bad of ["{", " ".repeat(262145), JSON.stringify({...examples[0],version:2})]) {
+        gallery[paths[0]] = bad;
+        await pick(0);
+        assert.ok(id("projectError").open);
+        assert.ok(!id("replaceProject").open);
+        assert.equal(row(0,"equation"),input);
+        assert.ok(warns());
+        id("projectError").close();
+    }
 });

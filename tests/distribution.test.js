@@ -25,6 +25,8 @@ test("the Help panel links to the correct license for each component", () => {
         .map(([,href]) => read("Editor/" + decodeURIComponent(href)));
     assert.ok(texts.includes(read("Editor/LICENSE.txt")));
     assert.ok(texts.includes(read("Simulator/LICENSE.txt")));
+    assert.match(links, /href="\.\.\/Examples\/LICENSE\.txt"/);
+    assert.match(links, /href="\.\.\/Demos\/LICENSE\.txt"/);
     assert.ok(texts.includes(lgpl));
     assert.ok(texts.includes(read("Simulator/assets/SIL Open Font License.txt")));
     assert.match(read("Simulator/LICENSE.txt"), /^MIT License/);

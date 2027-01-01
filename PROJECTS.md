@@ -1,6 +1,6 @@
 # CartesGraph projects
 
-Open [the editor](Editor/index.html), then use **Projects** for an example or **Open** for a local file. Dropping one file onto the editor also works. **Quick examples** changes just the selected formula or appends a layered preset. Both quick actions keep the camera where it is.
+Open [the editor](Editor/index.html), then use **Projects** for an example or **Open** for a local file. Dropping one file onto the editor also works. The [project gallery](Examples/README.md) and files on disk use the same reader, validation and unsaved-changes prompt. **Quick examples** changes just the selected formula or appends a layered preset. Both quick actions keep the camera where it is.
 
 ## Saving and recovering work
 

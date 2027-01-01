@@ -12,7 +12,7 @@ Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a mode
 
 ### Edit and save a project
 
-The editor starts with a yellow circle. Choose **Projects** to open **Beats**, **Circle study** or **Standing waves**. These are independent, editable copies. You can also use **Open** or drop one of the [example files](Examples/README.md) onto the graph.
+The editor starts with a yellow circle. Choose **Projects** to open **Unit circle**, **Line and parabola**, **Circle study**, **Beats** or **Standing waves**. Each starter opens an independent copy with its own camera and layers. **Quick examples** keeps your view and edits the selected row or appends a preset. You can also use **Open** or drop one of the [example files](Examples/README.md) onto the graph.
 
 1. Open **Beats** and change **Combined wave** to `y = sin(7*x) + sin(8*x)`. Press Enter. The oscillations speed up while the envelopes stay in place.
 2. Hide the lower envelope, zoom in and turn off the grid. Choose **Save a copy** and name the project `Beats-7-8`.

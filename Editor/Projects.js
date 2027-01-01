@@ -257,14 +257,15 @@ function CartesProjects({capture, install, ready, lock}) {
             event.returnValue = "";
         }
     });
-    CartesProjectExamples.forEach((project, i) => {
-        const button = el("starters").children[i];
+    // Use the same byte limits, parser, replacement prompt and staging for files and starters.
+    for (const button of el("starters").children) {
         button.onclick = () => {
             shelf.close();
-            try { requestOpen(files.validate(project)); }
-            catch (error) { problem(error); }
+            const data = CartesProjectExamples[button.dataset.project];
+            if (typeof data !== "string") return problem(Error("This example is missing from the gallery."));
+            openFile(new Blob([data], {type:"application/json"}));
         };
-    });
+    }
     draftMessage();
     setBusy(false);
     refresh();

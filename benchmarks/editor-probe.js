@@ -700,7 +700,10 @@
         // Capture the browser's actual download Blob without touching the runner's disk.
         const openExample = async index => {
             id("projects").click();
-            id("starters").children[index].click();
+            const button = id("starters").children[index];
+            check(button.scrollWidth <= button.clientWidth + 1, "Project button overflow");
+            button.click();
+            await settle();
             if (id("replaceProject").open) id("replaceNow").click();
             await settle();
         };
@@ -713,10 +716,10 @@
         id("plus").click();
         await settle();
         const editedPixels = pixels();
-        const save = async confirmed => {
+        const save = async (confirmed, title = "Beats-7-8") => {
             id("saveProject").click();
             check(id("projectSave").open, "could not start a project export");
-            id("projectName").value = "Beats-7-8";
+            id("projectName").value = title;
             const click = HTMLAnchorElement.prototype.click;
             let url;
             try {
@@ -732,6 +735,7 @@
         const raw = await save(false);
         id("projects").click();
         id("starters").children[1].click();
+        await settle();
         check(id("replaceProject").open && !id("dirtyDot").hidden, "download click lost unsaved edits");
         id("replaceProject").close();
         check(await save(true) === raw && id("dirtyDot").hidden, "confirmed export changed project");
@@ -752,6 +756,19 @@
             id("grid").getAttribute("aria-pressed") === "false" && same(editedPixels, pixels()), "project pixels changed");
         check(await save(true) === raw, "project data changed after import");
         report.project = "saved, reopened, compared pixels and data";
+        report.starters = [];
+        for (const [i, button] of [...id("starters").children].entries()) {
+            const original = JSON.parse(CartesProjectExamples[button.dataset.project]);
+            await openExample(i);
+            check(id("currentTitle").textContent === original.title &&
+                button.querySelector("b").textContent === original.title, "Starter label mismatch");
+            check(bounds() && rows.children.length === original.layers.length, original.title + " did not render");
+            const copy = JSON.parse(await save(true, original.title));
+            check(JSON.stringify(copy.view) === JSON.stringify(original.view) &&
+                copy.layers.every((layer, j) => Object.keys(layer).every(k => layer[k] === original.layers[j][k])),
+                original.title + " changed on open");
+            report.starters.push(original.title);
+        }
         window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:false}));
         check(!rows.children.length && !surface.isConnected,"page teardown left editor nodes");
         if (gpu) {
