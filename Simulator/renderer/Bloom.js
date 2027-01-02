@@ -110,7 +110,7 @@ const CartesBloom = (() => {
             mask = horizontal = background = null;
         }
 
-        function draw(equation, [xmin,xmax,ymin,ymax], density, style, ends = []) {
+        function scoped(action) {
             const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
             if (!w || !h) return;
             // p5 owns the context. Leave its program, VAO, bindings and raster state intact.
@@ -135,29 +135,59 @@ const CartesBloom = (() => {
                     width = w;
                     height = h;
                 }
+                action(display,w,h);
+            } finally {
+                gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);
+                gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,display);
+                gl.viewport(...viewport);
+                gl.activeTexture(gl.TEXTURE1);
+                gl.bindTexture(gl.TEXTURE_2D,tex1);
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D,tex0);
+                gl.activeTexture(active);
+                gl.bindVertexArray(array);
+                gl.useProgram(previous);
+                gl.blendEquationSeparate(rgb,alpha);
+                gl.blendFuncSeparate(...factors);
+                flags.forEach((flag,i) => enabled[i] ? gl.enable(flag) : gl.disable(flag));
+            }
+        }
+        function bindField(equation,display) {
+            gl.activeTexture(gl.TEXTURE0);
+            // Snapshot once before the first stroke, even if only a later
+            // layer reads tex0. No equation should sample another curve.
+            gl.useProgram(equation);
+            const sampler = uniform(equation,"tex0");
+            if (captureGrid) {
+                background ??= target(true);
+                gl.bindFramebuffer(gl.READ_FRAMEBUFFER, display);
+                gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, background.fbo);
+                gl.blitFramebuffer(0,0,width,height, 0,height,width,0, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+                captureGrid = false;
+            }
+            if (sampler !== null) {
+                gl.bindTexture(gl.TEXTURE_2D, background.texture);
+                gl.uniform1i(sampler,0);
+            } else gl.bindTexture(gl.TEXTURE_2D, null);
+        }
+
+        let observer;
+        function pass(stage) {
+            if (observer) observer(stage, true);
+            gl.drawArrays(gl.TRIANGLES,0,3);
+            if (observer) observer(stage, false);
+        }
+        function draw(equation, [xmin,xmax,ymin,ymax], density, style, ends = []) {
+            scoped((display,w,h) => {
                 mask ??= target();
                 if (style.gain > 0) horizontal ??= target();
 
-                // Snapshot once before the first stroke, even if only a later
-                // layer reads tex0. No equation should sample another curve.
-                gl.useProgram(equation);
-                const sampler = uniform(equation,"tex0");
-                if (captureGrid) {
-                    background ??= target(true);
-                    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, display);
-                    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, background.fbo);
-                    gl.blitFramebuffer(0,0,w,h, 0,h,w,0, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-                    captureGrid = false;
-                }
-                if (sampler !== null) {
-                    gl.bindTexture(gl.TEXTURE_2D, background.texture);
-                    gl.uniform1i(sampler,0);
-                } else gl.bindTexture(gl.TEXTURE_2D, null);
+                bindField(equation,display);
                 gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, mask.fbo);
                 gl.uniform2f(uniform(equation,"origin"), xmin,ymin);
                 gl.uniform2f(uniform(equation,"unitsPerPixel"), (xmax-xmin)/w, (ymax-ymin)/h);
                 gl.uniform1f(uniform(equation,"halfWidth"), style.width * density * 0.5);
-                gl.drawArrays(gl.TRIANGLES,0,3);
+                pass("coverage");
 
                 gl.useProgram(program);
                 gl.bindTexture(gl.TEXTURE_2D, mask.texture);
@@ -183,7 +213,7 @@ const CartesBloom = (() => {
                     }
                     gl.uniform1i(loc("composite"),0);
                     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,horizontal.fbo);
-                    gl.drawArrays(gl.TRIANGLES,0,3);
+                    pass("blur");
                     gl.activeTexture(gl.TEXTURE1);
                     gl.bindTexture(gl.TEXTURE_2D,horizontal.texture);
                     gl.uniform1i(loc("source"),1);
@@ -194,24 +224,12 @@ const CartesBloom = (() => {
                 gl.enable(gl.BLEND);
                 gl.blendEquation(gl.FUNC_ADD);
                 gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-                gl.drawArrays(gl.TRIANGLES,0,3);
-            } finally {
-                gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);
-                gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,display);
-                gl.viewport(...viewport);
-                gl.activeTexture(gl.TEXTURE1);
-                gl.bindTexture(gl.TEXTURE_2D,tex1);
-                gl.activeTexture(gl.TEXTURE0);
-                gl.bindTexture(gl.TEXTURE_2D,tex0);
-                gl.activeTexture(active);
-                gl.bindVertexArray(array);
-                gl.useProgram(previous);
-                gl.blendEquationSeparate(rgb,alpha);
-                gl.blendFuncSeparate(...factors);
-                flags.forEach((flag,i) => enabled[i] ? gl.enable(flag) : gl.disable(flag));
-            }
+                pass("composite");
+            });
         }
-        return {beginFrame, draw, dispose() { release(); gl.deleteVertexArray(vao); }};
+
+        return {beginFrame, draw, scoped, bindField, uniform, pass,
+            observe(fn) { observer=fn; }, dispose() { release(); gl.deleteVertexArray(vao); }};
     }
     return {create, filter, kernel};
 })();

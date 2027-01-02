@@ -59,11 +59,12 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
                 ? execFileSync("git", ["show", original + ":" + path.slice(1)], { cwd: root })
                 : await readFile(join(root, path));
             if (path === entry && editor) {
-                const editorProbe = startupFailure ? "startup-probe" : projectFiles ? "projects-probe" : "editor-probe";
+                const editorProbe = variant==="layers" ? "layers-probe" : startupFailure ? "startup-probe" : projectFiles ? "projects-probe" : "editor-probe";
                 const probe = reviewPlots
                     ? '<script src="/benchmarks/plot-cases.js"></script><script src="/benchmarks/plot-probe.js" data-result="' + resultPath + '"></script>'
                     : '<script src="/benchmarks/' + editorProbe + '.js" data-result="' + resultPath + '"></script>';
                 body = body.toString().replace("<head>", "<head>" + probe);
+                if (variant === "layers") body = body.replace('<script src="editor.js"></script>', "");
                 if (variant === "no-p5") body = body.replace('<script src="../vendor/p5.min.js"></script>', "");
             } else if (path === entry) {
                 const mode = variant ? "data-paired" : "";
@@ -97,11 +98,12 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
             once(server, "measurement").then(([data]) => data),
             once(chrome, "exit").then(([code]) => { throw Error("Chrome exited " + code); }),
             new Promise((_, reject) => {
-                timer = setTimeout(() => reject(Error("No results within 90 s")), 90000);
+                const seconds=variant==="layers" ? 200 : 90;
+                timer = setTimeout(() => reject(Error("No results within "+seconds+" s")), seconds*1000);
             })
         ]);
         const {preview, ...metrics} = result;
-        console.log("WebGL", variant ? page + "-" + variant : page, JSON.stringify(metrics));
+        if (variant!=="layers") console.log("WebGL", variant ? page + "-" + variant : page, JSON.stringify(metrics));
         return result;
     } finally {
         clearTimeout(timer);
@@ -242,8 +244,38 @@ async function review() {
     if (process.argv.includes("--strict")) assert.deepEqual(issues,[]);
 }
 
-module.exports = { run, compare, editor, review, checkPlots };
+async function layers() {
+    const directory=await mkdtemp(join(tmpdir(),"cartesgraph-layers-"));
+    console.log("Layer captures",directory);
+    for (const d of [1,2]) {
+        const {preview,...report}=await measure("editor","layers",d);
+        console.log("LAYER ENV",d,JSON.stringify({...report,cases:undefined}));
+        for (const item of report.cases) console.log("LAYER REPORT",d,JSON.stringify(item));
+        await writeFile(join(directory,d+"x.json"),JSON.stringify(report,null,2));
+        for (const [key,png] of Object.entries(preview))
+            await writeFile(join(directory,d+"x-"+key+".png"),Buffer.from(png,"base64"));
+        assert.deepEqual(report.errors,[]);
+        assert.equal(report.cases.length,12);
+        assert.equal(report.params.deviceScale,d);
+        assert.deepEqual([report.params.width,report.params.height],[160*d,96*d]);
+        assert.equal(report.checks.length,6);
+        for (const diff of report.checks) assert.ok(diff.mean<1 && diff.peak<=6, JSON.stringify(diff));
+        for (const {n,glow,results} of report.cases) {
+            const [individual,single,rgba]=results;
+            assert.equal(individual.draws,n*(glow?3:2));
+            assert.equal(rgba.draws,Math.ceil(n/4)*(glow?3:2));
+            if (!glow) assert.equal(single.draws,1);
+            for (const r of results) {
+                assert.equal(r.relinks,0);
+                assert.equal(r.edit.links,r.mode==="individual"?0:1);
+                assert.ok(r.diff.mean<1.5 && r.diff.peak<=12, JSON.stringify(r.diff));
+            }
+        }
+    }
+}
+
+module.exports = { layers, run, compare, editor, review, checkPlots };
 if (require.main === module) {
-    const task = process.argv.includes("--review") ? review : process.argv.includes("--compare") ? compare : run;
+    const task = process.argv.includes("--layers") ? layers : process.argv.includes("--review") ? review : process.argv.includes("--compare") ? compare : run;
     task().catch(error => { console.error(error); process.exitCode = 1; });
 }

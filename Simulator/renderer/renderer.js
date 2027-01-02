@@ -42,38 +42,67 @@ const CartesRenderer = (() => {
                         const blurShader = p.createShader(EquationDrawer.vertex, CartesBloom.filter);
                         const disposeBlur = link(blurShader);
                         const bloom = CartesBloom.create(gl, blurShader._glProgram);
+                        const grouped = CartesLayerPass.create(gl,bloom,fragment=>{
+                            const shader = p.createShader(EquationDrawer.vertex,fragment);
+                            const dispose = link(shader);
+                            return {program:shader._glProgram,dispose};
+                        });
                         function prepare(equation) {
                             const field = equation.contour ?? equation;
                             const drawer = new EquationDrawer(p, field.glsl);
                             drawer.compileShader(field.branch);
                             const dispose = link(drawer.shader);
                             const samplesGrid = gl.getUniformLocation(drawer.shader._glProgram, "tex0") !== null;
-                            return {drawer, dispose, samplesGrid, profile:equation.profile};
+                            return {field, drawer, dispose, samplesGrid, profile:equation.profile};
                         }
                         resolve({
-                            name: "WebGL 2", camera, element: canvas.elt, prepare,
+                            name: "WebGL 2", camera, element: canvas.elt, prepare, clearGroups:grouped.clear,
                             resize(w, h, density) {
                                 if (p.pixelDensity() !== density) p.pixelDensity(density);
                                 p.resizeCanvas(w, h, true);
                             },
-                            paint(layers, grid, markers = true) {
-                                drawFrame = () => {
+                            paint(layers, grid, markers = true, mode = "individual", probe) {
+                                const stats={requested:mode,mode,links:0,compileMs:0,groups:layers.length,
+                                    draws:0,coverage:0,blur:0,composite:0,combined:0};
+                                function background() {
                                     p.clear();
                                     p.background(0.18 * 255);
                                     if (grid) {
                                         camera.updateGridUniforms();
                                         camera.drawGrid();
                                     }
-                                    bloom.beginFrame(layers.some(({prepared}) => prepared.samplesGrid));
-                                    for (const {prepared, style} of layers) {
-                                        const ends = markers ? CartesEndpoints.find(prepared.profile,camera.getMinMaxVal(),
-                                            p.width,p.height,style.width) : [];
-                                        prepared.drawer.drawOn(camera, bloom, style, ends);
-                                    }
+                                    bloom.beginFrame(layers.some(({prepared})=>prepared.samplesGrid));
+                                }
+                                drawFrame = () => {
+                                    background();
+                                    const bounds=camera.getMinMaxVal();
+                                    const rows=layers.map(({prepared,style})=>({prepared,style,
+                                        ends:markers ? CartesEndpoints.find(prepared.profile,bounds,
+                                            p.width,p.height,style.width) : []}));
+                                    bloom.observe((stage,before)=>{
+                                        if (before) { stats.draws++; stats[stage]++; }
+                                        probe?.(stage,before);
+                                    });
+                                    try {
+                                        if (mode!=="individual" && rows.length) {
+                                            try {
+                                                grouped.draw(mode,rows,bounds,p.pixelDensity(),stats);
+                                                return;
+                                            } catch (error) {
+                                                stats.fallback=error.message;
+                                                stats.mode="individual";
+                                                stats.groups=rows.length;
+                                                background();
+                                            }
+                                        } else grouped.clear();
+                                        for (const {prepared,style,ends} of rows)
+                                            prepared.drawer.drawOn(camera,bloom,style,ends);
+                                    } finally { bloom.observe(null); }
                                 };
                                 p.redraw();
+                                return stats;
                             },
-                            dispose() { bloom.dispose(); disposeBlur(); p.remove(); }
+                            dispose() { grouped.clear(); bloom.dispose(); disposeBlur(); p.remove(); }
                         });
                     } catch (error) {
                         reject(error);

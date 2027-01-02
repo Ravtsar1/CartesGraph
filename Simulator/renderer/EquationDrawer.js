@@ -8,16 +8,39 @@ class EquationDrawer extends FormulaDrawer {
         }`;
 
     compileShader(branch) {
+        const fragment = EquationDrawer.kernel([{glsl:this.formula, branch}]) + `
+            out vec4 pixel;
+            void main() {
+                float mask = coverage(origin + gl_FragCoord.xy * unitsPerPixel);
+                pixel = vec4(mask, 0.0, 0.0, 1.0);
+            }`;
+        this.shader = this.env.createShader(EquationDrawer.vertex, fragment);
+    }
+
+    // The three renderers use the same root search. Only the generated
+    // field dispatcher and the storage of the resulting masks differ.
+    static kernel(fields, grouped=false) {
         // Give each distinct denominator or piece its own key. Comparing the
         // tuple avoids treating two simultaneous sign changes as cancellation.
-        const keys = Array.from({length:branch?.count || 1},(_,i)=>"key"+i);
-        const fragment = `#version 300 es
+        const width = Math.max(1,...fields.map(f=>f.branch?.count ?? 0));
+        const keys = Array.from({length:width},(_,i)=>"key"+i);
+        const body = field => {
+            if (!field.branch) return field.glsl;
+            // Pad the compiler's Region constructor so every switch arm
+            // returns the same type even with differently nested conditions.
+            const pad = "0.0,".repeat(width-field.branch.count);
+            return field.branch.glsl.replace("region = Region(", "region = Region("+pad);
+        };
+        const dispatch = grouped
+            ? "switch (cgIndex) {\n"+fields.map((f,i)=>"case "+i+": {\n"+body(f)+"\n}").join("\n")+
+              "\n}\nreturn 0.0;"
+            : body(fields[0]);
+        return `#version 300 es
             precision highp float;
             precision highp int;
-            out vec4 pixel;
             uniform sampler2D tex0;
             uniform vec2 origin, unitsPerPixel;
-            uniform float halfWidth;
+            ${grouped ? "int cgIndex; float halfWidth;" : "uniform float halfWidth;"}
 
             // Native pow is undefined for negative bases even when n is an integer.
             float cgPower(float a, float n) {
@@ -32,7 +55,7 @@ class EquationDrawer extends FormulaDrawer {
 
             float funcForm(float x, float y, out Region region) {
                 region = Region(${keys.map(()=>"0.0").join(", ")});
-                ${branch?.glsl ?? this.formula}
+                ${dispatch}
             }
 
             bool valid(float v) { return !(isnan(v) || isinf(v)); }
@@ -132,13 +155,7 @@ class EquationDrawer extends FormulaDrawer {
                 float endpoint = alongX ? (negative ? l : r) : (negative ? b : t);
                 float d = h * refine(p, negative ? -axis : axis, z, endpoint, center);
                 return 1.0 - smoothstep(halfWidth - 0.5, reach, d);
-            }
-
-            void main() {
-                float mask = coverage(origin + gl_FragCoord.xy * unitsPerPixel);
-                pixel = vec4(mask, 0.0, 0.0, 1.0);
             }`;
-        this.shader = this.env.createShader(EquationDrawer.vertex, fragment);
     }
 
     drawOn(camera, bloom, style, ends) {
