@@ -1,0 +1,44 @@
+{
+  "format": "CartesGraph",
+  "version": 1,
+  "title": "Steps and ramps",
+  "view": {
+    "x": 0,
+    "y": 0,
+    "span": 3.5,
+    "grid": true,
+    "markers": true
+  },
+  "layers": [
+    {
+      "name": "Sawtooth",
+      "source": "y = 2*fract(x) - 1",
+      "color": "#ffe633",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 100,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Alternating steps",
+      "source": "y = 2*step(0, sin(pi*x)) - 1",
+      "color": "#56dbff",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 100,
+      "glow": 45,
+      "radius": 8
+    },
+    {
+      "name": "Repeating triangles",
+      "source": "y = abs(mod(x, 4) - 2) - 1",
+      "color": "#ff7299",
+      "visible": true,
+      "lineWidth": 2,
+      "opacity": 100,
+      "glow": 45,
+      "radius": 8
+    }
+  ]
+}

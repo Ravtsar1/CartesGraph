@@ -10,6 +10,7 @@ Choose **Projects** in the editor or use **Open** to load a downloaded file from
 | --- | --- |
 | [Woven petals](WovenPetals.cartes) | Change `1.575` to `1.9` in **Blue** to move one outline outward. Hide the four warm colors to isolate the other set of curves. |
 | [Sine ribbons](SineRibbons.cartes) | In **Indigo**, change `1.45` to `2`. Compare its peaks with the other eight curves. |
+| [Steps and ramps](StepsAndRamps.cartes) | Hide the steps and compare the sawtooth resets with the continuous triangle corners. All three symbolic reports are still unresolved. |
 | [Unit circle](UnitCircle.cartes) | Change the right side from 1 to 4 to double the radius. Zoom out if the larger circle crosses the frame. |
 | [Line and parabola](LineAndParabola.cartes) | Start with two crossings. Change the line to `y = x - 2.25` for one tangency, then `y = x - 3` for no intersections. |
 | [Circle and lines](CircleAndLines.cartes) | Reveal the hidden tangent and compare it with the secant. |

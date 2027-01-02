@@ -763,6 +763,20 @@
             check(JSON.stringify(copy.view) === JSON.stringify(original.view) &&
                 copy.layers.every((layer, j) => Object.keys(layer).every(k => layer[k] === original.layers[j][k])),
                 original.title + " changed on open");
+            if (button.dataset.project === "StepsAndRamps.cartes") {
+                const before = pixels();
+                await openExample(starter("UnitCircle.cartes"));
+                const files = new DataTransfer();
+                files.items.add(new File([JSON.stringify(copy)], button.dataset.project));
+                id("projectInput").files = files.files;
+                id("projectInput").dispatchEvent(new Event("change"));
+                await settle();
+                check(id("currentTitle").textContent === original.title && same(before,pixels()),
+                    "Steps and ramps changed after file input");
+                const again = JSON.parse(await save(true, original.title));
+                check(JSON.stringify(again) === JSON.stringify(copy), "Lost layer style or camera");
+                report.stepsReopened = true;
+            }
             report.starters.push(original.title);
         }
         window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:false}));

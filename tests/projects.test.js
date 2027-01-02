@@ -488,3 +488,15 @@ test("gallery data goes through the file reader before it can replace any row", 
         id("projectError").close();
     }
 });
+
+test("the steps project records the three unresolved quick examples in draw order", () => {
+    const {compile} = require("../Simulator/equation/Equation");
+    const quick = require("../Editor/Examples").flatMap(group=>group.items);
+    const scene = examples[paths.indexOf("StepsAndRamps.cartes")];
+    assert.deepEqual(scene.layers.map(l=>l.name),["Sawtooth","Alternating steps","Repeating triangles"]);
+    assert.ok(scene.view.markers && scene.view.grid);
+    for (const row of scene.layers) {
+        assert.equal(row.source,quick.find(item=>item.name===row.name).source);
+        assert.equal(compile(row.source).gpuOnly,false);
+    }
+});
