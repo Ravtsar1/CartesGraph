@@ -186,7 +186,7 @@ function checkPlots(report, scenes) {
             const where=report.engine+" "+report.density+"x "+sample.view+" "+scene.source;
             assert.ok(plot,where);
             assert.deepEqual(plot.unexpected ?? [],[],where+" covered an excluded point");
-            if (scene.pendingTrace && plot.missing?.length) {
+            if (report.engine==="Canvas 2D" && scene.pendingTrace && plot.missing?.length) {
                 issues.push({where,missingTrace:plot.missing});
             } else assert.deepEqual(plot.missing ?? [],[],where+" missing a required point");
             if (!scene.marks || !(panned || sample.view==="home")) continue;
