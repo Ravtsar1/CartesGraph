@@ -269,3 +269,5 @@ main.closed aside,main.closed #split {display:none}
   #comparison {padding:14px}
 }
 @media(max-width:380px) { #renderTools:not([data-fallback]) #drawCount {display:none} }
+#otherGlow {color:var(--yellow);border:1px solid #555}
+#comparisonResults .row {gap:10px;flex-wrap:wrap}

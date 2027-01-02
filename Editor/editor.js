@@ -145,11 +145,16 @@
         clearResults();
         if (!disposed) draw();
     };
-    compare.onclick=async()=>{
+    compare.onclick=()=>runComparison(false);
+    async function runComparison(mute) {
         const id=++trial, status=el("comparisonStatus");
         clearResults();
-        dialog.showModal();
+        if (!dialog.open) dialog.showModal();
         const layers=visibleLayers();
+        if (mute) for (const row of layers) row.style={...row.style,gain:0};
+        const suffix=mute?"-no-glow":"";
+        el("otherGlow").textContent=mute?"Compare with project glow":"Compare without glow";
+        el("otherGlow").onclick=()=>runComparison(!mute);
         if (!layers.length || contextLost || rows.some(r=>r.pending)) {
             status.textContent="Wait for edits to finish and make at least one valid equation visible.";
             return;
@@ -173,15 +178,17 @@
             });
             if (id!==trial || !dialog.open) return;
             report.density=density;
+            report.glow=mute?"disabled":"project";
+            el("saveReport").download="CartesGraph-renderers"+suffix+".json";
             status.textContent=report.layers+" visible · "+report.width+" × "+report.height+
-                " px · "+report.frames+" warm frames per mode · milliseconds";
+                " px · "+(mute?"glow off":"project glow")+" · "+report.frames+" warm frames per mode · milliseconds";
             for (const r of report.results) {
                 const row=el("timings").insertRow();
                 for (const value of [labels[r.mode],r.draws,r.median.toFixed(1),r.p95.toFixed(1),
                     r.first.toFixed(1),r.diff.mean.toFixed(3)]) row.insertCell().textContent=value;
                 const link=document.createElement("a");
                 link.href=images[r.mode];
-                link.download="CartesGraph-"+r.mode+".png";
+                link.download="CartesGraph-"+r.mode+suffix+".png";
                 link.textContent="PNG";
                 link.setAttribute("aria-label","Save "+labels[r.mode]+" PNG");
                 row.insertCell().append(link);
@@ -196,7 +203,7 @@
         } finally {
             if (!disposed && id===trial) draw();
         }
-    };
+    }
 
     function paint() {
         frame = 0;

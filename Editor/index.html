@@ -150,9 +150,12 @@
         <thead><tr><th>Mode</th><th>Draws</th><th>Median</th><th>p95</th><th>First</th><th>RGB Δ</th><th>Image</th></tr></thead>
         <tbody id="timings"></tbody>
       </table></div>
-      <p>Times include waiting for a finished WebGL frame. Lower is faster. First includes setting up the mode with validated equations. Draws exclude the grid.</p>
+      <p>Times include waiting for a finished WebGL frame. Lower is faster. First includes setting up the mode with validated equations. Draws exclude the grid and texture copies.</p>
       <p>RGB Δ is the mean absolute channel difference from Individual on a 0–255 scale. Open the PNGs to check line edges and glow. Axis labels are separate.</p>
-      <a id="saveReport" download="CartesGraph-renderers.json">Save measurements (.json)</a>
+      <div class="row">
+        <a id="saveReport" download="CartesGraph-renderers.json">Save measurements (.json)</a>
+        <button id="otherGlow">Compare without glow</button>
+      </div>
     </div>
     <details><summary>How the modes work</summary>
       <p><b>Individual</b> draws each equation separately. <b>Single shader</b> combines all visible equations in one fragment program. Glow and endpoint dots need extra passes. <b>RGBA ×4</b> packs up to four adjacent equations into separate color channels and shares blur when radii agree.</p>
