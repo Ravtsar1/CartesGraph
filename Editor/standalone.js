@@ -1,4 +1,5 @@
 // Build a portable copy from the same files as the source editor.
+// node Editor/standalone.js output.html
 // node Editor/standalone.js path/to/p5.min.js licenses/p5-LGPL-2.1.txt output.html [--local-p5]
 const {readFileSync, writeFileSync} = require("node:fs");
 const {resolve} = require("node:path");
@@ -45,7 +46,7 @@ function bundle(p5, license, {localP5 = false} = {}) {
     const html = page
         .replace('<link rel="stylesheet" href="editor.css">', () => "<style>" + css + "</style>")
         .replace(/<script src="([^"]+)"><\/script>/g, (_, src) => {
-            if (src === "https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js") {
+            if (src === "../vendor/p5.min.js") {
                 return '<script src="data:text/javascript;base64,' + p5.toString("base64") + '"></script>';
             }
             if (!/^[./\w-]+\.js$/.test(src)) throw Error("Unexpected script dependency");
@@ -62,7 +63,11 @@ function bundle(p5, license, {localP5 = false} = {}) {
 if (require.main === module && process.argv[2] === "--sync-projects") {
     writeFileSync(resolve(__dirname, "ProjectExamples.js"), projectExamples());
 } else if (require.main === module) {
-    const [script, license, out, flag] = process.argv.slice(2);
+    const args = process.argv.slice(2);
+    if (![1,3,4].includes(args.length)) throw Error("Usage: node Editor/standalone.js output.html");
+    const [script, license, out, flag] = args.length === 1
+        ? [resolve(__dirname, "../vendor/p5.min.js"), resolve(__dirname, "../licenses/p5-LGPL-2.1.txt"), args[0]]
+        : args;
     if (flag && flag !== "--local-p5") throw Error("Unknown option " + flag);
     const html = bundle(readFileSync(script), readFileSync(license, "utf8"), {localP5:flag === "--local-p5"});
     writeFileSync(out, html, {flag:"wx"});

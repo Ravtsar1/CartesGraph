@@ -30,10 +30,11 @@
 
         // Only instrument this test canvas. Keep handles so a missing deletion
         // can't be hidden by garbage collection or by a visually correct frame.
-        const gpu = report.engine === "WebGL 2" ? surface.getContext("webgl2") : null;
+        const gpu = surface.getContext("webgl2");
+        check(gpu && report.engine === "WebGL 2", "Expected a WebGL 2 surface");
         const programs = [], masks = new Map();
         const live = () => programs.filter(program => gpu.isProgram(program));
-        if (gpu) {
+        {
             const link = gpu.linkProgram, draw = gpu.drawArrays;
             gpu.linkProgram = function (program) {
                 link.call(this,program);
@@ -152,7 +153,7 @@
         await settle();
         const resized = circle("sidebar");
         check(labelPixels()>100,"missing labels after resize");
-        if (gpu) {
+        {
             check(masks.size>=2,"resize did not recreate mask");
             const [oldTarget,oldTexture] = masks.entries().next().value;
             check(!gpu.isFramebuffer(oldTarget) && !gpu.isTexture(oldTexture),"old mask survived resize");
@@ -277,7 +278,7 @@
         edit("y=100*x");
         await settle();
         check(bounds()?.[1] >= host.clientHeight - 4,"steep line clipped");
-        if (report.engine === "WebGL 2") {
+        {
             edit("(y-1)^2=0");
             await settle();
             check(peak(pixels(),W/2,y1)>145,"double root missing");
@@ -310,17 +311,9 @@
         report.examples = {drawn:0, disabled:0, layered:0};
         const singles = [...gallery.querySelectorAll("[data-expression]")];
         check(singles.length===CartesExamples.flatMap(g=>g.items).filter(item=>item.source).length,"missing examples");
-        const gpuOnly = CartesExamples.filter(g=>g.gpuOnly).flatMap(g=>g.items.map(item=>item.source));
         for (const example of singles) {
             const source = example.dataset.expression;
-            check(example.disabled === (!gpu && gpuOnly.includes(source)), "availability " + source);
-            if (example.disabled) {
-                const before = input.value;
-                example.click();
-                check(before===input.value, "disabled example changed row");
-                report.examples.disabled++;
-                continue;
-            }
+            check(!example.disabled, "unavailable example " + source);
             // Cover the full gallery at 1x, plus each topic and all five pieces at 2x.
             if (d > 1 && !pieces.includes(example) && example !== example.parentElement.querySelector("button")) continue;
             example.click();
@@ -411,7 +404,7 @@
         const styles = pixels();
         check(peak(styles,W/2,H/2+unit+4*d,0)<=47 && peak(styles,W/2,H/2-2*unit+4*d,0)>48,"glow leaked");
         field("resetStroke",second).click();
-        if (report.engine === "WebGL 2") {
+        {
             edit("y=0");
             edit("y=texture(tex0,vec2(0.5,0.5)).r",true,line);
             await settle();
@@ -466,8 +459,8 @@
         setControl("color","#f03c64",second);
         setControl("lineWidth",4,second);
         await settle();
-        const beforeReorder = gpu && live();
-        if (gpu) check(beforeReorder.length===2,"stale program after edit");
+        const beforeReorder = live();
+        check(beforeReorder.length===2,"stale program after edit");
         const opaque = pixels();
         const circleColor = [20,220,160], lineColor = [240,60,100];
         closeColor(rgb(opaque,0,2),circleColor,"circle color");
@@ -499,7 +492,7 @@
         check(rows.lastElementChild===second && document.activeElement===line && same(pixels(),half),"Alt+Down did not bring the line forward");
         await checkExport(half);
         report.order={bottomCircle:backRGB,bottomLine:overlap};
-        if (gpu) check(live().length===2 && beforeReorder.every(p=>gpu.isProgram(p)),
+        check(live().length===2 && beforeReorder.every(p=>gpu.isProgram(p)),
             "styling or moving a row replaced a program");
         id("grid").click();
         setControl("opacity",0,second);
@@ -605,7 +598,7 @@
         field("remove",next).click();
         await settle();
         check(rows.children.length===1 && !bounds() && id("download").disabled,"empty graph or stale export");
-        if (gpu) check(live().length===0,"program survived removal of final row");
+        check(live().length===0,"program survived removal of final row");
         report.layers = "independent";
         id("grid").click();
         frameElement.width = "390";
@@ -660,7 +653,7 @@
         id("plot").style.display = "";
         await settle();
         circle("reopen");
-        if (report.engine === "WebGL 2") {
+        {
             delete gpu.linkProgram;
             delete gpu.drawArrays;
             const gl = gpu;
@@ -698,8 +691,8 @@
         // A cached page must keep its state. A real teardown must release it.
         window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
         check(rows.children.length===1 && surface.isConnected,"cached page lost editor");
-        if (gpu) check(live().length===1,"expected one remaining live program");
-        // Exercise the same controls in both renderers and the narrow layout.
+        check(live().length===1,"expected one remaining live program");
+        // Exercise project controls in the narrow layout.
         // Capture the browser's actual download Blob without touching the runner's disk.
         const starter = file => id("starters").querySelector('[data-project="' + file + '"]');
         const openExample = async button => {
@@ -774,7 +767,7 @@
         }
         window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:false}));
         check(!rows.children.length && !surface.isConnected,"page teardown left editor nodes");
-        if (gpu) {
+        {
             check(live().length===0,"page teardown left equation programs");
             for (const [fbo,texture] of masks) {
                 check(!gpu.isFramebuffer(fbo) && !gpu.isTexture(texture),"page teardown left mask");

@@ -93,7 +93,21 @@
 
     try { renderer = await CartesRenderer.mount(surface); }
     catch (error) {
-        notice("Could not start a renderer. Reload the page to retry.");
+        const missing = typeof p5 !== "function";
+        const message = el("startupError");
+        message.querySelector("h2").textContent = missing ? "Could not load p5.js" : "WebGL 2 could not start";
+        message.querySelector("p").textContent = missing
+            ? "Open the full CartesGraph folder with vendor/p5.min.js in place, or use the standalone HTML file."
+            : "CartesGraph requires WebGL 2. Check graphics acceleration in your browser or try another WebGL 2 browser.";
+        message.hidden = false;
+        el("retryRenderer").onclick = () => location.reload();
+        workspace.classList.add("closed");
+        el("toggle").setAttribute("aria-expanded", "false");
+        el("toggle").disabled = true;
+        plot.querySelector(".tools").hidden = true;
+        plot.removeAttribute("aria-describedby");
+        el("moves").hidden = el("position").hidden = true;
+        el("engine").textContent = "WebGL 2";
         el("status").textContent = "Unavailable";
         console.error(error);
         return;
@@ -334,9 +348,7 @@
             topic.add(new Option(group.topic, group.topic));
             const section = document.createElement("section");
             label(section, "h2", group.topic);
-            const unavailable = group.gpuOnly && renderer.name !== "WebGL 2";
-            if (unavailable) label(section, "p", "These examples require WebGL 2. Canvas 2D is active.");
-            else if (group.hint) label(section, "p", group.hint);
+            if (group.hint) label(section, "p", group.hint);
             const entries = [];
             for (const item of group.items) {
                 const button = document.createElement("button");
@@ -351,7 +363,6 @@
                 } else {
                     button.dataset.expression = item.source;
                     button.setAttribute("aria-pressed", "false");
-                    button.disabled = !!unavailable;
                     label(button, "code", item.source);
                     button.onclick = () => loadExample(item.source);
                     examples.set(item.source, button);

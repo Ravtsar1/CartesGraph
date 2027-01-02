@@ -118,6 +118,11 @@
           </div>
         </div>
       </div>
+      <div id="startupError" role="alert" hidden>
+        <h2></h2>
+        <p></p>
+        <button type="button" id="retryRenderer">Try again</button>
+      </div>
       <div id="notice" role="alert" hidden></div>
     </section>
   </main>
@@ -236,7 +241,7 @@
         <summary>Licenses</summary>
         <p>The editor uses the <a href="LICENSE.txt" target="_blank" rel="noopener">PolyForm Perimeter License 1.0.1</a>. See the <a href="NOTICE.txt" target="_blank" rel="noopener">required notice</a>.</p>
         <p>The <a href="../Simulator/LICENSE.txt" target="_blank" rel="noopener">library</a>, <a href="../Examples/LICENSE.txt" target="_blank" rel="noopener">starter projects</a> and <a href="../Demos/LICENSE.txt" target="_blank" rel="noopener">developer demos</a> use the MIT License. Your original graphs remain yours. Reused material retains its terms.</p>
-        <p>This editor uses <a href="https://github.com/processing/p5.js/tree/v1.9.3" target="_blank" rel="noopener noreferrer">p5.js 1.9.3</a> under <a href="../licenses/p5-LGPL-2.1.txt" target="_blank" rel="noopener">LGPL 2.1</a>.</p>
+        <p>This editor requires WebGL 2 and includes a local copy of <a href="https://github.com/processing/p5.js/tree/v1.9.3" target="_blank" rel="noopener noreferrer">p5.js 1.9.3</a> under <a href="../licenses/p5-LGPL-2.1.txt" target="_blank" rel="noopener">LGPL 2.1</a>.</p>
         <p>Inconsolata, copyright 2006 Raph Levien, uses the <a href="../Simulator/assets/SIL%20Open%20Font%20License.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</p>
       </details>
       <h2>Editable projects</h2>
@@ -298,7 +303,7 @@
       <p><a href="https://github.com/Ravtsar1/CartesGraph/blob/development/DOMAINS.md" target="_blank" rel="noopener noreferrer">Full function list and worked examples on GitHub ↗</a></p>
     </form>
   </dialog>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
+  <script src="../vendor/p5.min.js"></script>
   <script src="../Simulator/Coordinate-Handler/CoordinateHandler.js"></script>
   <script src="../Simulator/formula-drawer/FormulaDrawer.js"></script>
   <script src="../Simulator/equation/Builtins.js"></script>

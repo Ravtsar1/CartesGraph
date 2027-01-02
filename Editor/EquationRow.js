@@ -179,8 +179,7 @@ class EquationRow {
         if (error) {
             const detail = error instanceof CartesEquation.EquationError
                 ? "Column " + (error.at + 1) + " · " + error.message
-                : this.renderer.name === "Canvas 2D" ? "This operation requires WebGL 2." :
-                "The shader rejected this expression. Check the argument types in Functions.";
+                : "The shader rejected this expression. Check the argument types in Functions.";
             this.feedback.textContent = detail + (this.layer.current ? " Last valid equation kept." : "");
         } else this.feedback.textContent = this.visible ? "" : "Curve hidden";
     }

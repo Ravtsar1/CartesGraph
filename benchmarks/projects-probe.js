@@ -45,7 +45,8 @@
     }
     async function run() {
         await until(() => !id("projects").disabled, "editor startup");
-        check(id("engine").textContent === "Canvas 2D", "Expected the offline fallback");
+        check(id("engine").textContent === "WebGL 2" &&
+            id("surface").querySelector("canvas")?.getContext("webgl2"), "Expected an active WebGL 2 context");
         if (!report.phase) {
             await example("SumOfTwoSines.cartes", "Sum of two sines");
             await edit(2, "y = sin(7*x) + sin(8*x)");

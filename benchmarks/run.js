@@ -18,6 +18,7 @@ const original = "7634e9bfd78633b53fb18ac914e7b60edd0c5165";
 async function measure(page, variant, density = 1, reviewPlots = false) {
     const editor = page === "editor";
     const projectFiles = editor && variant === "projects";
+    const startupFailure = editor && (variant === "no-webgl" || variant === "no-p5");
     const entry = editor ? "/Editor/index.html" : "/Demos/" + page + ".html";
     const profile = await mkdtemp(join(tmpdir(), "cartesgraph-"));
     const resultPath = "/" + randomUUID();
@@ -49,7 +50,7 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
                 );
                 return;
             }
-            if (!/^\/(Demos|Simulator|benchmarks|Editor)\/[\w./-]+$/.test(path) || path.includes("..")) {
+            if (!/^\/(Demos|Simulator|benchmarks|Editor|vendor)\/[\w./-]+$/.test(path) || path.includes("..")) {
                 res.writeHead(404).end();
                 return;
             }
@@ -58,14 +59,12 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
                 ? execFileSync("git", ["show", original + ":" + path.slice(1)], { cwd: root })
                 : await readFile(join(root, path));
             if (path === entry && editor) {
-                const editorProbe = projectFiles ? "projects-probe" : "editor-probe";
+                const editorProbe = startupFailure ? "startup-probe" : projectFiles ? "projects-probe" : "editor-probe";
                 const probe = reviewPlots
                     ? '<script src="/benchmarks/plot-cases.js"></script><script src="/benchmarks/plot-probe.js" data-result="' + resultPath + '"></script>'
                     : '<script src="/benchmarks/' + editorProbe + '.js" data-result="' + resultPath + '"></script>';
                 body = body.toString().replace("<head>", "<head>" + probe);
-                if (variant === "software" || projectFiles) {
-                    body = body.replace(/<script src="https:[^"]+"><\/script>/, "");
-                }
+                if (variant === "no-p5") body = body.replace('<script src="../vendor/p5.min.js"></script>', "");
             } else if (path === entry) {
                 const mode = variant ? "data-paired" : "";
                 const probe = `<script src="/benchmarks/probe.js" data-result="${resultPath}" ${mode}></script>`;
@@ -91,7 +90,8 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
         const url = 'http://127.0.0.1:' + server.address().port + '/';
         const args = ["--headless", "--window-size=1100,800", "--force-device-scale-factor=" + density,
             "--no-first-run", "--user-data-dir=" + profile, url];
-        if (process.env.GITHUB_ACTIONS) args.unshift("--use-gl=angle", "--use-angle=swiftshader");
+        if (variant === "no-webgl") args.unshift("--disable-webgl");
+        else if (process.env.GITHUB_ACTIONS) args.unshift("--use-gl=angle", "--use-angle=swiftshader");
         chrome = spawn(process.env.CHROME_BIN || "google-chrome", args, { stdio: "ignore" });
         const result = await Promise.race([
             once(server, "measurement").then(([data]) => data),
@@ -159,12 +159,18 @@ async function run() {
 }
 
 async function editor() {
-    for (const [variant, d] of [["gpu", 1], ["gpu", 2], ["software", 1]]) {
-        const report = await measure("editor", variant, d);
+    for (const variant of ["no-webgl","no-p5"]) {
+        const failure = await measure("editor", variant);
+        assert.deepEqual(failure.errors, []);
+        assert.equal(failure.cause, variant);
+        assert.ok(failure.complete);
+    }
+    for (const d of [1,2]) {
+        const report = await measure("editor", "gpu", d);
         assert.deepEqual(report.errors, []);
-        assert.equal(report.engine, variant === "software" ? "Canvas 2D" : "WebGL 2");
+        assert.equal(report.engine, "WebGL 2");
         assert.equal(report.density, d);
-        if (variant === "gpu" && d === 1) assert.ok(report.compiled >= 126);
+        if (d === 1) assert.ok(report.compiled >= 126);
         assert.ok(report.complete);
     }
     const projects = await measure("editor", "projects");
@@ -186,9 +192,7 @@ function checkPlots(report, scenes) {
             const where=report.engine+" "+report.density+"x "+sample.view+" "+scene.source;
             assert.ok(plot,where);
             assert.deepEqual(plot.unexpected ?? [],[],where+" covered an excluded point");
-            if (report.engine==="Canvas 2D" && scene.pendingTrace && plot.missing?.length) {
-                issues.push({where,missingTrace:plot.missing});
-            } else assert.deepEqual(plot.missing ?? [],[],where+" missing a required point");
+            assert.deepEqual(plot.missing ?? [],[],where+" missing a required point");
             if (!scene.marks || !(panned || sample.view==="home")) continue;
             assert.deepEqual(plot.marks?.map(m=>[m.x,m.y,m.type]),scene.marks,where+" marker probes");
             for (const mark of plot.marks) {
@@ -207,21 +211,21 @@ async function review() {
     const directory = await mkdtemp(join(tmpdir(),"cartesgraph-review-"));
     console.log("Plot review", directory);
     const issues=[];
-    for (const variant of ["gpu","software"]) for (const d of [1,2]) {
-        const report = await measure("editor",variant,d,true);
+    for (const d of [1,2]) {
+        const report = await measure("editor","gpu",d,true);
         assert.deepEqual(report.errors,[]);
-        assert.equal(report.engine,variant==="software" ? "Canvas 2D" : "WebGL 2");
+        assert.equal(report.engine,"WebGL 2");
         assert.equal(report.density,d);
         assert.ok(report.complete);
         assert.equal(report.exports.length,7);
         const {preview, ...measurements}=report;
-        await writeFile(join(directory,variant+"-"+d+"x.json"),JSON.stringify(measurements,null,2));
+        await writeFile(join(directory,"gpu-"+d+"x.json"),JSON.stringify(measurements,null,2));
         issues.push(...checkPlots(report,scenes));
         assert.equal(report.tails.length,8);
         for (const tail of report.tails) {
             for (const key of ["upper","lower","log"]) {
                 const {min,max,error,gaps} = tail[key];
-                const where = variant+" "+d+"x "+key+" step "+tail.steps+" width "+tail.width;
+                const where = report.engine+" "+d+"x "+key+" step "+tail.steps+" width "+tail.width;
                 assert.equal(gaps,0,where+" missing rows");
                 assert.ok(min>=tail.width-0.25 && max<=tail.width+0.25,where+" thickness "+min+".."+max);
                 assert.ok(error<=0.3,where+" center drift "+error);
@@ -230,7 +234,7 @@ async function review() {
         if (d===1) {
             const bytes = Buffer.from(preview,"base64");
             assert.equal(bytes.toString("ascii",8,12),"WEBP");
-            await writeFile(join(directory,variant+".webp"),bytes);
+            await writeFile(join(directory,"gpu.webp"),bytes);
         }
     }
     await writeFile(join(directory,"gaps.json"),JSON.stringify(issues,null,2));

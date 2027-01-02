@@ -57,3 +57,37 @@ test("offline copies embed the license texts and mark local p5 builds", () => {
     }
     assert.match(text, /Copyright 2006 Raph Levien/);
 });
+
+test("the editor loads its pinned p5.js offline and embeds it in portable builds", () => {
+    const stock = readFileSync(resolve(__dirname, "../vendor/p5.min.js"));
+    const html = bundle(stock, lgpl);
+    assert.match(page, /<script src="\.\.\/vendor\/p5\.min\.js"><\/script>/);
+    assert.doesNotMatch(page, /<(script|link) [^>]*(src|href)="https?:/);
+    const embedded = html.match(/<script src="data:text\/javascript;base64,([^"]+)"/);
+    assert.ok(embedded && stock.equals(Buffer.from(embedded[1],"base64")));
+    assert.doesNotMatch(html, /<script src="(?!data:)|<link rel="stylesheet"/);
+    assert.match(html, /p5\.js 1\.9\.3, unmodified/);
+});
+
+test("a missing runtime or WebGL 1 context rejects mounting without plotting", async () => {
+    const context = vm.createContext({});
+    vm.runInContext(read("Simulator/renderer/renderer.js"),context);
+    const mount = vm.runInContext("CartesRenderer.mount",context);
+    await assert.rejects(mount({}),/p5\.js/);
+    let removed = 0;
+    context.CoordinateHandler = class {};
+    context.WebGL2RenderingContext = class {};
+    context.p5 = class {
+        constructor(attach) {
+            attach(this);
+            this.setup();
+        }
+        pixelDensity() {}
+        setAttributes() {}
+        createCanvas() { this.drawingContext = {}; return {}; }
+        noLoop() {}
+        remove() { removed++; }
+    };
+    await assert.rejects(mount({}),/requires WebGL 2/);
+    assert.equal(removed,1);
+});

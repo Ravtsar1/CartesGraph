@@ -136,6 +136,10 @@ a:hover {color:white}
   .tools button {height:min(34px,20cqh - 3px)}
   #markerTip {padding:5px 9px;line-height:1.25}
 }
+#startupError {position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding:clamp(18px,5vw,60px);background:#202020;overflow:auto}
+#startupError h2 {font-size:19px;font-weight:500;margin:0}
+#startupError p {max-width:48ch;color:#ccc;margin:8px 0 18px}
+#retryRenderer {border:1px solid #626262;border-radius:3px;color:var(--yellow)}
 #notice {position:absolute;bottom:29px;left:50%;transform:translateX(-50%);background:#201b19;color:#ffc7b7;padding:7px 14px;font-size:13px;max-width:80%;text-align:center}
 footer {background:#181818;border-top:1px solid #101010;justify-content:space-between;font:14px Inconsolata,Consolas,monospace;color:#bdbdc2;padding:0 14px;gap:8px}
 #engine {padding-right:14px;border-right:1px solid #484848}

@@ -66,7 +66,7 @@ const plotCases = [
         ink:[[0,1],[0.75,1],[1.25,1],[2,1]], clear:[[1,1],[1,0]], marks:[[1,1,"ring"]]},
     {key:"isolated root", pan:true, source:"y = sqrt(-(x-1)^2)", focus:[1,0],
         ink:[[1,0]], clear:[[0.75,0],[1.25,0],[1,0.5]], marks:[[1,0,"dot"]]},
-    {key:"double line", pendingTrace:true, pan:true, source:"(y-x)^2=0", focus:[0,0],
+    {key:"double line", pan:true, source:"(y-x)^2=0", focus:[0,0],
         ink:[[-1,-1],[-0.5,-0.5],[0,0],[0.5,0.5],[1,1]], clear:[[-1,0],[0,1],[1,0]]}
 ];
 if (typeof module !== "undefined") module.exports = plotCases;

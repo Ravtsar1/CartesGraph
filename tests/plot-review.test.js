@@ -53,17 +53,16 @@ test("repeated roots keep exclusions and isolated inputs distinct", () => {
 test("known gaps never excuse a bridge, a malformed marker or a missing control", () => {
     const {checkPlots}=require("../benchmarks/run");
     const scenes=cases.filter(scene => ["sawtooth","circle","double line"].includes(scene.key));
-    const report={engine:"Canvas 2D",density:1,samples:["home","odd","even","wide","pan"].map(view=>({
+    const report={engine:"WebGL 2",density:1,samples:["home","odd","even","wide","pan"].map(view=>({
         view,shift:view==="pan"?38.125:0,plots:{
             circle:{}, "double line":{missing:[[0,0]]},
             sawtooth:{marks:[{x:0,y:1,type:"ring",ok:false,unchanged:true},{x:0,y:-1,type:"dot",ok:true}]}
         }
     }))};
     const check=()=>checkPlots(report,scenes);
-    assert.equal(check().length,7);
-    report.engine="WebGL 2";
     assert.throws(check,/missing a required point/);
-    report.engine="Canvas 2D";
+    for (const sample of report.samples) delete sample.plots["double line"].missing;
+    assert.equal(check().length,2);
     const {sawtooth,circle}=report.samples[4].plots;
     sawtooth.unexpected=[[0,0]];
     assert.throws(check,/covered an excluded point/);
