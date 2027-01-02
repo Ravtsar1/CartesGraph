@@ -123,12 +123,91 @@
         el("download").disabled = true;
     });
 
+    const mode=el("renderMode"), compare=el("compareLayers"), dialog=el("comparison");
+    mode.disabled=compare.disabled=false;
+    mode.onchange=draw;
+    function visibleLayers() {
+        return rows.filter(row=>row.visible && row.style.opacity>0 && row.layer.current)
+            .map(row=>({prepared:row.layer.current.prepared,style:row.style}));
+    }
+    const labels={individual:"Individual",single:"Single shader",rgba:"RGBA ×4"};
+    let trial=0;
+    const urls=[];
+    function clearResults() {
+        el("comparisonResults").hidden=true;
+        el("timings").replaceChildren();
+        for (const url of urls) URL.revokeObjectURL(url);
+        urls.length=0;
+    }
+    dialog.querySelector(".close").onclick=()=>dialog.close();
+    dialog.onclose=()=>{
+        trial++;
+        clearResults();
+        if (!disposed) draw();
+    };
+    compare.onclick=async()=>{
+        const id=++trial, status=el("comparisonStatus");
+        clearResults();
+        dialog.showModal();
+        const layers=visibleLayers();
+        if (!layers.length || contextLost || rows.some(r=>r.pending)) {
+            status.textContent="Wait for edits to finish and make at least one valid equation visible.";
+            return;
+        }
+        const images={};
+        function pause(key,i,count) {
+            status.textContent=labels[key]+" · "+(i ? "frame "+i+" of "+count : "preparing shaders")+" · Close to stop";
+            return new Promise((resolve,reject)=>requestAnimationFrame(()=>{
+                if (id!==trial || !dialog.open || disposed) reject(Error("Cancelled"));
+                else {
+                    const live=visibleLayers();
+                    if (live.length!==layers.length || live.some((r,j)=>r.prepared!==layers[j].prepared))
+                        reject(Error("The equations changed. Run the comparison again."));
+                    else resolve();
+                }
+            }));
+        }
+        try {
+            const report=await CartesProfile.compare(renderer,layers,grid,markers,{
+                pause,snapshot:(key,canvas)=>{ images[key]=canvas.toDataURL("image/png"); }
+            });
+            if (id!==trial || !dialog.open) return;
+            report.density=density;
+            status.textContent=report.layers+" visible · "+report.width+" × "+report.height+
+                " px · "+report.frames+" warm frames per mode · milliseconds";
+            for (const r of report.results) {
+                const row=el("timings").insertRow();
+                for (const value of [labels[r.mode],r.draws,r.median.toFixed(1),r.p95.toFixed(1),
+                    r.first.toFixed(1),r.diff.mean.toFixed(3)]) row.insertCell().textContent=value;
+                const link=document.createElement("a");
+                link.href=images[r.mode];
+                link.download="CartesGraph-"+r.mode+".png";
+                link.textContent="PNG";
+                link.setAttribute("aria-label","Save "+labels[r.mode]+" PNG");
+                row.insertCell().append(link);
+            }
+            const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+            const url=URL.createObjectURL(blob);
+            urls.push(url);
+            el("saveReport").href=url;
+            el("comparisonResults").hidden=false;
+        } catch (error) {
+            if (id===trial) status.textContent=error.message;
+        } finally {
+            if (!disposed && id===trial) draw();
+        }
+    };
+
     function paint() {
         frame = 0;
         if (!width || !height || disposed || contextLost) return;
-        const layers = rows.filter(row => row.visible && row.style.opacity > 0 && row.layer.current)
-            .map(row => ({prepared: row.layer.current.prepared, style: row.style}));
-        renderer.paint(layers, grid, markers);
+        const stats=renderer.paint(visibleLayers(),grid,markers,mode.value||"individual");
+        if (stats) {
+            const count=el("drawCount");
+            el("renderTools").toggleAttribute("data-fallback",!!stats.fallback);
+            count.textContent=stats.fallback ? "Using Individual" : stats.draws+(stats.draws===1?" draw":" draws");
+            count.title=stats.fallback || "Equation draws, excluding the grid";
+        }
         CartesRenderer.decorate(axes, camera, density, grid);
         projects?.refresh();
     }

@@ -689,6 +689,33 @@
             }
         }
         // A cached page must keep its state. A real teardown must release it.
+        await openExample(starter("UnitCircle.cartes"));
+        const switchMode=async value=>{
+            id("renderMode").value=value;
+            id("renderMode").dispatchEvent(new Event("change"));
+            await settle();
+            check(!id("renderTools").hasAttribute("data-fallback"),id("drawCount").title);
+            check(bounds(),"Empty "+value+" image");
+        };
+        await switchMode("single");
+        await switchMode("rgba");
+        if (d===1) {
+            const before=pixels();
+            id("compareLayers").click();
+            for (let i=0;i<500 && id("comparisonResults").hidden;i++) await frame();
+            check(id("timings").rows.length===3,id("comparisonStatus").textContent);
+            const reportFile=await (await fetch(id("saveReport").href)).json();
+            check(reportFile.results.length===3 && reportFile.frames===20,"Missing profile");
+            check([...id("timings").querySelectorAll("a")].every(a=>a.href.startsWith("data:image/png;")),"PNG capture");
+            id("comparison").close();
+            await settle();
+            check(id("renderMode").value==="rgba" && same(before,pixels()),"Comparison changed graph");
+            report.compared=true;
+        }
+        id("compareLayers").click();
+        id("comparison").close();
+        await settle();
+        await switchMode("individual");
         window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
         check(rows.children.length===1 && surface.isConnected,"cached page lost editor");
         check(live().length===1,"expected one remaining live program");

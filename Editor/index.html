@@ -128,9 +128,37 @@
   </main>
   <footer>
     <div><span id="engine">Loading…</span><span id="status" role="status">Starting</span></div>
+    <div id="renderTools">
+      <select id="renderMode" aria-label="Equation renderer" disabled>
+        <option value="individual">Individual</option>
+        <option value="single">Single shader</option>
+        <option value="rgba">RGBA ×4</option>
+      </select>
+      <span id="drawCount" title="Equation draws, excluding the grid"></span>
+      <button id="compareLayers" disabled>Compare</button>
+    </div>
     <span id="moves">Drag to pan &nbsp; · &nbsp; Scroll to zoom</span>
     <span id="position">x &nbsp;— &nbsp;&nbsp; y &nbsp;—</span>
   </footer>
+  <dialog id="comparison" aria-labelledby="comparisonTitle">
+    <div class="row"><h1 id="comparisonTitle">Compare renderers</h1>
+      <button type="button" aria-label="Close comparison" class="close">×</button>
+    </div>
+    <p id="comparisonStatus" role="status"></p>
+    <div id="comparisonResults" hidden>
+      <div class="timings"><table>
+        <thead><tr><th>Mode</th><th>Draws</th><th>Median</th><th>p95</th><th>First</th><th>RGB Δ</th><th>Image</th></tr></thead>
+        <tbody id="timings"></tbody>
+      </table></div>
+      <p>Times include waiting for a finished WebGL frame. Lower is faster. First includes setting up the mode with validated equations. Draws exclude the grid.</p>
+      <p>RGB Δ is the mean absolute channel difference from Individual on a 0–255 scale. Open the PNGs to check line edges and glow. Axis labels are separate.</p>
+      <a id="saveReport" download="CartesGraph-renderers.json">Save measurements (.json)</a>
+    </div>
+    <details><summary>How the modes work</summary>
+      <p><b>Individual</b> draws each equation separately. <b>Single shader</b> combines all visible equations in one fragment program. Glow and endpoint dots need extra passes. <b>RGBA ×4</b> packs up to four adjacent equations into separate color channels and shares blur when radii agree.</p>
+      <p>These settings last until you reload. They leave your project file unchanged. If a group fails to link, the graph uses Individual.</p>
+    </details>
+  </dialog>
   <dialog class="projectDialog" id="projectShelf" aria-labelledby="shelfTitle">
     <div class="row"><h1 id="shelfTitle">Projects</h1><button type="button" aria-label="Close projects" class="close">×</button></div>
     <p>Open a <code>.cartes</code> file or a complete example with its own equations, styles and view.</p>

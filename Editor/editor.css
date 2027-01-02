@@ -241,3 +241,31 @@ main.closed aside,main.closed #split {display:none}
   .projectDialog {padding:16px}
   #starters svg {width:72px;height:43px}
 }
+
+/* Session-only WebGL experiments share the status bar. */
+#renderTools {display:flex;align-items:center;gap:10px;white-space:nowrap}
+#renderMode {background:#181818;border:0;color:var(--text);cursor:pointer}
+#compareLayers {padding:2px 6px;color:var(--yellow)}
+#renderTools[data-fallback] #drawCount {color:var(--red)}
+#comparison {width:min(730px,96vw);max-height:90dvh;overflow-y:auto}
+#comparison .row {justify-content:space-between}
+#comparisonStatus {margin:14px 0}
+#comparison details {margin-top:14px;border-top:1px solid #454545;padding-top:12px}
+#comparison summary {cursor:pointer}
+#comparison a {color:#fff398;text-underline-offset:3px}
+#comparisonResults p {font-size:13px;margin:10px 0;color:#bbb}
+.timings {overflow-x:auto}
+.timings table {border-collapse:collapse;width:100%;font:15px Inconsolata,Consolas,monospace;text-align:right;white-space:nowrap}
+.timings th,.timings td {padding:8px 6px;border-bottom:1px solid #454545}
+.timings th {font-weight:400;color:var(--muted)}
+.timings tr>:first-child {text-align:left;padding-left:0}
+@media(max-width:1120px) { #moves {display:none} }
+@media(max-width:800px) { #position {display:none} }
+@media(max-width:570px) {
+  #engine {display:none}
+  #status {padding:0}
+  footer>div:first-child {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #renderTools {gap:3px}
+  #comparison {padding:14px}
+}
+@media(max-width:380px) { #renderTools:not([data-fallback]) #drawCount {display:none} }
