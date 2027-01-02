@@ -10,6 +10,12 @@ The [editor](Editor/LICENSE.txt) uses PolyForm Perimeter 1.0.1. The [library and
 
 Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. **WebGL 2 is required.** Keep the checkout together. The editor loads its own copy of p5.js 1.9.3 from `vendor/` and works offline. If startup fails, check browser graphics acceleration and use **Try again**. The separate [developer demos](Demos/README.md) use a local server.
 
+### Compare the WebGL renderers
+
+Choose **Projects → Sine ribbons**. Use the bottom bar to try **Individual**, **Single shader** or **RGBA ×4** while dragging and zooming. Individual is the default. The choice lasts until reload and never changes a saved project. If a shader group fails, the status bar says **Using Individual**.
+
+Choose **Compare** to replay 20 warm frames per mode from the same view. Use the PNG links to inspect the strokes and **Save measurements** to keep the timings. Choose **Compare without glow** to repeat with glow disabled temporarily. Close the dialog to stop. The original camera and styles stay in place. Repeat with **Woven petals** or your own project. See the [renderer comparison](benchmarks/LAYERS.md) for results and test details.
+
 ### Edit and save a project
 
 The editor starts with a yellow circle. Choose **Projects** and try **Woven petals** or **Sine ribbons**. Both open with the grid hidden. Use the grid button to see the axes. Each [starter](Examples/README.md) opens an independent copy with its own camera and layers. **Quick examples** keeps your view and edits the selected row or appends a preset. You can also use **Open** or drop one of the [example files](Examples/README.md) onto the graph.

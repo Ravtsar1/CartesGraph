@@ -98,7 +98,7 @@ async function measure(page, variant, density = 1, reviewPlots = false) {
             once(server, "measurement").then(([data]) => data),
             once(chrome, "exit").then(([code]) => { throw Error("Chrome exited " + code); }),
             new Promise((_, reject) => {
-                const seconds=variant==="layers" ? 200 : 90;
+                const seconds=variant==="layers" ? 220 : editor && variant==="gpu" ? 120 : 90;
                 timer = setTimeout(() => reject(Error("No results within "+seconds+" s")), seconds*1000);
             })
         ]);

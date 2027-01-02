@@ -138,7 +138,17 @@ Each [EquationRow](Editor/EquationRow.js) owns a display name, a stable input, e
 
 [The editor](Editor/editor.js) tracks selection separately from visibility. It sends visible, prepared rows in sidebar order to both the preview and PNG export. The bottom row draws last, over the others. Reordering moves the existing row and its DOM node together, so the draft, validation state, pending edit and shader stay with that equation. Display names never become DOM IDs or parser identifiers. A preset changes the selected row and preserves the camera when several rows exist. Removing the last row creates a blank input.
 
-WebGL draws the grid once. If any visible equation samples `tex0`, the renderer copies the grid before the first curve. Each equation owns its program, while all curves reuse the same mask and blur textures sequentially.
+WebGL draws the grid once. If any visible equation samples `tex0`, the renderer copies the grid before the first curve. Each equation owns a validated program. In Individual, all curves reuse the same mask and blur textures sequentially.
+
+### Comparing layer programs
+
+[LayerPass](Simulator/renderer/LayerPass.js) uses the same contour search as Individual. The parser emits the field and a tuple of branch keys. A generated switch selects the field per lane. Shorter tuples are padded to preserve boundary comparisons. Colors, widths, gains, markers and the camera are uniforms. The editor retains row validation for invalid edits and a fallback if a grouped program fails to link. Only visible, valid rows with positive opacity enter the draw list. Each slot caches its ordered row references and output layout. An edit rebuilds the affected slot. An order or visibility change can invalidate subsequent slots.
+
+* Single shader builds one coverage program. With no glow or visible endpoint symbols it directly combines premultiplied colors in one draw. Otherwise it stores four coverages per RGBA8 attachment. Larger lists reuse that program across pages limited by draw buffers, color attachments and a 16-megapixel target budget, with a minimum of one attachment.
+* RGBA ×4 builds one program per four consecutive rows, reusing the same RGBA8 target. Both modes blur equal-radius neighbors together. A radius change can split the filter into multiple runs. Zero-gain channels can share a run and ignore the halo. Hollow and filled symbols are applied after blur, per lane.
+* Glow can saturate RGB before the next curve. For a glowing run with multiple rows the compositor first copies the current display into a separate texture, then clamps and rounds between strokes. This copy differs from the frozen grid that equations see in `tex0`. Other runs blend onto the display directly. The bottom visible row always draws last.
+
+Grouped masks take four bytes per physical pixel per attachment. Horizontal blur and the previous-color copy each need up to four more bytes per pixel. This excludes the ordinary row programs, reference buffers, driver storage and grid snapshot. Returning to Individual releases grouped resources. [Measurements and limitations](benchmarks/LAYERS.md) explain why the editor keeps the selector session-only.
 
 Each row supplies an RGB color and a 0–1 opacity. Style changes redraw without recompiling the expression. The WebGL pass multiplies both the premultiplied stroke and the additive glow by opacity, using stroke coverage times opacity for the source alpha. Rows at zero opacity skip rendering. The PNG exporter uses the same ordered draw and adds the label overlay.
 
