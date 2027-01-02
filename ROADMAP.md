@@ -30,6 +30,7 @@ The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAIN
 
 ### What is still missing
 
+- **Graphics preferences.** The selector and Compare are in the bottom bar. [Advanced graphics and performance monitoring](#advanced-graphics-and-performance-monitoring) are scheduled for January 6–20.
 - **Composed expressions.** Direct `fract(x)` has a rule. The gallery examples **Sawtooth**, **Alternating steps** and **Repeating triangles** still need symbolic rules that work through surrounding operations. [Domain.js](Simulator/equation/Domain.js) currently tries a polynomial comparison for `step` and `sign`. It lacks scalar `mod` and `%` domain rules. See the January checks below.
 - **Plot verification.** The [27-plot review](benchmarks/DISCONTINUITY-REVIEW.md) covers repeated roots, fractional pans, and marker visibility. Dense oscillations, extreme zoom and arbitrary implicit boundaries remain limited.
 - **Editable fractals.** The [Mandelbrot demo](Demos/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
@@ -50,7 +51,7 @@ Add bounded loops only after local scope, branch handling and error locations ar
 
 ## January 2027 schedule
 
-Continue **Monday, January 4** with the symbolic solver. Open **Steps and ramps** and separate the valid inputs of each formula from its jumps. January 5 covers modulo and periodic thresholds. Both experimental renderers arrived on January 3. Use January 6 for hardware measurements and tuning, January 7 for sliders, January 8 for playback and January 10 for static-layer caching.
+Continue **Monday, January 4** with the symbolic solver. Open **Steps and ramps** and separate the valid inputs of each formula from its jumps. January 5 covers modulo and periodic thresholds. Keep January 7 for sliders and January 8 for playback. Start [Advanced graphics](#advanced-graphics-and-performance-monitoring) on January 6. Use interaction timing from January 8 and GPU sampling from January 10 to guide Auto on January 11. Test adaptive resolution and local settings on January 14–16. Review the default on January 20.
 
 The **January 20** review decides whether the editor is ready for v1.0. Keep January 21–24 open for fixes, retests or rest. The library work is conditional on editor stability. Publishing, deploying and merging further changes each require approval.
 
@@ -59,21 +60,21 @@ The **January 20** review decides whether the editor is ready for v1.0. Keep Jan
 | Jan 3 | Completed · Discontinuity project and renderer comparison | 275 min |
 | Jan 4 | Separate domains from jumps and compose rules | 270 min |
 | Jan 5 | Resolve modulo and periodic thresholds | 280 min |
-| Jan 6 | Verify and tune the three renderers on hardware | 275 min |
+| Jan 6 | Investigate shader stalls and add Advanced graphics | 285 min |
 | Jan 7 | Save a circle with an adjustable radius | 260 min |
-| Jan 8 | Animate Woven petals and Sine ribbons · v0.3 | 270 min |
+| Jan 8 | Monitor interaction and animate both projects · v0.3 | 295 min |
 | Jan 9 | Compile an optional multiline program | 265 min |
-| Jan 10 | Check program recovery and cache static layers | 235 min |
-| Jan 11 | Edit Equation and Program layers together | 220 min |
+| Jan 10 | Recover drafts, cache layers and sample GPU timing | 290 min |
+| Jan 11 | Integrate Program layers and test Auto rendering | 295 min |
 | Jan 12 | Draw and save a Mandelbrot set | 275 min |
 | Jan 13 | Add Julia sets and one-line fractal presets | 260 min |
-| Jan 14 | Bind sliders and buttons to the graph | 250 min |
+| Jan 14 | Bind project controls and add adaptive resolution | 295 min |
 | Jan 15 | Save an adjustable sum of two sines · v0.4 | 260 min |
-| Jan 16 | Present and share an editable project · v0.5 | 260 min |
+| Jan 16 | Present projects and save graphics preferences locally · v0.5 | 295 min |
 | Jan 17 | Check precision, gallery files and distribution notices | 205 min |
-| Jan 18 | Benchmark rendering and verify graph accuracy | 270 min |
-| Jan 19 | Verify the editor release candidate | 265 min |
-| Jan 20 | Decide whether the editor is ready for v1.0 | 150 min |
+| Jan 18 | Compare Auto and manual modes and verify accuracy | 270 min |
+| Jan 19 | Verify graphics across browsers and prepare the release candidate | 265 min |
+| Jan 20 | Review editor readiness and the default renderer | 150 min |
 | Jan 21–24 | Editor fixes, retests or rest | Open |
 | Jan 25 | Test a reusable library package | 135 min |
 | Jan 26 | Try iframe, p5 and web component integrations | 185 min |
@@ -99,6 +100,31 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 | `mod(x,x-1)` | x ≠ 1 | Keep the excluded input even if the full set of resets cannot be solved. |
 | `fract(1/x)` | x ≠ 0 | Report the known domain separately from unresolved jumps accumulating near zero. |
 | `floor(x)+fract(x)` | All real x | The result equals x. Keep the line continuous across integer inputs. |
+
+### Advanced graphics and performance monitoring
+
+**Decision on January 3** · Keep the usual editor focused on equations and the graph. Put the renderer selector, diagnostics and Compare behind **Settings → Advanced graphics**, collapsed by default. These changes are planned. The current build still uses Individual by default and runs the benchmark only on request.
+
+**Why keep a choice?** In the [software comparison](https://github.com/Ravtsar1/CartesGraph/blob/development/benchmarks/LAYERS.md), Individual led in 18 of 24 cases. In an eight-layer hardware test with glow, median frame times were 36.10 ms for Individual, 19.40 ms for Single shader and 18.75 ms for RGBA ×4. Without glow, Single shader reached 12.80 ms but took 8.35 seconds to prepare once. Reproduce that delay before drawing conclusions about the driver. Timing one device cannot establish a universal winner.
+
+| Setting | Planned behavior |
+| --- | --- |
+| Renderer | Offer Auto, Individual, RGBA ×4 and Single shader. Honor manual choices. If a mode fails, preserve the graph, explain the fallback and offer retry. |
+| Adaptive resolution | Allow temporary reductions during interaction. Restore full detail when interaction stops. Always export at the requested resolution. |
+| Frame rate | Default to Automatic and allow a user cap. Limit redraws without changing animation speed. |
+| Glow | Follow the project by default. A temporary preview override must leave saved layer styles intact. |
+| Diagnostics and Compare | Hide by default. Show the effective mode, recent timing, resolution, draws, copies, relinks and the reason for any switch. Keep the full three-mode replay, glow toggle, JSON and PNG downloads manual. |
+| Local preferences | Remember the user's choices and the last good Auto configuration on this browser. Provide Reset. Support unavailable storage. Keep device settings out of projects, drafts and portable copies. |
+
+**How Auto should behave**
+
+1. Begin with Individual on an unfamiliar device or after a failure. Reuse a compatible local result and recheck after significant changes in capability, viewport, layer count, expression complexity, glow or recent failures. Avoid decisions based on a GPU name alone.
+2. Observe panning, zooming, slider changes and playback through the existing `requestAnimationFrame` loop. Account for display refresh and the selected frame cap. Track rolling median and p95 over roughly 60 active frames. Distinguish browser frame intervals, CPU submission, shader preparation and the first frame after an edit. Exclude idle gaps, hidden tabs and startup from steady-state measurements. Resume with a fresh window after long pauses.
+3. Where available, sample WebGL 2 timer queries asynchronously every 15–30 active frames to start. Read completed results later and discard disjoint samples. Rotate through coverage, blur, compositing, grid and total time. Fall back to frame timing when GPU queries are unavailable. Reserve synchronous `readPixels` calls for explicit diagnostics. Avoid waiting for GPU results in the drawing loop.
+4. Require sustained slow frames before trying an eligible RGBA batch. Compare equivalent workloads, keep a measured improvement and roll back regressions. Use a cooldown and separate recovery threshold to avoid oscillation. Never force a manual renderer change for speed. Leave Single shader opt-in while long compile stalls remain unresolved.
+5. Keep measurements local. Skip startup benchmarks, speculative compilation solely to monitor speed and background polling. Keep only a bounded history in memory. Store preferences in `localStorage` when available. Keep performance and device data on the user's device. Diagnostics may export a report only when the user requests it.
+
+**Proposed targets** · Aim for 60 fps on capable devices, 30 fps on lower-end supported devices and under 100 ms from an ordinary edit to a usable frame. Measure monitoring overhead with it enabled and disabled. Test cold and warm runs separately. Check images and responsiveness before making Auto the default. Document any untested devices and keep Individual available.
 
 ## Daily plan
 
@@ -141,18 +167,16 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Check markers, continuous joins and PNGs in WebGL 2. Update the offline guide and domain reference.
 
-### 2027-01-06 · Verify and tune the three renderers on hardware
+### 2027-01-06 · Investigate shader stalls and add Advanced graphics
 
-**275 min** · The coverage and shared-glow implementations are complete. Use the [January 3 measurements](https://github.com/Ravtsar1/CartesGraph/blob/development/benchmarks/LAYERS.md) as a software reference.
+**285 min** · Compare the January 3 hardware and software results. Start with the no-glow first frame. Rendering steps 1 and 2 are today. Step 3 moves to January 11 after monitoring is available.
 
-- [ ] **Profile the grouped shaders on hardware** · 105 min · Run Individual, Single shader and RGBA ×4 on a hardware-accelerated browser at normal editor size. Replay Woven petals, Sine ribbons and the 32-layer scene at 1× and 2×. Repeat with and without glow. Alternate the order of modes and record the GPU, dimensions, draw and copy counts, median, p95, setup and edit latency.
-  - Separate time spent setting WebGL state on the CPU from shader work where tooling permits. Keep software results separate. If hardware is unavailable, leave the hardware decision open and use the time for repeatable profiling.
-- [ ] **Tune shared glow and verify compositing** · 90 min · Use the measurements to test one focused change to field evaluation or color copies. Check the January 3 clipping fix, different radii, alpha, hidden and reordered layers, hollow markers, asymptotes and the frozen grid texture. Exercise invalid edits and GPU cleanup.
-  - Compare the live canvas and exported PNGs at both densities. Keep the original images and publish before and after results. Revert the experiment if it loses pixels or makes editing slower without a compensating gain.
-- [ ] **Decide when to use each renderer** · 80 min · Repeat the matched runs on the same device. Compare the first frame, warm interaction, edit latency and texture memory. Check the saved JSON and PNG results with both glow settings and confirm recovery after a failed link.
-  - Keep Individual as the default unless repeated hardware measurements and image checks justify a change. Keep all three modes available for manual comparison. Document the decision before slider integration.
+- [ ] **Investigate shader stalls and prepare programs safely** · 145 min · Repeat the eight-layer no-glow test with a cold and warm cache. Record compilation, link, first draw and edit latency separately. Compare batches of 1, 2, 4 and 8 with the single program. Try asynchronous preparation where supported, a bounded program cache and smaller generated shaders. Reuse uniforms for value changes.
+  - Keep the last valid frame visible. Discard stale work on rapid edits, free unused programs and fall back to Individual on failure. Record whether the 8.35-second preparation delay recurs and keep the slow path out of Auto.
+- [ ] **Move graphics controls into Settings and check glow** · 140 min · Move the selector, Compare and diagnostics into a collapsed Advanced graphics section. Keep Individual, Single shader and RGBA ×4 selectable. Retain both glow comparisons, PNGs and JSON. Offer a temporary glow override without editing the project. Test Woven petals and Sine ribbons at 1× and 2× with glow on and off.
+  - Check keyboard access, narrow screens, visible fallback messages and unchanged project files. Compare different radii, alpha, layer order, hollow markers, the frozen grid texture, asymptotes and exported pixels. Keep Individual as the default during development.
 
-**Stop** · Record the result and any device limitations. Preserve the manual comparison while moving on to sliders.
+**Stop** · Check the clean default view and manual controls. Save repeatable timings and reference images. Defer automatic choices to January 11.
 
 ### 2027-01-07 · Save a circle with an adjustable radius
 
@@ -167,12 +191,13 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Allow creation and keyboard adjustment of a validated parameter without changing unrelated layers.
 
-### 2027-01-08 · Animate Woven petals and Sine ribbons · v0.3
+### 2027-01-08 · Monitor interaction and animate both projects · v0.3
 
-**270 min** · Connect sliders to the renderer and count shader compilations.
+**295 min** · Connect sliders to the renderer and count shader compilations.
 
-- [ ] **Reactive GPU updates** · 85 min · Connect numeric changes to shader uniforms. Refresh only affected layers. Count compilations during ordinary updates.
+- [ ] **Reactive GPU updates and frame timing** · 110 min · Connect numeric changes to shader uniforms. Refresh only affected layers. Count compilations during ordinary updates. Instrument the existing animation frame callback for active pans, zooms, sliders and playback. Record rolling median and p95, CPU submission, compile and edit-to-first-frame time. Track relinks separately.
   - Moving the slider changes the circle without recompiling on each step. Record the measured compilation count. A slider update must reuse the compiled batch.
+  - Exclude idle and background gaps. Pausing must stop sampling. Check 60 active frames and ensure uniform changes remain free of shader relinks.
 - [ ] **Variable validation and catch-up** · 45 min · Test shared parameters, invalid inputs, duplicate names, removal and multiple layer bindings. Keep this as a light review.
   - Two layers can share a parameter. A rejected value preserves the last valid state and graph.
 - [ ] **Animation controls** · 95 min · Drive a time variable with play, pause, speed and reset controls. Reuse the variable update path. Apply the same clock to every curve within a project.
@@ -184,7 +209,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
   - The saved project restores the same parameter values without spawning another loop. Record the compilation count, warmed frame times and blockers. Compare with the January 6 measurements.
   - Refresh the bundled gallery. Save and reopen both projects offline, check pause and speed, compare reset with the original stills, and check the loop boundary. Verify a single draw loop and no shader recompilation per frame.
 
-**Stop** · Compare both reopened projects with their original stills. Record frame-loop and shader compilation counts.
+**Stop** · Reopen both animated projects offline, compare reset frames with the originals and check loop boundaries. Verify a single draw loop with no extra idle work.
 
 ### 2027-01-09 · Compile an optional multiline program
 
@@ -199,23 +224,24 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Match sampled values in both modes and locate invalid statements by line and column.
 
-### 2027-01-10 · Check program recovery and cache static layers
+### 2027-01-10 · Recover drafts, cache layers and sample GPU timing
 
-**235 min** · Use the existing multiline parser and saved circle.
+**290 min** · Use the existing multiline parser and saved circle.
 
 - [ ] **Program validation and resource limits** · 65 min · Limit source size, nesting, generated operations and compile effort. Reject unknown statements and any unbounded execution. Test rapid edits and cleanup.
   - Reject oversized and invalid programs with a clear location. One-line expressions still work and old GPU resources are released.
 - [ ] **Preserve mixed project drafts** · 75 min · Prepare a file with one Equation and one Program sharing a parameter. Define serialization of both drafts and the active mode, including validation and resource caps on reopen.
   - A round trip keeps source text and active mode. Corrupt or oversized data leaves the open project intact. Retest older files, local drafts, cross-tab conflicts and the two January 8 animated projects.
   - Preserve layer order, style, camera, parameters and authored settings through recovery. Reject malformed projects before replacing the open graph.
-- [ ] **Implement and test static-layer caching** · 95 min · Measure each rendering mode with caching disabled first. After the program recovery checks, reuse contiguous unchanged layers during playback where blending permits. Invalidate on viewport, density, grid, style, visibility, order, formula and relevant parameter changes. Limit memory and release stale resources.
+- [ ] **Cache static layers and sample GPU time** · 150 min · Measure each rendering mode with caching disabled first. After the program recovery checks, reuse contiguous unchanged layers during playback where blending permits. Invalidate on viewport, density, grid, style, visibility, order, formula and relevant parameter changes. Limit memory and release stale resources. Add optional EXT_disjoint_timer_query_webgl2 sampling. Start with one query every 15–30 active frames. Collect completed results later and discard disjoint samples. Show stage timings only when supported.
   - Compare a mixed static and animated scene against full redraws and both fully animated gallery projects. Check reset, PNG, no stale pixels and no per-frame shader recompilation. Keep caching only for measured wins.
+  - Compare monitoring on and off. Check the timing fallback without the extension, release pending queries on teardown and avoid synchronous readbacks outside Compare and export.
 
-**Stop** · Verify limits before execution, test both drafts and compare cached output with a full redraw before enabling reuse.
+**Stop** · Verify both drafts and compare cached output with full redraws. Check optional GPU timers, ordinary frame timing and cleanup before enabling reuse.
 
-### 2027-01-11 · Edit Equation and Program layers together
+### 2027-01-11 · Integrate Program layers and test Auto rendering
 
-**220 min** · Use the January 10 mixed project to test branches and editing. Prioritize integration and recovery.
+**295 min** · Use the January 10 mixed project to test branches and editing. Prioritize integration and recovery.
 
 - [ ] **Program branches and scope** · 75 min · Add if and else with explicit block scope. Reuse the one-line conditional and the rules for undefined regions.
   - A piecewise program and its one-line equivalent draw the same disconnected branches. Reject incompatible types, missing returns and leaked local names.
@@ -223,8 +249,10 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
   - Switch between Equation and Program without losing either draft. An invalid program keeps its last successful output and other layers visible.
 - [ ] **Review the multiline editor** · 55 min · Open both kinds of layer together, resize the graph and test slider changes and syntax recovery. Add an editable circle program to the gallery.
   - Confirm the one-line and multiline versions agree after export and reload. Record restrictions before introducing loops.
+- [ ] **Benchmark and select the rendering path** · 75 min · Use the January 8 and 10 measurements to build opt-in Auto. Start with Individual on a new device and consider RGBA ×4 for sustained slow scenes. Compare like workloads. Track viewport, formula cost, layer count, glow, available capabilities and failures. Keep Single shader manual.
+  - Use a cooldown, require a sustained improvement and roll back a slowdown or failed group. Test manual override, idle behavior and an unsupported timer. Show the effective renderer and why it changed. Skip the startup benchmark.
 
-**Stop** · Check mode switches, error recovery, both drafts, bindings and resizing.
+**Stop** · Verify both drafts, bindings and resizing. Recheck the original and mixed projects after an Auto switch and after a forced failure.
 
 ### 2027-01-12 · Draw and save a Mandelbrot set
 
@@ -252,18 +280,19 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Match reference counts in both modes and reopen the gallery files.
 
-### 2027-01-14 · Bind sliders and buttons to the graph
+### 2027-01-14 · Bind project controls and add adaptive resolution
 
-**250 min** · Start with a parameter shared across two layers.
+**295 min** · Start with a parameter shared across two layers.
 
-- [ ] **Custom control schema** · 80 min · Define declarative control types and layout. Keep control configuration independent of the renderer and shared across Equation and Program layers.
+- [ ] **Custom control schema and adaptive resolution** · 125 min · Define declarative control types and layout. Keep control configuration independent of the renderer and shared across Equation and Program layers. Keep graphics controls outside project data. Add a user toggle for temporary resolution scaling during sustained slow interaction. Restore full detail on idle, reset or pause and before PNG export.
   - Validate a minimal control description and reject invalid targets.
+  - Compare fractional pans, steep lines, thin curves, holes and asymptotes at reduced and restored resolution. Disable scaling if precision or project state changes. Try 100%, 75% and 50% while moving. Recover gradually without bouncing between scales.
 - [ ] **Control-to-variable binding** · 90 min · Let a creator bind a slider to a named variable shared by one-line equations and programs.
   - Changing an authored slider updates only the layers that use its variable.
 - [ ] **Custom buttons and actions** · 80 min · Implement reset, set, play and pause as predefined actions. Keep program execution within the plotting language.
   - A configured button resets a parameter or playback without affecting other projects.
 
-**Stop** · A configured slider and playback or reset button update the intended graph.
+**Stop** · Check the configured actions and full-resolution recovery. Verify that exported images never inherit the temporary rendering scale.
 
 ### 2027-01-15 · Save an adjustable sum of two sines · v0.4
 
@@ -281,20 +310,21 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Save and reopen the adjustable graph with the same time, controls and layers. Use a descriptive title in the gallery.
 
-### 2027-01-16 · Present and share an editable project · v0.5
+### 2027-01-16 · Present projects and save graphics preferences locally · v0.5
 
-**260 min** · Open Adjustable sine sum with its custom controls.
+**295 min** · Open Adjustable sine sum with its custom controls.
 
 - [ ] **Editor and presentation modes** · 70 min · Hide editing tools while keeping the graph and creator-authored controls. Share state across the two views.
   - Switch views without losing the graph, active program or parameters.
-- [ ] **Presentation fullscreen** · 60 min · Test a responsive fullscreen graph with controls, keyboard navigation and exit.
+- [ ] **Fullscreen, frame limits and device preferences** · 95 min · Test a responsive fullscreen graph with controls, keyboard navigation and exit. Add Automatic and capped frame rates without changing playback speed. Save explicit overrides and a versioned last-good Auto choice locally. Support Reset, unavailable storage and changed device capabilities.
   - Exiting presentation restores the editor and current graph state.
+  - Check fullscreen resize and return, reload and reset. Confirm a shared file opens without the creator’s graphics settings and keeps its original glow. Revalidate the remembered mode on startup without running Compare.
 - [ ] **Share a portable editable copy** · 75 min · Provide a local viewer handoff for validated .cartes files. Test sharing with the standalone editor, including missing features and version errors. Keep hosting optional.
   - A second browser session can open, present, edit and resave the project without the creator’s local storage.
 - [ ] **Review presentations and projects · v0.5** · 55 min · Retest presentation, fullscreen exit, file recovery, compatibility and portability across one-line, animated, mixed and fractal projects.
   - Record supported project versions and any remaining editor blockers. Public SDK work is independent of this review.
 
-**Stop** · Return from fullscreen with state intact and hand a working copy to another browser session.
+**Stop** · Return from fullscreen with the graph intact. Reopen a portable copy in another browser and verify that device choices stay local.
 
 ### 2027-01-17 · Check precision, gallery files and distribution notices
 
@@ -309,39 +339,44 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Record the outcome for every file and verify the rebuilt portable editor. Keep the remaining Sunday buffer free.
 
-### 2027-01-18 · Benchmark rendering and verify graph accuracy
+### 2027-01-18 · Compare Auto and manual modes and verify accuracy
 
 **270 min** · Use the same machine and saved views for all comparisons. Repeat the January 3, 6 and 10 comparisons for Individual, Single shader and RGBA ×4, each with caching off and on. Include Woven petals and Sine ribbons during playback.
 
-- [ ] **GPU benchmark comparison** · 80 min · Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
+- [ ] **GPU benchmark comparison** · 80 min · Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine. Compare Auto with all three manual modes, caching on and off. Alternate order across runs. Include the two animated gallery projects, 32 glowing layers and the eight-layer no-glow cold start. Compare CPU submission, GPU time where available, frame intervals, first edit and memory use.
   - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
+  - Record median and p95, monitoring overhead, mode changes, fallback and image differences. Verify the 8.35-second case separately from warm interaction. Repeat at 1× and 2× with both glow states on available hardware. Keep software measurements separate.
 - [ ] **Targeted rendering optimization** · 85 min · Choose one remaining bottleneck from the hardware comparison. Check edit latency as well as warm redraws. Keep mathematical behavior stable.
   - Repeat affected measurements and document the result. Defer major redesigns.
 - [ ] **Mathematical correctness tests** · 105 min · Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
   - Record a regression summary with reproducible failures, any unresolved domains, and known rendering limits.
+  - Compare native and adaptive views, marker positions and full-resolution PNGs at both densities. Include the single-mode fallback and precision-sensitive regions.
 
-**Stop** · Repeat affected gallery and portable checks after any optimization. Compare timings and recheck ordinary equations, jumps, implicit curves and fractal counts.
+**Stop** · Record wins and regressions for each workload. Recheck affected gallery files, exports and mathematical correctness after any optimization.
 
-### 2027-01-19 · Verify the editor release candidate
+### 2027-01-19 · Verify graphics across browsers and prepare the release candidate
 
 **265 min** · Open the gallery and simulate a first visit in available browsers.
 
-- [ ] **Browser and layout verification** · 85 min · Check WebGL 2 startup, the unsupported-browser message, keyboard navigation, mobile layout and resizing.
+- [ ] **Browser and layout verification** · 85 min · Check WebGL 2 startup, the unsupported-browser message, keyboard navigation, mobile layout and resizing. Cover available lower-end laptops, integrated and discrete GPUs, phones and tablets across Chrome, Edge, Firefox and Safari where possible. Include missing GPU timers, blocked storage, context loss and GPU recovery.
   - Record a compatibility matrix and fix the most important layout or input defect.
+  - Check keyboard and touch access to hidden settings, manual overrides, resolution recovery and no monitoring while idle. Mark untested combinations explicitly.
 - [ ] **Lead with the editor in the documentation** · 80 min · Put opening the editor, creating a graph, quick inserts, opening a project, editing it and saving a copy first. Update example previews and the migration guide. Link the separate developer reference.
   - Follow the getting-started instructions from a clean browser and check all project links, offline help and developer demo links.
+  - Explain where to find Advanced graphics, when to override Auto, the local-only settings, Reset and the manual comparison. Keep diagnostics out of the first-use flow.
 - [ ] **Release candidate and staging check** · 100 min · Build the release candidate and inspect assets, console output and the offline edition. Use staging only if available and authorized. Check the completed license review and January 17 source and replacement checks. Confirm both builds include the right notices and record any missing source materials before distribution.
   - Record a verified build and either a staging result or an explicit blocker.
 
 **Stop** · Verify the standalone editor, project links and documentation. Record blockers without publishing.
 
-### 2027-01-20 · Decide whether the editor is ready for v1.0
+### 2027-01-20 · Review editor readiness and the default renderer
 
 **150 min** · Read the test results, compatibility matrix and release notes.
 
-- [ ] **Editor v1.0 readiness review** · 150 min · Assess whether a new user can open the editor, create, save, reopen, present and share a project. Review accuracy, offline behavior, performance, compatibility and remaining blockers. Keep public library packaging outside the editor release criteria. Include unresolved license and dependency issues in the release decision. Confirm the editor can ship independently of the library split. Keep the January 25–29 library work conditional on a stable editor.
+- [ ] **Editor v1.0 readiness review** · 150 min · Assess whether a new user can open the editor, create, save, reopen, present and share a project. Review accuracy, offline behavior, performance, compatibility and remaining blockers. Keep public library packaging outside the editor release criteria. Include unresolved license and dependency issues in the release decision. Confirm the editor can ship independently of the library split. Keep the January 25–29 library work conditional on a stable editor. Decide separately whether Auto is ready as the default. Use cross-device results, cold compilation, ordinary edit latency, monitoring overhead, rollback and pixel checks. Compare against the proposed 60 and 30 fps targets and the 100 ms edit goal.
   - Record a go or no-go decision, evidence and a follow-up plan. No automated publishing, deployment or merge. Start optional library work only if the editor is stable.
   - If a check fails, record the blocking case, the next fix and the retest. Keep January 21–24 available for this work or rest.
+  - If evidence is insufficient, retain Individual as the default with manual selection. Record gaps and a retest plan. Leave the January 21–24 buffer and library conditions intact.
 
 **Stop** · Record the decision and remaining risks. Release approval stays separate.
 
@@ -457,7 +492,7 @@ Start only if the January 20 review clears the editor. Use these sessions for ou
 - How should missing parameters be suggested without colliding with built-in names or local variables?
 - How should the editor explain unresolved jump families or overlapping markers separately from the known domain?
 - What spelling should the multiline statements and field outputs use? How should the preview signal that a work limit was reached?
-- Which devices, iteration counts, zoom depths and frame-time targets should define acceptable interactive performance?
+- Which devices, iteration counts and zoom depths meet the proposed performance targets, and what evidence would justify enabling Auto by default?
 - How should existing sketches opt in to a library build while retaining their current script tags?
 
 ## Previous session · 20 December 2026
