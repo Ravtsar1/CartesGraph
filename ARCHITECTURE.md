@@ -4,7 +4,7 @@
 
 ## Library and editor
 
-`Simulator/` contains the MIT parser, domain analysis, camera and rendering code. `Simulator/renderer/` groups the editor-independent WebGL and Canvas 2D adapters, shader strings, coverage, glow and endpoint drawing. The browser loads these scripts in dependency order. They can use p5.js and canvas elements without reading the editor's UI. Keep imports one way, from the application to the library.
+`Simulator/` contains the MIT parser, domain analysis, camera and rendering code. `Simulator/renderer/` groups the editor-independent WebGL 2 adapter, shader strings, coverage, glow and endpoint drawing. The browser loads these scripts in dependency order. They can use p5.js and canvas elements without reading the editor's UI. Keep imports one way, from the application to the library.
 
 `Editor/` owns the document, DOM controls, layer list, gallery and export workflow. Keep its license separate when bundling. [Licensing guide](LICENSE) · [Distribution notes](THIRD_PARTY_NOTICES.md)
 
@@ -85,7 +85,7 @@ The [editor](Editor/index.html) accepts one scalar expression (interpreted as y)
 
 The compiler attaches a validity check to restricted operations such as division, roots, logarithms and inverse trigonometric functions. The checks travel with the expression, so `exp(log(x))` excludes x = 0 even though exponentiating negative infinity normally gives zero. A conditional requires a valid condition and only the chosen arm. Logical operators apply the same short-circuit rule. Invalid input produces a nonfinite residual. The shader checks the operands before computing a restricted operation and keeps its validity flag separate from the numeric value.
 
-A branch key identifies a piece of a scalar expression. Each denominator contributes its sign, tangent contributes its period index and a conditional contributes its selected arm. Steps such as `floor`, `ceil`, `sign` and `step` contribute their output. Unselected arms do not affect the comparison. WebGL compares all keys at the pixel, its neighbors and each candidate root. Canvas 2D refines mixed cells up to four levels and skips segments that cross branch boundaries. The smooth rendering fields below retain the domain checks for their inputs while replacing the singular outer operation.
+A branch key identifies a piece of a scalar expression. Each denominator contributes its sign, tangent contributes its period index and a conditional contributes its selected arm. Steps such as `floor`, `ceil`, `sign` and `step` contribute their output. Unselected arms do not affect the comparison. WebGL compares all keys at the pixel, its neighbors and each candidate root. The smooth rendering fields below retain the domain checks for their inputs while replacing the singular outer operation.
 
 Multiple breaks can lie between samples with identical keys. See the [domain tests](tests/domain.test.js) and [plot coordinates](benchmarks/plot-cases.js).
 
@@ -97,7 +97,7 @@ The solver builds a sign chart from rational boundary roots, including even mult
 
 The guarded evaluator still checks individual samples. When the compiler can isolate a square root, it renders `sqrt(u) = v` with the contour `u - v*v = 0` restricted to `v >= 0`. This keeps the vertical tangent visible. The original evaluation at a negative input stays undefined.
 
-[Endpoints.js](Simulator/renderer/Endpoints.js) projects symbolic results to CSS pixels. It omits overlapping symbols and suppresses the row's markers above 24 visible symbols or 48 candidate integers. Finite positions use floating-point arithmetic. WebGL applies markers after the blur. Canvas 2D clears only the current layer's scratch canvas inside each ring, so the grid and earlier curves can show through. The toolbar toggle controls both renderers and PNG exports without altering the domain report or stroke. See the [symbolic](tests/symbolic.test.js), [projection](tests/endpoints.test.js) and [browser](benchmarks/plot-probe.js) tests.
+[Endpoints.js](Simulator/renderer/Endpoints.js) projects symbolic results to CSS pixels. It omits overlapping symbols and suppresses the row's markers above 24 visible symbols or 48 candidate integers. Finite positions use floating-point arithmetic. WebGL applies markers after the blur. The grid and earlier curves show through an open ring. The toolbar toggle controls the preview and PNG exports without altering the domain report or stroke. See the [symbolic](tests/symbolic.test.js), [projection](tests/endpoints.test.js) and [browser](benchmarks/plot-probe.js) tests.
 
 ### Stroke width near asymptotes
 
@@ -107,13 +107,13 @@ The compiler keeps the original signed residual and GLSL for evaluation. Both ed
 - For `v = ln(u)`, use `u - exp(v)` along the vertical tail and `ln(u) - v` along the horizontal tail. Extend the exponential above zero and the logarithm below one using their tangents at the join. The smaller of the two residuals selects the appropriate branch. The exponential argument has a lower limit of −80 so the computed root stays positive in float32 even far below the visible pixel scale.
 - The compiler also handles reversed equalities, scalar powers of −1, log bases 2 and 10, and shifts or nonzero scales by constants. General compositions and variable numerators still use ordinary sampling.
 
-The [Chrome probe](benchmarks/plot-probe.js) disables the grid and glow. It measures the width and center of the stroke by integrating antialiased pixel coverage across each row. Run `node benchmarks/run.js --review` to check the upper and lower reciprocal branches and the lower natural-log branch on both renderers.
+The [Chrome probe](benchmarks/plot-probe.js) disables the grid and glow. It measures the width and center of the stroke by integrating antialiased pixel coverage across each row. Run `node benchmarks/run.js --review` to check the upper and lower reciprocal branches and the lower natural-log branch in WebGL 2 at both densities.
 
 [EquationDrawer](Simulator/renderer/EquationDrawer.js) writes anti-aliased contour coverage to an R8 texture. It tests nearby values for a crossing or a possible quadratic contact. The gradient estimates distance only over the stroke footprint. If the tangent estimate fails, the renderer bisects the local sign-changing interval six times and checks the interpolated residual. This preserves steep branches while rejecting jumps that fail to approach zero. This is a local numerical test and can miss fine detail.
 
 [Bloom](Simulator/renderer/Bloom.js) applies a normalized Gaussian to coverage alone. Its horizontal pass writes a second R8 texture. The vertical pass adds the halo outside the sharp stroke and blends the result onto the existing grid. The default 2 px stroke and 9 px blur radius are in CSS pixels. Zero glow skips both convolutions. The renderer reuses buffers across edits, recreates them for new backing dimensions and restores p5's WebGL state. Only expressions that reference `tex0` need an extra copy of the background.
 
-The edge numerals use a transparent Canvas 2D overlay. If p5 or WebGL 2 is unavailable, the software renderer tiles its grid and validates interpolated crossings before stroking the path with a Canvas shadow. The shadow is an approximation of the WebGL blur. The footer identifies the active renderer.
+WebGL 2 renders the grid, all equations, glow and endpoint symbols. Canvas 2D draws the edge numerals on a transparent overlay and combines the two layers for PNG export. The JavaScript evaluator remains available for mathematical checks. The editor loads p5.js locally. If p5.js is missing or WebGL 2 cannot start, the editor shows recovery steps and keeps Help available. A bad equation edit preserves the row’s last valid WebGL program.
 
 | Decision | First release behavior |
 | --- | --- |
@@ -138,9 +138,9 @@ Each [EquationRow](Editor/EquationRow.js) owns a display name, a stable input, e
 
 [The editor](Editor/editor.js) tracks selection separately from visibility. It sends visible, prepared rows in sidebar order to both the preview and PNG export. The bottom row draws last, over the others. Reordering moves the existing row and its DOM node together, so the draft, validation state, pending edit and shader stay with that equation. Display names never become DOM IDs or parser identifiers. A preset changes the selected row and preserves the camera when several rows exist. Removing the last row creates a blank input.
 
-WebGL draws the grid once. If any visible equation samples `tex0`, the renderer copies the grid before the first curve. Each equation owns its program, while all curves reuse the same mask and blur textures sequentially. The software fallback starts a separate path for each visible equation. Both renderers share one camera and one label overlay.
+WebGL draws the grid once. If any visible equation samples `tex0`, the renderer copies the grid before the first curve. Each equation owns its program, while all curves reuse the same mask and blur textures sequentially.
 
-Each row supplies an RGB color and a 0–1 opacity. Style changes redraw without recompiling the expression. The WebGL pass multiplies both the premultiplied stroke and the additive glow by opacity, using stroke coverage times opacity for the source alpha. Canvas 2D draws translucent strokes and shadows onto one reusable transparent canvas and composites each row once. This keeps the shadow from making a half-transparent line too opaque. Rows at zero opacity skip rendering. The PNG exporter uses the same ordered draw and adds the label overlay.
+Each row supplies an RGB color and a 0–1 opacity. Style changes redraw without recompiling the expression. The WebGL pass multiplies both the premultiplied stroke and the additive glow by opacity, using stroke coverage times opacity for the source alpha. Rows at zero opacity skip rendering. The PNG exporter uses the same ordered draw and adds the label overlay.
 
 ### What changes when the user edits a graph
 

@@ -6,8 +6,7 @@ projected symbols. This review also measures what reaches the canvas.
 ## Coverage
 
 All 19 original equations and their reference points remain required. The
-eight additions take the review to 27 plots. Each renderer runs at 1× and
-2×. At each density the probe checks all plots in the home, odd-size,
+eight additions take the review to 27 plots. WebGL 2 runs at 1× and 2×. At each density the probe checks all plots in the home, odd-size,
 even-size and zoomed-out views. It then checks the eight additions plus
 Staircase, the implicit circle and the steep line after a fractional pan.
 
@@ -28,14 +27,14 @@ device pixels at both densities.
 | `(y-x)^2=0` | The entire line y = x, including the origin |
 
 The Node checks use the original equation at included and excluded inputs.
-They also inspect the software renderer's unmarked paths. The browser
+The browser
 checks look for the stroke within 2 CSS pixels of a required point and
 reject ink within 1.5 pixels of a clear point. On the home and panned
 views, the probe compares marker visibility on and off at 18 locations.
 A ring needs a clear center and ink on four sides. A dot needs a filled
 center and added area. The two triangle corners must remain unchanged.
 
-## Observations
+## Historical comparison before the WebGL 2 migration
 
 [Development run 54](https://github.com/Ravtsar1/CartesGraph/actions/runs/53284584574)
 ran in headless Chrome on Linux with SwiftShader for WebGL 2. This is an
@@ -56,7 +55,7 @@ Two failure patterns account for the open items.
    cells. It missed all five points at x = −1, −½, 0, ½ and 1 in each of
    five views at both densities. The unmarked path test also recorded zero
    segments. WebGL 2 reached every point. A missing WebGL point fails the
-   regression test. Only the software trace of this one input is pending.
+   regression test. The retired Canvas 2D trace needs no further work.
 2. **Three inputs have no endpoint symbols.** Sawtooth lacks two, Alternating
    steps lacks four, and the nested step lacks four at the tested positions.
    The same ten absences occur in two views at two densities in both engines,
@@ -64,29 +63,26 @@ Two failure patterns account for the open items.
    the review even for these cases. Staircase, the shifted jump, isolated
    point and repeated hole passed. The triangle corners remained continuous.
 
-The runner reports **90 known gaps** because it groups the 50 missed trace
+That run reported **90 known gaps** because it groups the 50 missed trace
 points by their ten affected views and counts each of the 80 absent symbols.
 The [periodic review](PERIODIC-REVIEW.md) uses a different set of inputs
 and counts each symbolic coordinate once. Keep those totals separate.
 
-## Reproduce
+## Run the current WebGL 2 review
 
-From the repository root in PowerShell, run the equation and path checks.
-
-```powershell
-node --test tests/plot-review.test.js tests/software-renderer.test.js
-```
-
-For the full canvas review, point `CHROME_BIN` to Chrome. WebGL 2 needs
-access to the same p5.js script used by the editor.
+From the repository root in PowerShell, run the equation tests and the
+pixel checks. Use your Chrome executable if it is installed elsewhere.
+The editor loads p5.js from the repository.
 
 ```powershell
+node --test tests/plot-review.test.js tests/periodic.test.js
 $env:CHROME_BIN = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
 node benchmarks/run.js --review
 ```
 
-The first output line gives a temporary directory. Open `gpu.webp` and
-`software.webp` to compare the home crops. Four JSON reports contain the
-measured distances, missing points and marker results. `gaps.json` lists the
-outstanding inputs by engine, density and view. Use
-`node benchmarks/run.js --review --strict` to require zero known gaps.
+The runner prints a temporary directory. Open `gpu.webp` for the home crops,
+`gpu-1x.json` and `gpu-2x.json` for the measurements, and `gaps.json` for
+outstanding marker checks. The current baseline has ten missing symbols
+in each of two views at two densities, for 40 observations.
+All stroke locations are mandatory, including the repeated line. Use
+`node benchmarks/run.js --review --strict` to require every symbol too.

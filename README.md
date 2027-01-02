@@ -8,7 +8,7 @@ The [editor](Editor/LICENSE.txt) uses PolyForm Perimeter 1.0.1. The [library and
 
 ## Try the equation editor
 
-Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. This page uses relative paths and loads p5.js 1.9.3 from cdnjs. Without WebGL 2 or the library it uses a lower-resolution Canvas 2D fallback. The separate [developer demos](Demos/README.md) use a local server.
+Open [Editor/index.html](Editor/index.html) from a downloaded checkout in a modern browser. You can double-click the file. **WebGL 2 is required.** Keep the checkout together. The editor loads its own copy of p5.js 1.9.3 from `vendor/` and works offline. If startup fails, check browser graphics acceleration and use **Try again**. The separate [developer demos](Demos/README.md) use a local server.
 
 ### Edit and save a project
 
@@ -23,7 +23,7 @@ After a reload, look under **Projects** for recoverable drafts on the same devic
 
 ### Quick examples and equations
 
-In **Quick examples**, open **All topics** to choose a group, or search for a name, formula or function. Select a single curve to load it into the row with the yellow label. The [gallery](Editor/Examples.js) includes examples from every function family in the editor. The WebGL 2 group is disabled when the editor runs on Canvas 2D.
+In **Quick examples**, open **All topics** to choose a group, or search for a name, formula or function. Select a single curve to load it into the row with the yellow label. The [gallery](Editor/Examples.js) includes examples from every function family in the editor.
 
 - Choose **Piecewise** for two levels, a sine joined to a square root, three regions, a rectangular pulse and an implicit curve joining a half circle to a half ellipse. In the pulse, change `x <= 1` to `x <= 2` to widen it on the right.
 - Compare `x*y - 1` with `x*y - 1 = 0` in **Basics**. Watch the vertical asymptote move from x = 1 to x = 0.
@@ -73,11 +73,11 @@ The editor also accepts pasted π, τ, ², ³, ×, ÷ and −, and translates ol
 
 Use radians, explicit multiplication and constants `pi`, `tau` or `e`. Use `log` or `ln` for the natural logarithm. Exponents associate right to left. Negative bases require integer exponents for real powers. Use `cbrt` for real cube roots. See the [grammar and limits](ARCHITECTURE.md#first-equation-parser).
 
-Each row accepts one scalar expression or equality. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions and parameter sliders are outside this editor. The 2D fallback handles a subset. The [domain and branch checks](ARCHITECTURE.md#domains-and-branches) keep undefined inputs out of nested expressions and check which side of a pole or jump each sample belongs to. Very dense curves, domain edges and repeated roots can still lose detail.
+Each row accepts one scalar expression or equality. It supports GLSL ES 3.00 fragment math, typed constructors, component selection, packing, derivatives and 2D texture access to the background via `tex0`. Other samplers, user shader programs, desktop-only functions and parameter sliders are outside this editor. The [domain and branch checks](ARCHITECTURE.md#domains-and-branches) keep undefined inputs out of nested expressions and check which side of a pole or jump each sample belongs to. Very dense curves, domain edges and repeated roots can still lose detail.
 
-For a single offline HTML file, run `node Editor/standalone.js path/to/p5.min.js licenses/p5-LGPL-2.1.txt CartesGraph.html` with the original minified 1.9.3 distribution and its LGPL 2.1 license. The destination must be new. See [local p5.js replacement and distribution instructions](THIRD_PARTY_NOTICES.md). The build embeds the renderer, grid shaders, Inconsolata, styles, scripts and notices.
+For a single offline HTML file, run `node Editor/standalone.js CartesGraph.html` from the project root. This uses the pinned runtime and the included LGPL 2.1 license. The destination must be new. See [local p5.js replacement and distribution instructions](THIRD_PARTY_NOTICES.md). The build embeds the renderer, grid shaders, Inconsolata, styles, scripts and notices.
 
-Run `npm test` for offline checks. To include the editor Chrome test, set `CARTESGRAPH_EDITOR=1` in the environment and supply `CHROME_BIN` if Chrome is not named `google-chrome`. The WebGL checks require access to cdnjs. A development push with `[editor]` in its message opts in as well.
+Run `npm test` for offline checks. To include the editor Chrome test, set `CARTESGRAPH_EDITOR=1` in the environment and supply `CHROME_BIN` if Chrome is not named `google-chrome`. The editor checks include missing p5.js, disabled WebGL, label rendering, PNG export, file reopening and draft recovery. A development push with `[editor]` in its message opts in as well.
 
 ## Features
 
@@ -143,7 +143,7 @@ The [layout tests](tests/layout.test.js) cover portrait resize, fixed ratios, in
 
 The Chrome benchmark is optional and takes about four minutes. Run `node benchmarks/run.js` with Chrome and access to cdnjs. Set `CHROME_BIN` to the Chrome executable if it is not on your path as `google-chrome`. See the [measurements and reproduction steps](BROWSER-BASELINE.md).
 
-Run `node benchmarks/run.js --review` to compare 17 one-line plots on WebGL 2 and Canvas 2D. Chrome runs at 1× and 2×. The command prints a temporary folder containing `gpu.webp` and `software.webp` and reports distances to the nearest stroke. See the [v0.2 visual review](benchmarks/CHECKPOINT-v0.2.md) for known gaps, controls and reproduction steps.
+Run `node benchmarks/run.js --review` to check 27 plots in WebGL 2 at 1× and 2×. The runner saves `gpu.webp`, measurements at both densities and `gaps.json` in a temporary folder. See the [plot review](benchmarks/DISCONTINUITY-REVIEW.md) for controls and known marker gaps.
 
 The [API draft](API-DRAFT.md) and [roadmap](ROADMAP.md) describe upcoming work. The examples below use the current browser scripts.
 

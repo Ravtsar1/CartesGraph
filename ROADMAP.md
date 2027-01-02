@@ -4,6 +4,8 @@ Build a GPU-accelerated editor for implicit relations, interactive controls and 
 
 ## Current handoff · 2 January 2027
 
+The editor now requires WebGL 2. It uses the local p5.js runtime offline. Keep Canvas 2D for axis labels and PNG composition only. Test future graph features in WebGL 2 at 1× and 2×. Historical comparisons below describe the previous implementation.
+
 [January schedule](#january-2027-schedule) · [Daily plan](#daily-plan) · [Completed work](#completed-work) · [Domain reference](DOMAINS.md)
 
 The [editor](Editor/index.html) draws independent one-line equations over the dark shader grid. Use **Add equation** to put `y = x` over the initial circle. Rename a row or drag it to reorder the graph. The bottom row draws last and appears in front. Each row keeps its own draft, last valid plot, visibility, color, opacity, line width and glow. Quick examples and functions target the selected row. Projects opens an editable graph with its own view. See the [README](README.md#try-the-equation-editor) for the portable build.
@@ -18,18 +20,18 @@ Seven [gallery projects](Examples/README.md) are available on `main`. **Woven pe
 
 A [row-by-row test](https://github.com/Ravtsar1/CartesGraph/actions/runs/52679946980) reproduced disappearing tails for `y=1/x` and `y=ln(x)` on both renderers. The editor now uses [equivalent contours](ARCHITECTURE.md#stroke-width-near-asymptotes) for those equations. The [updated browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52680749784) measures width and position from Home through 42 zoom-out steps and checks that the extra negative branch of `log(x)` stays absent.
 
-The original January 3–6 review, parser, pole and jump work finished on December 30. The review found that `exp(log(x))` and `1/(1/x)` returned zero at x = 0. The compiler now preserves the inner exclusions and follows only the active conditional branch. The [17-plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52751986052) covered four views per renderer and density, including a shifted pole, a continuous corner, steps and both sides of a circle. A subsequent [Canvas test](tests/software-renderer.test.js) checks jumps smaller than a sampling cell.
+The original January 3–6 review, parser, pole and jump work finished on December 30. The review found that `exp(log(x))` and `1/(1/x)` returned zero at x = 0. The compiler now preserves the inner exclusions and follows only the active conditional branch. The [17-plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52751986052) covered four views per renderer and density, including a shifted pole, a continuous corner, steps and both sides of a circle. A subsequent [Canvas test](https://github.com/Ravtsar1/CartesGraph/blob/64a31f6/tests/software-renderer.test.js) checked jumps smaller than a sampling cell.
 
 ### December 31 results
 
 The original January 8 and 8 tasks finished early. Under **Quick examples → Domains and poles**, compare **Removable hole** with **Complete line** and **Square root**. The [browser review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52900328061) checked 19 graphs at four viewport settings on WebGL 2 and Canvas 2D at 1× and 2×. The nearest bright pixel to the square root's origin was at most 0.71 CSS pixels away. At (1, 2) the quotient's nearest stroke was 3.49–3.91 CSS pixels away. Canvas antialiasing accounts for some edge differences. All 24 PNGs in that run matched their respective previews, including a panned graph with another layer behind the ring.
 
-The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAINS.md) and two-circle toggle are now in the editor. The [latest plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906155873) checked both marker settings. All 28 PNG comparisons matched their previews across WebGL 2 and Canvas 2D at 1× and 2×. The [editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906442145) covered the gallery and interactive editing. The portable file includes 65 examples and 126 function names. Catalog coverage records which symbolic rules exist and where they stop.
+The [symbolic solver](Simulator/equation/Domain.js), [function reference](DOMAINS.md) and two-circle toggle are now in the editor. The [December plot review](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906155873) checked both marker settings. All 28 PNG comparisons matched their previews across WebGL 2 and Canvas 2D at 1× and 2×. The [editor checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/52906442145) covered the gallery and interactive editing. The portable file includes 65 examples and 126 function names. Catalog coverage records which symbolic rules exist and where they stop.
 
 ### What is still missing
 
 - **Composed expressions.** Direct `fract(x)` has a rule. The gallery examples **Sawtooth**, **Alternating steps** and **Repeating triangles** still need symbolic rules that work through surrounding operations. [Domain.js](Simulator/equation/Domain.js) currently tries a polynomial comparison for `step` and `sign`. It lacks scalar `mod` and `%` domain rules. See the January checks below.
-- **Plot verification.** Repeated roots have symbolic tests. The next pass adds repeated-root pixel checks and broader panning coverage. Dense oscillations, extreme zoom and arbitrary implicit boundaries remain limited.
+- **Plot verification.** The [27-plot review](benchmarks/DISCONTINUITY-REVIEW.md) covers repeated roots, fractional pans, and marker visibility. Dense oscillations, extreme zoom and arbitrary implicit boundaries remain limited.
 - **Editable fractals.** The [Mandelbrot demo](Demos/mandlebrot.frag) uses a dedicated shader. The equation editor still needs bounded iteration, local state, early exit and per-pixel color output to author such plots directly.
 
 ### Language direction
@@ -102,11 +104,11 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 ### 2027-01-03 · Save discontinuity cases and profile redraws
 
-**275 min** · Start with the seven-project build on `main`. Run the existing pixel tests and save the cases that still fail on `development`.
+**275 min** · Use the WebGL 2 editor on `development` for the saved project and pixel tests. Keep unresolved cases in the review.
 
-- [ ] **Check periodic and nested examples** · 60 min · Use Sawtooth, Staircase, Alternating steps and Repeating triangles from Quick examples. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
+- [x] **Check periodic and nested examples** · 60 min · Use Sawtooth, Staircase, Alternating steps and Repeating triangles from Quick examples. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
   - Record which checks pass and which require the upcoming threshold or modulo rules. Verify against hand-derived values around negative, zero and positive boundaries. Keep an unsupported nested case as a control.
-- [ ] **Extend discontinuity regression tests** · 90 min · Extend the existing 19-plot review with repeated roots, a panned boundary and the new gallery fixtures. Reuse the implicit circle and steep line as controls. Check for false bridges and missing valid branches under zoom, resize and fractional pans.
+- [x] **Extend discontinuity regression tests** · 90 min · Extend the existing 19-plot review with repeated roots, a panned boundary and the new gallery fixtures. Reuse the implicit circle and steep line as controls. Check for false bridges and missing valid branches under zoom, resize and fractional pans.
   - The checks distinguish membership, endpoint symbols and curve pixels. Confirm the baseline still passes and record new failing inputs for the next session without weakening existing expectations.
 - [ ] **Check saved discontinuous graphs** · 60 min · Create an editable project comparing Sawtooth, Alternating steps and Repeating triangles. Reopen it through the file picker and offline gallery, recording unresolved cases for the next solver pass.
   - The same layers, camera and marker preferences return. Missing symbolic rules stay visible in the report.
@@ -132,14 +134,14 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **280 min** · Use the saved January 3 cases and the January 4 composition rules. Keep the checks symbolic.
 
-- [ ] **Solve scalar mod and %** · 95 min · Share a floor-based remainder rule for `mod(u,v)` and floating-point u % v. Preserve both operand domains and exclude v = 0. Solve resets symbolically for affine inputs with a nonzero constant modulus. Use branch checks in both renderers to avoid false connecting strokes.
+- [ ] **Solve scalar mod and %** · 95 min · Share a floor-based remainder rule for `mod(u,v)` and floating-point u % v. Preserve both operand domains and exclude v = 0. Solve resets symbolically for affine inputs with a nonzero constant modulus. Use WebGL 2 branch checks to avoid false connecting strokes.
   - Check mod(x,2), x%2, mod(-x,2), mod(x,-2) and `mod(x,x-1)`. The variable divisor excludes 1 even if resets are unresolved. The triangle abs(mod(x,4)-2)-1 stays continuous across each reset.
 - [ ] **Combine thresholds and periodic inputs** · 95 min · Share threshold rules across step, sign, comparisons and piecewise branches. Cover affine inputs, supported sin and cos identities and nested fractional parts. Include both resets and crossings. Use symbolic identities at exact multiples of π. Carry unresolved cases explicitly without sampling for markers.
   - For `2 * step(0,sin(pi * x))-1`, verify filled (k,1) and hollow (k,−1) at integers. Test sign(sin(pi * x)), a shifted cosine, `step(0.5,fract(x))` and its equivalent conditional at and between boundaries.
-- [ ] **Plotting accuracy checkpoint** · 90 min · Review poles, jumps, holes, restricted domains and continuous controls. Rerun the new examples in WebGL 2 and Canvas 2D at 1× and 2×. Verify both marker settings and PNG parity. Update the Domain line, offline guide, `DOMAINS.md` and examples to match the tested rules.
+- [ ] **Plotting accuracy checkpoint** · 90 min · Review poles, jumps, holes, restricted domains and continuous controls. Rerun the new examples in WebGL 2 at 1× and 2×. Verify both marker settings and PNG parity. Update the Domain line, offline guide, `DOMAINS.md` and examples to match the tested rules.
   - Record results, supported input forms, unresolved limits and any remaining renderer differences. Keep ordinary one-line graphs working. Carry any blocking failure forward before variables.
 
-**Stop** · Check markers, continuous joins and PNGs in WebGL and Canvas. Update the offline guide and domain reference.
+**Stop** · Check markers, continuous joins and PNGs in WebGL 2. Update the offline guide and domain reference.
 
 ### 2027-01-06 · Batch compatible layers and share glow
 
@@ -149,8 +151,8 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
   - Isolate errors, retain the last valid frame and rebuild only changed batches. Compare compilation latency as well as redraw time.
 - [ ] **Share glow and preserve layer order** · 90 min · Blur compatible coverage channels together with a shared kernel. Keep per-layer colors, gain, opacity, widths and endpoint masks. Preserve bottom-row priority, texture sampling of the grid, and mixed glow radii with separate passes where needed. Skip blur for zero glow.
   - Check crossings, hollow markers, steep slopes and asymptotes against the original renderer. Verify reordering, visibility and PNG output.
-- [ ] **Benchmark and select the rendering path** · 80 min · Replay the January 3 comparisons on identical hardware. Compare WebGL pixels and exported PNGs at both densities. Test Canvas fallback and resource cleanup. Check edits, pan, zoom, resizing and hidden layers.
-  - Enable batching only where measurements show a repeatable improvement with equivalent output. Document regressions, memory use and the working fallback before starting sliders.
+- [ ] **Benchmark and select the rendering path** · 80 min · Replay the January 3 comparisons on identical hardware. Compare WebGL pixels and exported PNGs at both densities. Test the unbatched WebGL 2 path and GPU resource cleanup. Check edits, pan, zoom, resizing and hidden layers.
+  - Enable batching only where measurements show a repeatable improvement with equivalent output. Document regressions, memory use and when to retain individual WebGL 2 draws before starting sliders.
 
 **Stop** · Publish the before and after measurements in the development notes. Leave slower or visually incorrect paths disabled.
 
@@ -300,7 +302,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **205 min** · Check the offline gallery and saved files in a fresh session.
 
-- [ ] **Review fractal precision and speed** · 95 min · Benchmark Mandelbrot and Julia at several zooms and iteration counts. Check export and fallback behavior against reference pixels.
+- [ ] **Review fractal precision and speed** · 95 min · Benchmark Mandelbrot and Julia at several zooms and iteration counts. Compare WebGL 2 previews and PNG exports against reference pixels.
   - Record frame times, precision limits and a usable budget. Save practical defaults in the example files.
 - [ ] **Audit the public example gallery** · 75 min · Open every public .cartes file offline. Check the original seven, including Woven petals and Sine ribbons, plus all new projects with jumps, controls, programs or fractal fields. Include a simple editable flower and an older v1 file. Keep JavaScript references in developer documentation.
   - Each listed project opens, edits and saves a copy. No example requires hand-editing JavaScript. Document any unsupported effect and the verified project count.
@@ -326,7 +328,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **265 min** · Open the gallery and simulate a first visit in available browsers.
 
-- [ ] **Browser and layout verification** · 85 min · Check available browsers, fallback behavior, keyboard navigation, mobile layout and resizing.
+- [ ] **Browser and layout verification** · 85 min · Check WebGL 2 startup, the unsupported-browser message, keyboard navigation, mobile layout and resizing.
   - Record a compatibility matrix and fix the most important layout or input defect.
 - [ ] **Lead with the editor in the documentation** · 80 min · Put opening the editor, creating a graph, quick inserts, opening a project, editing it and saving a copy first. Update example previews and the migration guide. Link the separate developer reference.
   - Follow the getting-started instructions from a clean browser and check all project links, offline help and developer demo links.

@@ -4,7 +4,7 @@ See the [license guide](LICENSE) for the terms covering our code. Keep each comp
 
 ## p5.js 1.9.3
 
-The WebGL editor and the five JavaScript demos load [p5.js 1.9.3](https://github.com/processing/p5.js/tree/v1.9.3) from cdnjs. The standard offline build embeds the unmodified minified runtime. p5.js and its use are covered by the [GNU Lesser General Public License 2.1](licenses/p5-LGPL-2.1.txt).
+The editor loads [vendor/p5.min.js](vendor/p5.min.js), the unmodified [p5.js 1.9.3](https://github.com/processing/p5.js/tree/v1.9.3) browser build. The five separate JavaScript demos still load it from cdnjs. The standard offline build embeds the unmodified minified runtime. p5.js and its use are covered by the [GNU Lesser General Public License 2.1](licenses/p5-LGPL-2.1.txt).
 
 For a release, provide the notices and LGPL text. Offer the exact library sources, including their upstream notices and build scripts, and the matching CartesGraph build inputs alongside the download. An upstream link identifies the source version. Check the actual distribution package against LGPL sections 4 and 6 before publishing.
 
