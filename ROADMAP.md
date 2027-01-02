@@ -2,7 +2,7 @@
 
 Build a GPU-accelerated editor for implicit relations, interactive controls and presentations. Use the same graph engine in the editor and third-party HTML pages. Preserve existing p5 sketches, custom shaders and simulation overlays.
 
-## Current handoff · 2 January 2027
+## Current handoff · 3 January 2027
 
 The editor now requires WebGL 2. It uses the local p5.js runtime offline. Keep Canvas 2D for axis labels and PNG composition only. Test future graph features in WebGL 2 at 1× and 2×. Historical comparisons below describe the previous implementation.
 
@@ -12,7 +12,7 @@ The [editor](Editor/index.html) draws independent one-line equations over the da
 
 The [v0.2 checkpoint](benchmarks/CHECKPOINT-v0.2.md) cleared independent layers for further development. The browser checks covered editing, ordering, style, PNG export, resizing, labels, GPU cleanup and all five original demos. A separate comparison caught a straight line breaking at 624 × 464 in Canvas 2D. The fix keeps it connected while rejecting jumps. The v0.2 review and discontinuity investigation finished on December 30.
 
-Seven [gallery projects](Examples/README.md) are available on `main`. **Woven petals** and **Sine ribbons** are still graphs. Their playback and offline checks are due January 8.
+There are eight [gallery projects](Examples/README.md) on `development`, including the new **Steps and ramps**. The last approved merge on `main` has seven. **Woven petals** and **Sine ribbons** are still graphs. Their playback and offline checks are due January 8.
 
 [Merged editor](https://github.com/Ravtsar1/CartesGraph/commit/a42fada55ddb2152b7ea3a0c676a6d63691a11e9) · [Chrome checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/53175429596) · [Main branch checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/53176160025)
 
@@ -50,16 +50,16 @@ Add bounded loops only after local scope, branch handling and error locations ar
 
 ## January 2027 schedule
 
-Start **Sunday, January 3** by saving cases that expose incorrect or missing markers. Use those cases on January 4–5 to verify symbolic domain and boundary rules before adding sliders and playback. Measure multi-layer lag on January 3, implement batching and shared glow on January 6, then test static-layer caching on January 10 against real playback.
+Continue **Monday, January 4** with the symbolic solver. Open **Steps and ramps** and separate the valid inputs of each formula from its jumps. January 5 covers modulo and periodic thresholds. Both experimental renderers arrived on January 3. Use January 6 for hardware measurements and tuning, January 7 for sliders, January 8 for playback and January 10 for static-layer caching.
 
 The **January 20** review decides whether the editor is ready for v1.0. Keep January 21–24 open for fixes, retests or rest. The library work is conditional on editor stability. Publishing, deploying and merging further changes each require approval.
 
 | Date | Planned outcome | Budget |
 | --- | --- | ---: |
-| Jan 3 | Save discontinuity cases and profile redraws | 275 min |
+| Jan 3 | Completed · Discontinuity project and renderer comparison | 275 min |
 | Jan 4 | Separate domains from jumps and compose rules | 270 min |
 | Jan 5 | Resolve modulo and periodic thresholds | 280 min |
-| Jan 6 | Batch compatible layers and share glow | 275 min |
+| Jan 6 | Verify and tune the three renderers on hardware | 275 min |
 | Jan 7 | Save a circle with an adjustable radius | 260 min |
 | Jan 8 | Animate Woven petals and Sine ribbons · v0.3 | 270 min |
 | Jan 9 | Compile an optional multiline program | 265 min |
@@ -102,24 +102,22 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 ## Daily plan
 
-### 2027-01-03 · Save discontinuity cases and profile redraws
+### 2027-01-03 · Completed · Discontinuity project and renderer comparison
 
-**275 min** · Use the WebGL 2 editor on `development` for the saved project and pixel tests. Keep unresolved cases in the review.
+**275 min planned** · Completed on `development`. The experimental rendering work scheduled for January 6 also landed early.
 
 - [x] **Check periodic and nested examples** · 60 min · Use Sawtooth, Staircase, Alternating steps and Repeating triangles from Quick examples. Add shifted and reflected inputs, a composed `step(0.5,fract(x))`, an excluded input and a continuous cancellation. Write the expected input sets, side limits, filled values and missing markers before more changes.
   - Record which checks pass and which require the upcoming threshold or modulo rules. Verify against hand-derived values around negative, zero and positive boundaries. Keep an unsupported nested case as a control.
 - [x] **Extend discontinuity regression tests** · 90 min · Extend the existing 19-plot review with repeated roots, a panned boundary and the new gallery fixtures. Reuse the implicit circle and steep line as controls. Check for false bridges and missing valid branches under zoom, resize and fractional pans.
   - The checks distinguish membership, endpoint symbols and curve pixels. Confirm the baseline still passes and record new failing inputs for the next session without weakening existing expectations.
-- [ ] **Check saved discontinuous graphs** · 60 min · Create an editable project comparing Sawtooth, Alternating steps and Repeating triangles. Reopen it through the file picker and offline gallery, recording unresolved cases for the next solver pass.
-  - The same layers, camera and marker preferences return. Missing symbolic rules stay visible in the report.
-- [ ] **Profile multi-layer rendering** · 65 min · After the discontinuity tests, replay fixed pans and zooms with 1, 4, 8, 9, 16 and 32 visible curves. Include Woven petals and Sine ribbons at 1× and 2× with glow on and off. Record browser, GPU, resolution, warm median and p95 frame times, draw calls and separate edit-to-first-frame and shader compilation times.
-  - Save reproducible baselines and PNGs. Separate CPU state changes, coverage, blur and compositing costs. Rank the measured bottlenecks.
+- [x] **Check saved discontinuous graphs** · 60 min · Reopened **Steps and ramps** from both the gallery and file picker at 1× and 2×. The camera, styles, marker preference and pixels matched. Sawtooth, Alternating steps and Repeating triangles remain unresolved in the symbolic analysis.
+- [x] **Profile multi-layer rendering** · 65 min · Compared 1, 4, 8, 9, 16 and 32 equations with glow off and on at both densities. Saved [timings and PNG references](https://github.com/Ravtsar1/CartesGraph/blob/development/benchmarks/LAYERS.md). The grouped paths reduced draw counts. Their warm camera moves required no shader relinks.
 
-**Stop** · Keep the existing checks passing. Save the failing inputs, expected values and screenshots for January 4–5. Save layer timings and reference images for January 6.
+**Result** · Fixed intermediate clipping when combining glowing lines. The largest measured difference from Individual fell from 39 to 1 out of 255 per RGB channel. The software renderer cannot settle which path performs best on a physical GPU.
 
 ### 2027-01-04 · Separate domains from jumps and compose rules
 
-**270 min** · Reopen the January 3 cases. Start with Sawtooth and compare its reported domain with its jump locations.
+**270 min** · Reopen **Steps and ramps**. Start with Sawtooth and compare its reported domain with its jump locations.
 
 - [ ] **Separate domains from jumps** · 75 min · Track input membership, one-sided limits and jump locations independently. Preserve restrictions from each original operand and evaluate only the selected branch. Keep an unresolved marker calculation local to the affected boundary.
   - Report all real x for `step(0,sin(pi * x))`, `2 * fract(x)-1` and mod(x,2). Keep x ≠ 0 for fract(1/x) and mod(1,x). If the jump set is unknown, show that uncertainty separately.
@@ -143,18 +141,18 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 **Stop** · Check markers, continuous joins and PNGs in WebGL 2. Update the offline guide and domain reference.
 
-### 2027-01-06 · Batch compatible layers and share glow
+### 2027-01-06 · Verify and tune the three renderers on hardware
 
-**275 min** · Use the January 3 measurements to decide which work to combine. Keep the existing path available as a reference.
+**275 min** · The coverage and shared-glow implementations are complete. Use the [January 3 measurements](https://github.com/Ravtsar1/CartesGraph/blob/development/benchmarks/LAYERS.md) as a software reference.
 
-- [ ] **Implement batched curve coverage** · 105 min · Use the January 3 profile. Compare individual shaders, a combined shader and small batches. Implement compatible adjacent equations in RGBA coverage channels, initially up to four per batch. Compare MRT only if useful. Keep independent shaders for incompatible layers or failed links.
-  - Isolate errors, retain the last valid frame and rebuild only changed batches. Compare compilation latency as well as redraw time.
-- [ ] **Share glow and preserve layer order** · 90 min · Blur compatible coverage channels together with a shared kernel. Keep per-layer colors, gain, opacity, widths and endpoint masks. Preserve bottom-row priority, texture sampling of the grid, and mixed glow radii with separate passes where needed. Skip blur for zero glow.
-  - Check crossings, hollow markers, steep slopes and asymptotes against the original renderer. Verify reordering, visibility and PNG output.
-- [ ] **Benchmark and select the rendering path** · 80 min · Replay the January 3 comparisons on identical hardware. Compare WebGL pixels and exported PNGs at both densities. Test the unbatched WebGL 2 path and GPU resource cleanup. Check edits, pan, zoom, resizing and hidden layers.
-  - Enable batching only where measurements show a repeatable improvement with equivalent output. Document regressions, memory use and when to retain individual WebGL 2 draws before starting sliders.
+- [ ] **Profile the grouped shaders on hardware** · 105 min · Run Individual, Single shader and RGBA ×4 on a hardware-accelerated browser at normal editor size. Replay Woven petals, Sine ribbons and the 32-layer scene at 1× and 2×. Repeat with and without glow. Alternate the order of modes and record the GPU, dimensions, draw and copy counts, median, p95, setup and edit latency.
+  - Separate time spent setting WebGL state on the CPU from shader work where tooling permits. Keep software results separate. If hardware is unavailable, leave the hardware decision open and use the time for repeatable profiling.
+- [ ] **Tune shared glow and verify compositing** · 90 min · Use the measurements to test one focused change to field evaluation or color copies. Check the January 3 clipping fix, different radii, alpha, hidden and reordered layers, hollow markers, asymptotes and the frozen grid texture. Exercise invalid edits and GPU cleanup.
+  - Compare the live canvas and exported PNGs at both densities. Keep the original images and publish before and after results. Revert the experiment if it loses pixels or makes editing slower without a compensating gain.
+- [ ] **Decide when to use each renderer** · 80 min · Repeat the matched runs on the same device. Compare the first frame, warm interaction, edit latency and texture memory. Check the saved JSON and PNG results with both glow settings and confirm recovery after a failed link.
+  - Keep Individual as the default unless repeated hardware measurements and image checks justify a change. Keep all three modes available for manual comparison. Document the decision before slider integration.
 
-**Stop** · Publish the before and after measurements in the development notes. Leave slower or visually incorrect paths disabled.
+**Stop** · Record the result and any device limitations. Preserve the manual comparison while moving on to sliders.
 
 ### 2027-01-07 · Save a circle with an adjustable radius
 
@@ -210,7 +208,7 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 - [ ] **Preserve mixed project drafts** · 75 min · Prepare a file with one Equation and one Program sharing a parameter. Define serialization of both drafts and the active mode, including validation and resource caps on reopen.
   - A round trip keeps source text and active mode. Corrupt or oversized data leaves the open project intact. Retest older files, local drafts, cross-tab conflicts and the two January 8 animated projects.
   - Preserve layer order, style, camera, parameters and authored settings through recovery. Reject malformed projects before replacing the open graph.
-- [ ] **Implement and test static-layer caching** · 95 min · After the program recovery checks, reuse contiguous unchanged layers during playback where blending permits. Invalidate on viewport, density, grid, style, visibility, order, formula and relevant parameter changes. Limit memory and release stale resources.
+- [ ] **Implement and test static-layer caching** · 95 min · Measure each rendering mode with caching disabled first. After the program recovery checks, reuse contiguous unchanged layers during playback where blending permits. Invalidate on viewport, density, grid, style, visibility, order, formula and relevant parameter changes. Limit memory and release stale resources.
   - Compare a mixed static and animated scene against full redraws and both fully animated gallery projects. Check reset, PNG, no stale pixels and no per-frame shader recompilation. Keep caching only for measured wins.
 
 **Stop** · Verify limits before execution, test both drafts and compare cached output with a full redraw before enabling reuse.
@@ -313,11 +311,11 @@ The current [function reference](DOMAINS.md) describes shipped support. These ar
 
 ### 2027-01-18 · Benchmark rendering and verify graph accuracy
 
-**270 min** · Use the same machine and saved views for all comparisons. Repeat the January 3, 6 and 10 comparisons with batching and caching independently enabled and disabled. Include Woven petals and Sine ribbons during playback.
+**270 min** · Use the same machine and saved views for all comparisons. Repeat the January 3, 6 and 10 comparisons for Individual, Single shader and RGBA ×4, each with caching off and on. Include Woven petals and Sine ribbons during playback.
 
 - [ ] **GPU benchmark comparison** · 80 min · Repeat the original demos and compare multiple layers, parameters, function calls and iteration-heavy programs on the same available machine.
   - Record frame times, shader compilation and hardware details. Rank the measured bottlenecks.
-- [ ] **Targeted rendering optimization** · 85 min · Fix one measured bottleneck with a small change. Keep mathematical behavior stable.
+- [ ] **Targeted rendering optimization** · 85 min · Choose one remaining bottleneck from the hardware comparison. Check edit latency as well as warm redraws. Keep mathematical behavior stable.
   - Repeat affected measurements and document the result. Defer major redesigns.
 - [ ] **Mathematical correctness tests** · 105 min · Recheck multiple roots, steep curves, jumps, poles, undefined regions, zoom precision, programs and fractal escape counts.
   - Record a regression summary with reproducible failures, any unresolved domains, and known rendering limits.
@@ -413,6 +411,8 @@ Start only if the January 20 review clears the editor. Use these sessions for ou
 - [x] Jan 1 · Verified version 1 `.cartes` files, Open, Save a copy, import failures and draft recovery, including cross-tab changes.
 - [x] Jan 2 · Separated quick inserts from editable projects and placed the five developer examples in `Demos/`. Reviewed license boundaries and recorded outstanding rights and notice questions.
 - [x] Jan 2 · Merged seven editable projects into `main`, including **Woven petals** and **Sine ribbons**. Both are static until the animation work. Chrome checked every project using WebGL at 1× and 2× and Canvas 2D.
+- [x] Jan 3 · Saved **Steps and ramps** in the offline gallery. [Chrome checks](https://github.com/Ravtsar1/CartesGraph/actions/runs/53334558525) restored the equations, camera and styles after opening the file. The three unresolved symbolic cases remain on January 4–5.
+- [x] Jan 3 · Implemented Single shader and RGBA ×4 with shared glow ahead of January 6. Added Compare with PNG and JSON downloads. The [24-case comparison](https://github.com/Ravtsar1/CartesGraph/blob/development/benchmarks/LAYERS.md) found Individual fastest in 18 cases on SwiftShader. Retain the selector and Individual default pending hardware tests.
 
 ### Earlier milestones
 
