@@ -15,9 +15,11 @@
         if (!failure.getClientRects().length || !failure.textContent.includes(expected) ||
             id("status").textContent !== "Unavailable" || !id("retryRenderer").getClientRects().length)
             report.errors.push("Missing startup guidance for " + report.cause);
-        if (id("surface").querySelector("canvas") || !id("download").disabled ||
-            !id("projects").disabled || !id("addEquation").disabled || id("layers").children.length)
-            report.errors.push("Unexpected graph or enabled editing after startup failure");
+        if (id("surface").querySelector("canvas")) report.errors.push("Canvas survived a failed start");
+        if (id("layers").children.length) report.errors.push("Created a layer without WebGL");
+        for (const name of ["download","projects","addEquation","saveProject","openProject"]) {
+            if (!id(name).disabled) report.errors.push("Enabled " + name + " after a failed start");
+        }
         id("help").click();
         if (!id("guide").open) report.errors.push("Help is unavailable");
         report.complete = true;

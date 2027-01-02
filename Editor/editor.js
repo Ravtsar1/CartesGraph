@@ -93,6 +93,9 @@
 
     try { renderer = await CartesRenderer.mount(surface); }
     catch (error) {
+        // p5 can append the canvas before context creation fails and before
+        // the instance registers it for removal.
+        surface.replaceChildren();
         const missing = typeof p5 !== "function";
         const message = el("startupError");
         message.querySelector("h2").textContent = missing ? "Could not load p5.js" : "WebGL 2 could not start";
