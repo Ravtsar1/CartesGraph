@@ -58,7 +58,8 @@ const CartesLayerPass = (() => {
     const filter=`#version 300 es
         precision highp float;
         precision highp int;
-        uniform highp sampler2D sharp, source;
+        uniform highp sampler2D sharp, source, previous;
+        uniform bool usePrevious;
         uniform vec2 taps[18];
         uniform int count, lo, hi;
         uniform float center;
@@ -85,7 +86,7 @@ const CartesLayerPass = (() => {
             }
             vec4 masks=texture(sharp,uv);
             vec4 halos=count>0 ? gains*blur(uv,vec2(0.0,delta.y)) : vec4(0.0);
-            pixel=vec4(0.0);
+            pixel=usePrevious ? texelFetch(previous,ivec2(gl_FragCoord.xy),0) : vec4(0.0);
             for (int lane=lo; lane<hi; lane++) {
                 float mask=masks[lane], halo=halos[lane], halfStroke=widths[lane];
                 for(int i=0; i<endCount[lane]; i++) {
@@ -103,6 +104,8 @@ const CartesLayerPass = (() => {
                 vec4 ink=inks[lane];
                 vec4 src=ink.a*vec4(ink.rgb*(mask+(1.0-mask)*halo),mask);
                 pixel=src+(1.0-src.a)*pixel;
+                // RGBA8 blending clamps between strokes, including bright halos.
+                if (usePrevious) pixel=round(clamp(pixel,0.0,1.0)*255.0)/255.0;
             }
         }`;
 
@@ -110,7 +113,7 @@ const CartesLayerPass = (() => {
         const maxTargets=Math.min(8,gl.getParameter(gl.MAX_DRAW_BUFFERS),gl.getParameter(gl.MAX_COLOR_ATTACHMENTS));
         const {uniform,pass}=bloom;
         const cache=[];
-        let filterProgram, masks, scratch, failed;
+        let filterProgram, masks, scratch, previous, failed;
         function release(target) {
             if (!target) return;
             for (const tex of target.textures) gl.deleteTexture(tex);
@@ -152,7 +155,7 @@ const CartesLayerPass = (() => {
             gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
         }
 
-        function finish(rows,texture,display,h,d) {
+        function finish(rows,texture,display,h,d,stats) {
             const p=filterProgram.program, loc=name=>uniform(p,name);
             gl.useProgram(p);
             gl.activeTexture(gl.TEXTURE0);
@@ -185,7 +188,18 @@ const CartesLayerPass = (() => {
                     gl.uniform1i(loc("source"),1);
                 } else gl.uniform1i(loc("count"),0);
                 gl.uniform1i(loc("horizontal"),0);
-                composite(display);
+                const clip=radius && last-first>1;
+                gl.uniform1i(loc("usePrevious"),clip?1:0);
+                gl.uniform1i(loc("previous"),clip?2:0);
+                if (clip) {
+                    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,display);
+                    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,display);
+                    gl.activeTexture(gl.TEXTURE2);
+                    gl.bindTexture(gl.TEXTURE_2D,previous.textures[0]);
+                    gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,previous.w,previous.h);
+                    stats.copies++;
+                    gl.disable(gl.BLEND);
+                } else composite(display);
                 pass("composite");
             }
         }
@@ -196,7 +210,8 @@ const CartesLayerPass = (() => {
             filterProgram=undefined;
             release(masks);
             release(scratch);
-            masks=scratch=null;
+            release(previous);
+            masks=scratch=previous=null;
             failed=null;
         }
         function draw(mode,rows,[xmin,xmax,ymin,ymax],d,stats) {
@@ -233,30 +248,39 @@ const CartesLayerPass = (() => {
                     else { release(masks); masks=null; }
                     if (glow) scratch=allocate(scratch,w,h,1);
                     else { release(scratch); scratch=null; }
-                    batches.forEach((group,index)=>{
-                        const p=cache[index].program, loc=name=>uniform(p,name);
-                        const size=direct ? group.length : outputs*4;
-                        for (let first=0;first<group.length;first+=size) {
-                            const page=group.slice(first,first+size);
-                            bloom.bindField(p,display);
-                            gl.uniform2f(loc("origin"),xmin,ymin);
-                            gl.uniform2f(loc("unitsPerPixel"),(xmax-xmin)/w,(ymax-ymin)/h);
-                            gl.uniform1i(loc("firstRow"),first);
-                            gl.uniform1i(loc("rowCount"),page.length);
-                            gl.uniform1fv(loc("widths[0]"),group.map(r=>r.style.width*d*0.5));
-                            if (direct) {
-                                gl.uniform4fv(loc("inks[0]"),group.flatMap(ink));
-                                composite(display);
-                                pass("combined");
-                            } else {
-                                gl.disable(gl.BLEND);
-                                gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,masks.fbo);
-                                pass("coverage");
-                                for (let j=0;j<page.length;j+=4)
-                                    finish(page.slice(j,j+4),masks.textures[j/4],display,h,d);
+                    if (glow && rows.length>1) previous=allocate(previous,w,h,1);
+                    else { release(previous); previous=null; }
+                    gl.activeTexture(gl.TEXTURE2);
+                    const saved=gl.getParameter(gl.TEXTURE_BINDING_2D);
+                    try {
+                        batches.forEach((group,index)=>{
+                            const p=cache[index].program, loc=name=>uniform(p,name);
+                            const size=direct ? group.length : outputs*4;
+                            for (let first=0;first<group.length;first+=size) {
+                                const page=group.slice(first,first+size);
+                                bloom.bindField(p,display);
+                                gl.uniform2f(loc("origin"),xmin,ymin);
+                                gl.uniform2f(loc("unitsPerPixel"),(xmax-xmin)/w,(ymax-ymin)/h);
+                                gl.uniform1i(loc("firstRow"),first);
+                                gl.uniform1i(loc("rowCount"),page.length);
+                                gl.uniform1fv(loc("widths[0]"),group.map(r=>r.style.width*d*0.5));
+                                if (direct) {
+                                    gl.uniform4fv(loc("inks[0]"),group.flatMap(ink));
+                                    composite(display);
+                                    pass("combined");
+                                } else {
+                                    gl.disable(gl.BLEND);
+                                    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,masks.fbo);
+                                    pass("coverage");
+                                    for (let j=0;j<page.length;j+=4)
+                                        finish(page.slice(j,j+4),masks.textures[j/4],display,h,d,stats);
+                                }
                             }
-                        }
-                    });
+                        });
+                    } finally {
+                        gl.activeTexture(gl.TEXTURE2);
+                        gl.bindTexture(gl.TEXTURE_2D,saved);
+                    }
                 });
             } catch (error) {
                 clear();

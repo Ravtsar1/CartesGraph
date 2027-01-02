@@ -96,7 +96,7 @@ const CartesProfile = (() => {
                 samples.push(timed(mode,i));
             }
             const stage=stages(mode);
-            const item={mode,first,compile:rounded(stats.compileMs),groups:stats.groups,draws:stats.draws,
+            const item={mode,first,compile:rounded(stats.compileMs),groups:stats.groups,draws:stats.draws,copies:stats.copies,
                 passes:[stats.coverage,stats.blur,stats.composite,stats.combined],
                 ...distribution(samples.map(x=>x.elapsed)),submit:distribution(samples.map(x=>x.submit)).median,
                 relinks:samples.reduce((n,x)=>n+x.links,0),stage,diff};

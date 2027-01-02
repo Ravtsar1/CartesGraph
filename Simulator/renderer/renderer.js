@@ -63,7 +63,7 @@ const CartesRenderer = (() => {
                             },
                             paint(layers, grid, markers = true, mode = "individual", probe) {
                                 const stats={requested:mode,mode,links:0,compileMs:0,groups:layers.length,
-                                    draws:0,coverage:0,blur:0,composite:0,combined:0};
+                                    copies:0,draws:0,coverage:0,blur:0,composite:0,combined:0};
                                 function background() {
                                     p.clear();
                                     p.background(0.18 * 255);

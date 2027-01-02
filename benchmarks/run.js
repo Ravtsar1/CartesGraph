@@ -254,6 +254,12 @@ async function layers() {
         await writeFile(join(directory,d+"x.json"),JSON.stringify(report,null,2));
         for (const [key,png] of Object.entries(preview))
             await writeFile(join(directory,d+"x-"+key+".png"),Buffer.from(png,"base64"));
+        // Optional CI reference images use only the two built-in examples.
+        if (d===1 && process.env.GITHUB_EVENT_PATH &&
+            JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,"utf8")).head_commit?.message?.includes("[captures]")) {
+            for (const key of ["8-glow-individual","9-glow-individual"])
+                for (const part of preview[key].match(/.{1,3000}/g)) console.log("LAYER PNG",key,part);
+        }
         assert.deepEqual(report.errors,[]);
         assert.equal(report.cases.length,12);
         assert.equal(report.params.deviceScale,d);
