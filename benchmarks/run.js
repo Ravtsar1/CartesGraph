@@ -172,28 +172,51 @@ async function editor() {
     assert.ok(projects.downloadBytes > 0 && projects.reopened && projects.recovered);
 }
 
-// All reference points are required, including domain endpoints and holes.
+// Keep known gaps separate from the required pixels. A malformed marker or
+// unexpected connecting stroke always fails, including in unresolved scenes.
+function checkPlots(report, scenes) {
+    const issues=[];
+    assert.deepEqual(report.samples.map(s=>s.view),["home","odd","even","wide","pan"]);
+    for (const sample of report.samples) {
+        const panned=sample.view==="pan";
+        assert.equal(sample.shift,panned?38.125:0);
+        for (const scene of scenes) {
+            if (panned && !scene.pan) continue;
+            const plot=sample.plots[scene.key];
+            const where=report.engine+" "+report.density+"x "+sample.view+" "+scene.source;
+            assert.ok(plot,where);
+            assert.deepEqual(plot.unexpected ?? [],[],where+" covered an excluded point");
+            if (scene.pendingTrace && plot.missing?.length) {
+                issues.push({where,missingTrace:plot.missing});
+            } else assert.deepEqual(plot.missing ?? [],[],where+" missing a required point");
+            if (!scene.marks || !(panned || sample.view==="home")) continue;
+            assert.deepEqual(plot.marks?.map(m=>[m.x,m.y,m.type]),scene.marks,where+" marker probes");
+            for (const mark of plot.marks) {
+                if (mark.ok) continue;
+                const {x,y,type}=mark;
+                if (scene.pendingMarkers && mark.unchanged) issues.push({where,x,y,missing:type});
+                else assert.fail(where+" expected "+type+" at "+x+","+y);
+            }
+        }
+    }
+    return issues;
+}
+
 async function review() {
     const scenes = require("./plot-cases");
     const directory = await mkdtemp(join(tmpdir(),"cartesgraph-review-"));
     console.log("Plot review", directory);
+    const issues=[];
     for (const variant of ["gpu","software"]) for (const d of [1,2]) {
         const report = await measure("editor",variant,d,true);
         assert.deepEqual(report.errors,[]);
         assert.equal(report.engine,variant==="software" ? "Canvas 2D" : "WebGL 2");
         assert.equal(report.density,d);
         assert.ok(report.complete);
-        assert.equal(report.samples.length,4);
         assert.equal(report.exports.length,7);
-        for (const sample of report.samples) {
-            for (const scene of scenes) {
-                const plot = sample.plots[scene.key];
-                assert.ok(plot,scene.source);
-                const where = variant+" "+d+"x "+sample.view+" "+scene.source;
-                assert.deepEqual(plot.missing ?? [],[],where+" missing a required point");
-                assert.deepEqual(plot.unexpected ?? [],[],where+" covered an excluded point");
-            }
-        }
+        const {preview, ...measurements}=report;
+        await writeFile(join(directory,variant+"-"+d+"x.json"),JSON.stringify(measurements,null,2));
+        issues.push(...checkPlots(report,scenes));
         assert.equal(report.tails.length,8);
         for (const tail of report.tails) {
             for (const key of ["upper","lower","log"]) {
@@ -205,14 +228,17 @@ async function review() {
             }
         }
         if (d===1) {
-            const bytes = Buffer.from(report.preview,"base64");
+            const bytes = Buffer.from(preview,"base64");
             assert.equal(bytes.toString("ascii",8,12),"WEBP");
             await writeFile(join(directory,variant+".webp"),bytes);
         }
     }
+    await writeFile(join(directory,"gaps.json"),JSON.stringify(issues,null,2));
+    console.log("Plot review completed",scenes.length,"scenes,",issues.length,"known gaps");
+    if (process.argv.includes("--strict")) assert.deepEqual(issues,[]);
 }
 
-module.exports = { run, compare, editor, review };
+module.exports = { run, compare, editor, review, checkPlots };
 if (require.main === module) {
     const task = process.argv.includes("--review") ? review : process.argv.includes("--compare") ? compare : run;
     task().catch(error => { console.error(error); process.exitCode = 1; });

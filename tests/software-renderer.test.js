@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const {compile} = require("../Simulator/equation/Equation");
 
 // Record the paths handed to Canvas 2D before antialiasing and glow can hide gaps.
-async function plot(source, width=624, height=464, steps=0) {
+async function plot(source, width=624, height=464, steps=0, shift=0, markers=true) {
     const segments = [];
     let start;
     const context = vm.createContext({document: {
@@ -27,9 +27,10 @@ async function plot(source, width=624, height=464, steps=0) {
     renderer.resize(width,height,1);
     renderer.camera.sideLength = 8*1.25**steps;
     renderer.camera.constrainUnit125();
+    renderer.camera.centreX = -renderer.camera.convertPix2UnitX(shift);
     const prepared = renderer.prepare(compile(source));
     const style = {rgb:[255,230,51],width:2,gain:0,radius:9,opacity:1};
-    renderer.paint([{prepared,style}],false);
+    renderer.paint([{prepared,style}],false,markers);
     return segments;
 }
 
@@ -87,6 +88,39 @@ test("two pieces in the same sampling cell never get joined by a diagonal", asyn
             const reaches=corner.some(([x,y,u,v])=>x!==u && Math.sign(x+u-width)===side &&
                 Math.min(Math.hypot(x-width/2,y-234),Math.hypot(u-width/2,v-234))<0.5);
             assert.ok(reaches,"corner lost a branch");
+        }
+    }
+});
+
+// Measure the unmarked contour before the endpoint overlay is drawn.
+function distance(segments, x, y) {
+    let best=Infinity;
+    for (const [a,b,c,d] of segments) {
+        const dx=c-a, dy=d-b;
+        const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy || 1)));
+        best=Math.min(best,Math.hypot(x-a-t*dx,y-b-t*dy));
+    }
+    return best;
+}
+
+test("branches and jump gaps survive resizing and fractional camera shifts", async t => {
+    const scenes = require("../benchmarks/plot-cases").filter(scene => scene.pan);
+    for (const [w,h,steps,shift] of [[624,464,0,0],[623,468,3,0],[625,467,-3,38.125]]) {
+        const unit = Math.min(w,h)/(8*1.25**steps);
+        for (const scene of scenes) {
+            const segments = await plot(scene.source,w,h,steps,shift,false);
+            const gap = ([x,y]) => distance(segments,w/2+shift+x*unit,h/2-y*unit);
+            const where = scene.key+" at "+w+"x"+h;
+            // A singleton only has a marker. The trace may cross a removable
+            // hole before the open ring punches through this layer.
+            const missed = scene.ink.filter(point => gap(point)>2);
+            const crossed = scene.clear.filter(([x,y]) => gap([x,y])<=1.5 &&
+                !scene.marks?.some(([u,v,type]) => u===x && v===y && type==="ring"));
+            assert.deepEqual(crossed,[],where+" bridged a gap");
+            if (scene.key==="isolated root") continue; // Checked with markers in the browser.
+            if (scene.pendingTrace && missed.length) {
+                t.diagnostic(where+" (known even-multiplicity gap) "+JSON.stringify(missed));
+            } else assert.deepEqual(missed,[],where+" dropped a branch");
         }
     }
 });

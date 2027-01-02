@@ -29,9 +29,9 @@
 
     // Distance from the requested graph coordinate to the nearest bright
     // stroke pixel center, in CSS pixels. A null result means farther than 12.
-    function nearest(data, w, h, unit, [x,y]) {
+    function nearest(data, w, h, unit, [x,y], shift=0) {
         const d = devicePixelRatio;
-        const cx = w/2+x*unit, cy = h/2-y*unit;
+        const cx = w/2+shift*d+x*unit, cy = h/2-y*unit;
         const limit = 12*d;
         let best = Infinity;
         for (let j=Math.max(0,Math.floor(cy-limit)); j<Math.min(h,cy+limit); j++) {
@@ -42,6 +42,29 @@
             }
         }
         return best>limit ? null : Number((best/d).toFixed(2));
+    }
+
+    // The trace alone can make a missing dot look filled. Compare the
+    // area around each target with the overlay disabled, then check shape.
+    function inspectMark(on,off,w,h,unit,shift,[x,y,type]) {
+        const d=devicePixelRatio, cx=w/2+shift*d+x*unit, cy=h/2-y*unit;
+        let added=0, removed=0;
+        const ink=(data,i)=>data[i]>=145 && data[i+1]-data[i+2]>=75;
+        for (let j=Math.floor(cy-6*d); j<cy+6*d; j++) {
+            for (let i=Math.floor(cx-6*d); i<cx+6*d; i++) {
+                const k=(j*w+i)*4;
+                if (ink(on,k) && !ink(off,k)) added++;
+                if (ink(off,k) && !ink(on,k)) removed++;
+            }
+        }
+        const distance=(u,v)=>nearest(on,w,h,unit,[u,v],shift) ?? Infinity;
+        const center=distance(x,y);
+        const r=4.5*d/unit;
+        const present=added>=10*d*d;
+        const ok=type==="none" ? added+removed===0 : type==="dot" ? present && center<=1.5 :
+            present && center>=2.5 && center<=5 &&
+            [[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>distance(x+a,y+b)<=1.5);
+        return {x,y,type,ok,unchanged:added+removed===0};
     }
 
     // Integrate the yellow stroke across each row. This counts antialiased
@@ -152,25 +175,33 @@
         // Place the singularity on and between sample columns. Recompute the
         // actual scale from the plot size, since the panel and footer use CSS.
         for (const [view,w,h,steps] of [
-            ["home",960,540,0], ["odd",960,536,0], ["even",961,536,0], ["wide",960,540,3]
+            ["home",960,540,0], ["odd",960,536,0], ["even",961,536,0], ["wide",960,540,3],
+            ["pan",960,540,-3]
         ]) {
             frameElement.width = String(w);
             frameElement.height = String(h);
             await settle();
             id("home").click();
-            for (let i=0; i<steps; i++) id("minus").click();
+            // A 40px pan, three zoom-ins, then a 40px pan back shifts the
+            // origin by 38.125 CSS px, fractional at both tested densities.
+            const key=key=>id("plot").dispatchEvent(new KeyboardEvent("keydown",{key}));
+            if (view==="pan") key("ArrowLeft");
+            for (let i=0; i<Math.abs(steps); i++) id(steps<0?"plus":"minus").click();
+            if (view==="pan") key("ArrowRight");
+            const shift=view==="pan" ? 40/1.25**steps-40 : 0;
             await settle();
             const W=surface.width, H=surface.height, unit=Math.min(W,H)/(8*1.25**steps);
             const read = canvas(W,H);
-            const sample = {view,w:W/d,h:H/d,unit:unit/d,plots:{}};
+            const sample = {view,w:W/d,h:H/d,unit:unit/d,shift,plots:{}};
             report.samples.push(sample);
             for (const [index,scene] of plotCases.entries()) {
+                if (view==="pan" && !scene.pan) continue;
                 edit(first,scene.source);
                 await settle();
                 if (id("status").textContent !== "Live") throw Error("Rejected "+scene.source);
                 read.drawImage(surface,0,0);
                 const rgba=read.getImageData(0,0,W,H).data;
-                const distance = point => nearest(rgba,W,H,unit,point);
+                const distance = point => nearest(rgba,W,H,unit,point,shift);
                 const missing = scene.ink.filter(point => (distance(point) ?? Infinity)>2);
                 const unexpected = scene.clear.filter(point => (distance(point) ?? Infinity)<=1.5);
                 const entry = sample.plots[scene.key] = {nearest:distance(scene.focus)};
@@ -196,6 +227,16 @@
                     sheet.fillText(scene.key,x+4,y+21);
                     sheet.drawImage(read.canvas,Math.round(W/2+u*unit)-60,Math.round(H/2-v*unit)-60,
                         120,120,x,y+30,120,120);
+                }
+                if (scene.marks && (view==="home" || view==="pan")) {
+                    const toggle=id("markers");
+                    toggle.click();
+                    await settle();
+                    read.drawImage(surface,0,0);
+                    const off=read.getImageData(0,0,W,H).data;
+                    entry.marks=scene.marks.map(mark=>inspectMark(rgba,off,W,H,unit,shift,mark));
+                    toggle.click();
+                    await settle();
                 }
             }
         }
